@@ -1,0 +1,6 @@
+@Llero.Api_HostAddress = http://localhost:5216
+
+GET {{Llero.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
