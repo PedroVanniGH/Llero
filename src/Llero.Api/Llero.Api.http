@@ -1,6 +1,31 @@
 @Llero.Api_HostAddress = http://localhost:5216
 
-GET {{Llero.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Registrar un usuario nuevo (devuelve 201 con el token)
+POST {{Llero.Api_HostAddress}}/api/autenticacion/registrar
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Ana Pérez",
+  "email": "ana@ejemplo.com",
+  "contrasena": "Llero.2026"
+}
+
+### Ingresar (devuelve 200 con el token, o 401 si las credenciales no son correctas)
+POST {{Llero.Api_HostAddress}}/api/autenticacion/ingresar
+Content-Type: application/json
+
+{
+  "email": "ana@ejemplo.com",
+  "contrasena": "Llero.2026"
+}
+
+### Ingresar con contraseña incorrecta (devuelve 401)
+POST {{Llero.Api_HostAddress}}/api/autenticacion/ingresar
+Content-Type: application/json
+
+{
+  "email": "ana@ejemplo.com",
+  "contrasena": "incorrecta"
+}
 
 ###
