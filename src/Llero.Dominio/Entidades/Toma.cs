@@ -59,6 +59,51 @@ public class Toma
         return avisoReposicion;
     }
 
+    /// <summary>
+    /// Marca la toma como "Sin confirmar" porque la alarma sonó y nadie respondió.
+    /// La llama el sistema (endpoint /revisar-tomas), no el usuario: por eso no registra
+    /// fecha de respuesta. Decidir si la toma ya venció le corresponde a quien la llama.
+    /// </summary>
+    /// <exception cref="TransicionDeEstadoInvalidaException">Si la toma ya tiene una respuesta.</exception>
+    public void MarcarSinConfirmar()
+    {
+        ReglasConfirmacionToma.ValidarMarcarSinConfirmar(Estado);
+
+        Estado = EstadoToma.SinConfirmar;
+    }
+
+    /// <summary>
+    /// Corrige la toma desde el historial. A diferencia de <see cref="Confirmar"/>, no controla
+    /// el rango de 15 minutos, porque la corrección se hace después. Ajusta el stock:
+    /// pasar a Tomada descuenta una unidad y pasar de Tomada a NoTomada la devuelve.
+    /// </summary>
+    /// <returns>true si hay que avisar que se reponga el medicamento.</returns>
+    /// <exception cref="TransicionDeEstadoInvalidaException">Si la corrección no está permitida.</exception>
+    /// <exception cref="StockInsuficienteException">Si se corrige a Tomada y no queda stock.</exception>
+    public bool Corregir(EstadoToma nuevoEstado, DateTime ahora)
+    {
+        // Igual que en Confirmar: primero se valida y después se modifica.
+        ReglasConfirmacionToma.ValidarCorreccion(Estado, nuevoEstado);
+
+        bool avisoReposicion = false;
+
+        if (nuevoEstado == EstadoToma.Tomada)
+        {
+            DescontarStock();
+            avisoReposicion = ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
+        }
+        else if (Estado == EstadoToma.Tomada)
+        {
+            // Estaba marcada como tomada y no se tomó: la unidad vuelve al stock.
+            Medicamento.ReponerUnidad();
+        }
+
+        Estado = nuevoEstado;
+        FechaHoraRespuesta = ahora;
+
+        return avisoReposicion;
+    }
+
     // Descuenta una unidad del medicamento. Lanza StockInsuficienteException si no queda stock.
     private void DescontarStock()
     {
