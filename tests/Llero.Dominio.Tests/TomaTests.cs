@@ -14,6 +14,7 @@ public class TomaTests
             "Ibuprofeno",
             "400 mg",
             "#FF8800",
+            FormaMedicamento.Redonda,
             TipoHorario.HoraFija,
             intervaloHoras: null,
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
@@ -155,17 +156,130 @@ public class TomaTests
     public void Confirmar_CorreccionDeSinConfirmar_SePermite(EstadoToma correccion)
     {
         var toma = new Toma(CrearMedicamento(), HoraProgramada);
-        MarcarSinConfirmar(toma);
+        toma.MarcarSinConfirmar();
 
         toma.Confirmar(correccion, HoraProgramada.AddMinutes(12));
 
         Assert.Equal(correccion, toma.Estado);
     }
 
-    // Todavía no existe en el dominio la operación que marca "Sin confirmar" (la hará el endpoint
-    // /revisar-tomas en otra tarea). Para el test se fuerza el estado por reflexión.
-    private static void MarcarSinConfirmar(Toma toma)
+    [Fact]
+    public void Confirmar_TomadaTardiaDeSinConfirmarFueraDelRango_LanzaExcepcion()
     {
-        typeof(Toma).GetProperty(nameof(Toma.Estado))!.SetValue(toma, EstadoToma.SinConfirmar);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        toma.MarcarSinConfirmar();
+
+        Assert.Throws<TomaFueraDeRangoException>(
+            () => toma.Confirmar(EstadoToma.Tomada, HoraProgramada.AddMinutes(30)));
+
+        Assert.Equal(EstadoToma.SinConfirmar, toma.Estado);
+    }
+
+    [Fact]
+    public void MarcarSinConfirmar_Pendiente_CambiaEstadoSinRegistrarRespuesta()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+
+        toma.MarcarSinConfirmar();
+
+        Assert.Equal(EstadoToma.SinConfirmar, toma.Estado);
+        Assert.Null(toma.FechaHoraRespuesta);
+    }
+
+    [Fact]
+    public void MarcarSinConfirmar_Pospuesta_CambiaEstado()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        toma.Confirmar(EstadoToma.Pospuesta, HoraProgramada);
+
+        toma.MarcarSinConfirmar();
+
+        Assert.Equal(EstadoToma.SinConfirmar, toma.Estado);
+    }
+
+    [Fact]
+    public void MarcarSinConfirmar_YaRespondida_LanzaExcepcionYNoCambiaEstado()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
+
+        Assert.Throws<TransicionDeEstadoInvalidaException>(() => toma.MarcarSinConfirmar());
+
+        Assert.Equal(EstadoToma.Tomada, toma.Estado);
+    }
+
+    [Fact]
+    public void Corregir_DeTomadaANoTomada_DevuelveUnaUnidadAlStock()
+    {
+        var medicamento = CrearMedicamento(stock: 10);
+        var toma = new Toma(medicamento, HoraProgramada);
+        toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
+
+        var ahora = HoraProgramada.AddHours(5);
+        toma.Corregir(EstadoToma.NoTomada, ahora);
+
+        Assert.Equal(EstadoToma.NoTomada, toma.Estado);
+        Assert.Equal(ahora, toma.FechaHoraRespuesta);
+        Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Fact]
+    public void Corregir_DeNoTomadaATomadaFueraDelRango_SePermiteYDescuentaStock()
+    {
+        var medicamento = CrearMedicamento(stock: 10);
+        var toma = new Toma(medicamento, HoraProgramada);
+        toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
+
+        toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(5));
+
+        Assert.Equal(EstadoToma.Tomada, toma.Estado);
+        Assert.Equal(9, medicamento.Stock);
+    }
+
+    [Fact]
+    public void Corregir_DeSinConfirmarATomada_DescuentaStockYAvisaReposicion()
+    {
+        var medicamento = CrearMedicamento(stock: 4, umbral: 3);
+        var toma = new Toma(medicamento, HoraProgramada);
+        toma.MarcarSinConfirmar();
+
+        bool aviso = toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(5));
+
+        Assert.True(aviso);
+        Assert.Equal(3, medicamento.Stock);
+    }
+
+    [Fact]
+    public void Corregir_DeSinConfirmarANoTomada_NoTocaStock()
+    {
+        var medicamento = CrearMedicamento(stock: 10);
+        var toma = new Toma(medicamento, HoraProgramada);
+        toma.MarcarSinConfirmar();
+
+        toma.Corregir(EstadoToma.NoTomada, HoraProgramada.AddHours(5));
+
+        Assert.Equal(EstadoToma.NoTomada, toma.Estado);
+        Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Fact]
+    public void Corregir_TomaPendiente_LanzaExcepcion()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+
+        Assert.Throws<TransicionDeEstadoInvalidaException>(
+            () => toma.Corregir(EstadoToma.Tomada, HoraProgramada));
+    }
+
+    [Fact]
+    public void Corregir_ATomadaSinStock_LanzaExcepcionYNoCambiaEstado()
+    {
+        var toma = new Toma(CrearMedicamento(stock: 0, umbral: 0), HoraProgramada);
+        toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
+
+        Assert.Throws<StockInsuficienteException>(
+            () => toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(1)));
+
+        Assert.Equal(EstadoToma.NoTomada, toma.Estado);
     }
 }

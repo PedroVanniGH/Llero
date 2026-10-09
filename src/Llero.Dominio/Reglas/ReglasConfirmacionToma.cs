@@ -73,6 +73,56 @@ public static class ReglasConfirmacionToma
     }
 
     /// <summary>
+    /// Indica si una toma se puede marcar como "Sin confirmar" porque nadie respondió la alarma.
+    /// Solo vale para tomas que todavía esperan respuesta: Pendiente o Pospuesta.
+    /// </summary>
+    public static bool PuedeMarcarseSinConfirmar(EstadoToma estadoActual)
+    {
+        return estadoActual is EstadoToma.Pendiente or EstadoToma.Pospuesta;
+    }
+
+    /// <summary>
+    /// Lanza <see cref="TransicionDeEstadoInvalidaException"/> si la toma no se puede marcar como "Sin confirmar".
+    /// </summary>
+    public static void ValidarMarcarSinConfirmar(EstadoToma estadoActual)
+    {
+        if (!PuedeMarcarseSinConfirmar(estadoActual))
+        {
+            throw new TransicionDeEstadoInvalidaException(estadoActual, EstadoToma.SinConfirmar);
+        }
+    }
+
+    /// <summary>
+    /// Indica si se puede corregir una toma desde el historial.
+    /// Tomada ↔ NoTomada (el usuario se equivocó al responder).
+    /// SinConfirmar → Tomada / NoTomada (nadie respondió a tiempo y se aclara después).
+    /// </summary>
+    public static bool EsCorreccionValida(EstadoToma estadoActual, EstadoToma nuevoEstado)
+    {
+        return (estadoActual, nuevoEstado) switch
+        {
+            (EstadoToma.Tomada, EstadoToma.NoTomada) => true,
+            (EstadoToma.NoTomada, EstadoToma.Tomada) => true,
+
+            (EstadoToma.SinConfirmar, EstadoToma.Tomada) => true,
+            (EstadoToma.SinConfirmar, EstadoToma.NoTomada) => true,
+
+            _ => false
+        };
+    }
+
+    /// <summary>
+    /// Lanza <see cref="TransicionDeEstadoInvalidaException"/> si la corrección no está permitida.
+    /// </summary>
+    public static void ValidarCorreccion(EstadoToma estadoActual, EstadoToma nuevoEstado)
+    {
+        if (!EsCorreccionValida(estadoActual, nuevoEstado))
+        {
+            throw new TransicionDeEstadoInvalidaException(estadoActual, nuevoEstado);
+        }
+    }
+
+    /// <summary>
     /// Indica si el stock quedó en el umbral de reposición o por debajo.
     /// </summary>
     public static bool StockLlegoAlUmbral(int stock, int umbralReposicion)

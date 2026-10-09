@@ -17,6 +17,7 @@ public class MedicamentoTests
             nombre,
             "400 mg",
             color,
+            FormaMedicamento.Redonda,
             tipoHorario,
             intervaloHoras,
             new[] { DayOfWeek.Monday },
@@ -33,6 +34,7 @@ public class MedicamentoTests
         var medicamento = Crear();
 
         Assert.Equal("Ibuprofeno", medicamento.Nombre);
+        Assert.Equal(FormaMedicamento.Redonda, medicamento.Forma);
         Assert.Equal(10, medicamento.Stock);
     }
 

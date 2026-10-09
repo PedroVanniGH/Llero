@@ -64,6 +64,38 @@ public class ReglasConfirmacionTomaTests
     }
 
     [Theory]
+    [InlineData(EstadoToma.Pendiente, true)]
+    [InlineData(EstadoToma.Pospuesta, true)]
+    [InlineData(EstadoToma.Tomada, false)]
+    [InlineData(EstadoToma.NoTomada, false)]
+    [InlineData(EstadoToma.SinConfirmar, false)]
+    public void PuedeMarcarseSinConfirmar_SoloSiEsperaRespuesta(EstadoToma actual, bool esperado)
+    {
+        Assert.Equal(esperado, ReglasConfirmacionToma.PuedeMarcarseSinConfirmar(actual));
+    }
+
+    [Theory]
+    [InlineData(EstadoToma.Tomada, EstadoToma.NoTomada)]
+    [InlineData(EstadoToma.NoTomada, EstadoToma.Tomada)]
+    [InlineData(EstadoToma.SinConfirmar, EstadoToma.Tomada)]
+    [InlineData(EstadoToma.SinConfirmar, EstadoToma.NoTomada)]
+    public void EsCorreccionValida_CorreccionesPermitidas_DevuelveTrue(EstadoToma actual, EstadoToma nuevo)
+    {
+        Assert.True(ReglasConfirmacionToma.EsCorreccionValida(actual, nuevo));
+    }
+
+    [Theory]
+    [InlineData(EstadoToma.Pendiente, EstadoToma.Tomada)]
+    [InlineData(EstadoToma.Pospuesta, EstadoToma.NoTomada)]
+    [InlineData(EstadoToma.Tomada, EstadoToma.Tomada)]
+    [InlineData(EstadoToma.Tomada, EstadoToma.SinConfirmar)]
+    [InlineData(EstadoToma.NoTomada, EstadoToma.Pospuesta)]
+    public void EsCorreccionValida_CorreccionesNoPermitidas_DevuelveFalse(EstadoToma actual, EstadoToma nuevo)
+    {
+        Assert.False(ReglasConfirmacionToma.EsCorreccionValida(actual, nuevo));
+    }
+
+    [Theory]
     [InlineData(5, 5, true)]
     [InlineData(4, 5, true)]
     [InlineData(6, 5, false)]

@@ -20,6 +20,7 @@ public class Medicamento
     public string Nombre { get; private set; }
     public string Dosis { get; private set; }
     public string Color { get; private set; }
+    public FormaMedicamento Forma { get; private set; }
     public TipoHorario TipoHorario { get; private set; }
 
     /// <summary>Cada cuántas horas se toma. Solo tiene valor si el horario es CadaXHoras.</summary>
@@ -39,6 +40,7 @@ public class Medicamento
         string nombre,
         string dosis,
         string color,
+        FormaMedicamento forma,
         TipoHorario tipoHorario,
         int? intervaloHoras,
         IEnumerable<DayOfWeek> diasDeLaSemana,
@@ -83,6 +85,7 @@ public class Medicamento
         Nombre = nombre.Trim();
         Dosis = dosis.Trim();
         Color = color.ToUpperInvariant();
+        Forma = forma;
         TipoHorario = tipoHorario;
         IntervaloHoras = intervaloHoras;
         _diasDeLaSemana = dias;
@@ -104,5 +107,14 @@ public class Medicamento
             throw new StockInsuficienteException(Nombre);
 
         Stock--;
+    }
+
+    /// <summary>
+    /// Devuelve una unidad al stock. Es internal: solo lo usa <see cref="Toma"/> cuando se corrige
+    /// una toma marcada como tomada que en realidad no se tomó.
+    /// </summary>
+    internal void ReponerUnidad()
+    {
+        Stock++;
     }
 }
