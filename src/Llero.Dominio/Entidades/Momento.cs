@@ -13,4 +13,13 @@ public class Momento
         Identificador = identificador;
         HoraConfigurada = horaConfigurada;
     }
+
+    /// <summary>
+    /// Cambia la hora del momento. Es internal: solo la usa <see cref="Pastillero"/>,
+    /// así la hora no se puede tocar desde fuera del dominio.
+    /// </summary>
+    internal void CambiarHora(TimeOnly nuevaHora)
+    {
+        HoraConfigurada = nuevaHora;
+    }
 }

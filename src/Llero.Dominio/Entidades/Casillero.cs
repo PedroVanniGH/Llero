@@ -32,4 +32,14 @@ public class Casillero
 
         _medicamentos.Add(medicamento);
     }
+
+    public void QuitarMedicamento(Medicamento medicamento)
+    {
+        if (medicamento is null)
+            throw new DatoInvalidoException("No se puede quitar un medicamento vacío del casillero.");
+
+        // Remove devuelve false si el medicamento no estaba en la lista.
+        if (!_medicamentos.Remove(medicamento))
+            throw new DatoInvalidoException("Ese medicamento no está en este casillero.");
+    }
 }
