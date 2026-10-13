@@ -22,6 +22,21 @@ namespace Llero.Api.Datos.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CasilleroMedicamento", b =>
+                {
+                    b.Property<Guid>("CasilleroId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MedicamentoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CasilleroId", "MedicamentoId");
+
+                    b.HasIndex("MedicamentoId");
+
+                    b.ToTable("CasilleroMedicamentos", (string)null);
+                });
+
             modelBuilder.Entity("Llero.Api.Datos.UsuarioAplicacion", b =>
                 {
                     b.Property<string>("Id")
@@ -92,6 +107,181 @@ namespace Llero.Api.Datos.Migraciones
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Casillero", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Dia")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("MomentoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PastilleroId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PastilleroId", "MomentoId");
+
+                    b.ToTable("Casilleros", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Medicamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character(7)")
+                        .IsFixedLength();
+
+                    b.Property<string[]>("DiasDeLaSemana")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Dosis")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly?>("FechaFin")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("FechaInicio")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Forma")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Indicaciones")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("IntervaloHoras")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Stock")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TipoHorario")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("UmbralReposicion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Medicamentos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Medicamentos_Fechas", "\"FechaFin\" IS NULL OR \"FechaFin\" >= \"FechaInicio\"");
+
+                            t.HasCheckConstraint("CK_Medicamentos_Stock", "\"Stock\" >= 0");
+
+                            t.HasCheckConstraint("CK_Medicamentos_UmbralReposicion", "\"UmbralReposicion\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Momento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("HoraConfigurada")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Identificador")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("PastilleroId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PastilleroId", "Identificador")
+                        .IsUnique();
+
+                    b.ToTable("Momentos", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Pastillero", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Diseno")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Modalidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Pastilleros", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("FechaHoraProgramada")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("FechaHoraRespuesta")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("MedicamentoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("VecesQueVolvioASonar")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicamentoId", "FechaHoraProgramada");
+
+                    b.ToTable("Tomas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Tomas_VecesQueVolvioASonar", "\"VecesQueVolvioASonar\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -226,6 +416,59 @@ namespace Llero.Api.Datos.Migraciones
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CasilleroMedicamento", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Casillero", null)
+                        .WithMany()
+                        .HasForeignKey("CasilleroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Llero.Dominio.Entidades.Medicamento", null)
+                        .WithMany()
+                        .HasForeignKey("MedicamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Casillero", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Pastillero", null)
+                        .WithMany("Casilleros")
+                        .HasForeignKey("PastilleroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Llero.Dominio.Entidades.Momento", "Momento")
+                        .WithMany()
+                        .HasForeignKey("PastilleroId", "MomentoId")
+                        .HasPrincipalKey("PastilleroId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Momento");
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Momento", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Pastillero", null)
+                        .WithMany("Momentos")
+                        .HasForeignKey("PastilleroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Medicamento", "Medicamento")
+                        .WithMany()
+                        .HasForeignKey("MedicamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Medicamento");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -275,6 +518,13 @@ namespace Llero.Api.Datos.Migraciones
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Pastillero", b =>
+                {
+                    b.Navigation("Casilleros");
+
+                    b.Navigation("Momentos");
                 });
 #pragma warning restore 612, 618
         }
