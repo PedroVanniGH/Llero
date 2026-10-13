@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.RegistrarPagina"
+             x:DataType="vm:RegistrarVistaModelo"
+             Title="Crear cuenta"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,24,24,32"
+                             Spacing="24"
+                             MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Button Text="‹ Volver"
+                    Command="{Binding VolverCommand}"
+                    Style="{StaticResource BotonTexto}"
+                    HorizontalOptions="Start"
+                    SemanticProperties.Description="Volver al ingreso" />
+
+            <controles:MarcaLlero />
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Crear una cuenta"
+                       Style="{StaticResource Titulo}"
+                       HorizontalTextAlignment="Center" />
+                <Label Text="Con tu cuenta vas a poder armar tu pastillero."
+                       Style="{StaticResource TextoSecundario}"
+                       FontSize="{StaticResource TamanoTextoBase}"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource Tarjeta}" Padding="20">
+                <VerticalStackLayout Spacing="18">
+
+                    <VerticalStackLayout>
+                        <Label Text="Nombre completo" Style="{StaticResource EtiquetaCampo}" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding NombreCompleto}"
+                                   Keyboard="Text"
+                                   ReturnType="Next"
+                                   SemanticProperties.Description="Nombre completo" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout>
+                        <Label Text="Email" Style="{StaticResource EtiquetaCampo}" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding Email}"
+                                   Placeholder="nombre@ejemplo.com"
+                                   Keyboard="Email"
+                                   IsSpellCheckEnabled="False"
+                                   IsTextPredictionEnabled="False"
+                                   ReturnType="Next"
+                                   SemanticProperties.Description="Email" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout>
+                        <Label Text="Contraseña" Style="{StaticResource EtiquetaCampo}" />
+                        <Border Style="{StaticResource CajaCampo}" Padding="12,0,4,0">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Entry Text="{Binding Contrasena}"
+                                       IsPassword="{Binding OcultarContrasena}"
+                                       ReturnType="Go"
+                                       ReturnCommand="{Binding RegistrarCommand}"
+                                       SemanticProperties.Description="Contraseña" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding TextoBotonContrasena}"
+                                        Command="{Binding AlternarContrasenaCommand}"
+                                        Style="{StaticResource BotonTexto}"
+                                        FontSize="{StaticResource TamanoTextoChico}"
+                                        SemanticProperties.Hint="Muestra u oculta la contraseña" />
+                            </Grid>
+                        </Border>
+                        <!-- Son las reglas por defecto de ASP.NET Core Identity, que es lo que valida la API -->
+                        <Label Text="Al menos 6 caracteres, con una mayúscula, una minúscula, un número y un símbolo."
+                               Style="{StaticResource TextoSecundario}"
+                               Margin="2,6,0,0" />
+                    </VerticalStackLayout>
+
+                    <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="No pudimos crear la cuenta"
+                                   FontFamily="OpenSansSemibold"
+                                   TextColor="{StaticResource Error}" />
+                            <Label Text="{Binding MensajeError}"
+                                   FontSize="{StaticResource TamanoTextoChico}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Grid>
+                        <Button Text="Crear cuenta"
+                                Command="{Binding RegistrarCommand}"
+                                IsVisible="{Binding NoEstaCargando}" />
+                        <HorizontalStackLayout IsVisible="{Binding EstaCargando}"
+                                               HorizontalOptions="Center"
+                                               HeightRequest="{StaticResource AlturaTactil}"
+                                               Spacing="12">
+                            <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                            <Label Text="Creando la cuenta…" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
