@@ -5,6 +5,7 @@
     <Project Path="src/Llero.Dominio/Llero.Dominio.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Llero.Api.Tests/Llero.Api.Tests.csproj" />
     <Project Path="tests/Llero.Dominio.Tests/Llero.Dominio.Tests.csproj" />
   </Folder>
 </Solution>

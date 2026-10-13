@@ -15,6 +15,7 @@ public class Pastillero
     private readonly List<Momento> _momentos = new();
     private readonly List<Casillero> _casilleros = new();
 
+    public Guid Id { get; private set; }
     public string Nombre { get; private set; }
     public DisenoPastillero Diseno { get; private set; }
     public ModalidadPastillero Modalidad { get; private set; }
@@ -35,12 +36,18 @@ public class Pastillero
         var listaMomentos = momentos.ToList();
         ValidarMomentos(listaMomentos);
 
+        Id = Guid.NewGuid();
         Nombre = nombre.Trim();
         Diseno = diseno;
         Modalidad = modalidad;
         ReemplazarMomentos(listaMomentos);
 
         ArmarCasilleros();
+    }
+
+    private Pastillero()
+    {
+        Nombre = null!;
     }
 
     /// <summary>
@@ -143,7 +150,7 @@ public class Pastillero
     {
         var copias = momentos
             .OrderBy(m => m.Identificador)
-            .Select(m => new Momento(m.Identificador, m.HoraConfigurada))
+            .Select(m => new Momento(m.Identificador, m.HoraConfigurada, Id))
             .ToList();
 
         _momentos.Clear();

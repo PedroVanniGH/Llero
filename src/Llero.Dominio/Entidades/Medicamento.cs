@@ -14,8 +14,9 @@ public class Medicamento
     private static readonly Regex FormatoColor = new("^#[0-9A-Fa-f]{6}$");
 
     // HashSet: no admite días repetidos.
-    private readonly HashSet<DayOfWeek> _diasDeLaSemana;
+    private HashSet<DayOfWeek> _diasDeLaSemana = new();
 
+    public Guid Id { get; private set; }
     public TipoMedicamento Tipo { get; private set; }
     public string Nombre { get; private set; }
     public string Dosis { get; private set; }
@@ -81,6 +82,7 @@ public class Medicamento
         if (umbralReposicion < 0)
             throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
 
+        Id = Guid.NewGuid();
         Tipo = tipo;
         Nombre = nombre.Trim();
         Dosis = dosis.Trim();
@@ -94,6 +96,14 @@ public class Medicamento
         Stock = stock;
         UmbralReposicion = umbralReposicion;
         Indicaciones = indicaciones?.Trim() ?? string.Empty;
+    }
+
+    private Medicamento()
+    {
+        Nombre = null!;
+        Dosis = null!;
+        Color = null!;
+        Indicaciones = null!;
     }
 
     /// <summary>

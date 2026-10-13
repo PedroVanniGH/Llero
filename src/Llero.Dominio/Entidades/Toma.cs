@@ -9,6 +9,8 @@ namespace Llero.Dominio.Entidades;
 /// </summary>
 public class Toma
 {
+    public Guid Id { get; private set; }
+    public Guid MedicamentoId { get; private set; }
     public Medicamento Medicamento { get; private set; }
     public DateTime FechaHoraProgramada { get; private set; }
     public EstadoToma Estado { get; private set; }
@@ -20,10 +22,17 @@ public class Toma
     public Toma(Medicamento medicamento, DateTime fechaHoraProgramada)
     {
         Medicamento = medicamento ?? throw new DatoInvalidoException("La toma tiene que estar asociada a un medicamento.");
+        Id = Guid.NewGuid();
+        MedicamentoId = medicamento.Id;
         FechaHoraProgramada = fechaHoraProgramada;
         Estado = EstadoToma.Pendiente;
         FechaHoraRespuesta = null;
         VecesQueVolvioASonar = 0;
+    }
+
+    private Toma()
+    {
+        Medicamento = null!;
     }
 
     /// <summary>

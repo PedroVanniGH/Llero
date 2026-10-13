@@ -9,6 +9,9 @@ public class Casillero
 {
     private readonly List<Medicamento> _medicamentos = new();
 
+    public Guid Id { get; private set; }
+    public Guid PastilleroId { get; private set; }
+    public Guid MomentoId { get; private set; }
     public Momento Momento { get; private set; }
 
     /// <summary>
@@ -22,13 +25,24 @@ public class Casillero
     public Casillero(Momento momento, DayOfWeek? dia)
     {
         Momento = momento ?? throw new DatoInvalidoException("El casillero tiene que estar asociado a un momento del día.");
+        Id = Guid.NewGuid();
+        PastilleroId = momento.PastilleroId;
+        MomentoId = momento.Id;
         Dia = dia;
+    }
+
+    private Casillero()
+    {
+        Momento = null!;
     }
 
     public void AgregarMedicamento(Medicamento medicamento)
     {
         if (medicamento is null)
             throw new DatoInvalidoException("No se puede agregar un medicamento vacío al casillero.");
+
+        if (_medicamentos.Any(existente => existente.Id == medicamento.Id))
+            throw new DatoInvalidoException("Ese medicamento ya está en este casillero.");
 
         _medicamentos.Add(medicamento);
     }
