@@ -30,6 +30,8 @@ public class TomaTests
     {
         var toma = new Toma(CrearMedicamento(), HoraProgramada);
 
+        Assert.NotEqual(Guid.Empty, toma.Id);
+        Assert.Equal(toma.Medicamento.Id, toma.MedicamentoId);
         Assert.Equal(EstadoToma.Pendiente, toma.Estado);
         Assert.Null(toma.FechaHoraRespuesta);
     }

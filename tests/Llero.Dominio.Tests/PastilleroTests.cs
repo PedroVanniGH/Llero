@@ -43,6 +43,20 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void Constructor_AsignaIdentidadPersistenteAlPastilleroYSusMomentos()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+
+        Assert.NotEqual(Guid.Empty, pastillero.Id);
+        Assert.All(pastillero.Momentos, momento => Assert.Equal(pastillero.Id, momento.PastilleroId));
+        Assert.All(pastillero.Casilleros, casillero =>
+        {
+            Assert.Equal(pastillero.Id, casillero.PastilleroId);
+            Assert.Equal(casillero.Momento.Id, casillero.MomentoId);
+        });
+    }
+
+    [Fact]
     public void Constructor_Semanal_ArmaUnCasilleroPorDiaYMomento()
     {
         var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());

@@ -5,13 +5,22 @@ namespace Llero.Dominio.Entidades;
 /// </summary>
 public class Momento
 {
+    public Guid Id { get; private set; }
+    public Guid PastilleroId { get; private set; }
     public MomentoDia Identificador { get; private set; }
     public TimeOnly HoraConfigurada { get; private set; }
 
     public Momento(MomentoDia identificador, TimeOnly horaConfigurada)
     {
+        Id = Guid.NewGuid();
         Identificador = identificador;
         HoraConfigurada = horaConfigurada;
+    }
+
+    internal Momento(MomentoDia identificador, TimeOnly horaConfigurada, Guid pastilleroId)
+        : this(identificador, horaConfigurada)
+    {
+        PastilleroId = pastilleroId;
     }
 
     /// <summary>

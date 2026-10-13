@@ -29,6 +29,29 @@ public class CasilleroTests
     }
 
     [Fact]
+    public void Constructor_AsignaIdentidadYClavesDelMomento()
+    {
+        var momento = new Momento(MomentoDia.Manana, new TimeOnly(8, 0));
+
+        var casillero = new Casillero(momento, DayOfWeek.Monday);
+
+        Assert.NotEqual(Guid.Empty, casillero.Id);
+        Assert.Equal(momento.Id, casillero.MomentoId);
+        Assert.Equal(momento.PastilleroId, casillero.PastilleroId);
+    }
+
+    [Fact]
+    public void AgregarMedicamento_Repetido_LanzaExcepcion()
+    {
+        var casillero = CrearCasillero();
+        var medicamento = CrearMedicamento();
+        casillero.AgregarMedicamento(medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() => casillero.AgregarMedicamento(medicamento));
+        Assert.Single(casillero.Medicamentos);
+    }
+
+    [Fact]
     public void QuitarMedicamento_QueEsta_LoSaca()
     {
         var casillero = CrearCasillero();

@@ -33,6 +33,7 @@ public class MedicamentoTests
     {
         var medicamento = Crear();
 
+        Assert.NotEqual(Guid.Empty, medicamento.Id);
         Assert.Equal("Ibuprofeno", medicamento.Nombre);
         Assert.Equal(FormaMedicamento.Redonda, medicamento.Forma);
         Assert.Equal(10, medicamento.Stock);
