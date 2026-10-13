@@ -1,44 +1,49 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
-<ResourceDictionary 
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
+    <!--
+        Paleta de Llero: predominan el blanco y los grises claros.
+        El acento (verde azulado) se reserva para acciones principales y lo seleccionado.
+        Para Android ver también Platforms\Android\Resources\values\colors.xml.
+        Contrastes sobre blanco: Texto 15:1, TextoSecundario 6:1, Acento 5,4:1 (todos AA o más).
+    -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <!-- Superficies -->
+    <Color x:Key="Superficie">#FFFFFF</Color>
+    <Color x:Key="Fondo">#F5F6F8</Color>
+    <Color x:Key="Borde">#E1E4E8</Color>
+    <Color x:Key="BordeFuerte">#C4C9D0</Color>
 
-    <Color x:Key="White">White</Color>
-    <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
-    <Color x:Key="OffBlack">#1f1f1f</Color>
+    <!-- Texto -->
+    <Color x:Key="Texto">#1C2026</Color>
+    <Color x:Key="TextoSecundario">#545C66</Color>
+    <Color x:Key="TextoSobreAcento">#FFFFFF</Color>
 
-    <Color x:Key="Gray100">#E1E1E1</Color>
-    <Color x:Key="Gray200">#C8C8C8</Color>
-    <Color x:Key="Gray300">#ACACAC</Color>
-    <Color x:Key="Gray400">#919191</Color>
-    <Color x:Key="Gray500">#6E6E6E</Color>
-    <Color x:Key="Gray600">#404040</Color>
-    <Color x:Key="Gray900">#212121</Color>
-    <Color x:Key="Gray950">#141414</Color>
+    <!-- Acento -->
+    <Color x:Key="Acento">#0F766E</Color>
+    <Color x:Key="AcentoPresionado">#0B5D57</Color>
+    <Color x:Key="AcentoSuave">#E3F2F0</Color>
 
-    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
-    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
-    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
-    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+    <!-- Mensajes -->
+    <Color x:Key="Error">#B42318</Color>
+    <Color x:Key="ErrorSuave">#FDECEA</Color>
+    <Color x:Key="Advertencia">#9A4A06</Color>
+    <Color x:Key="AdvertenciaSuave">#FEF3E2</Color>
+    <Color x:Key="Exito">#067647</Color>
+    <Color x:Key="ExitoSuave">#E7F6EE</Color>
 
-    <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
-    <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>
-    <SolidColorBrush x:Key="Gray300Brush" Color="{StaticResource Gray300}"/>
-    <SolidColorBrush x:Key="Gray400Brush" Color="{StaticResource Gray400}"/>
-    <SolidColorBrush x:Key="Gray500Brush" Color="{StaticResource Gray500}"/>
-    <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
-    <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
-    <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+    <!-- Pastillero: separadores casi negros, como un pastillero real -->
+    <Color x:Key="BordePastillero">#262A30</Color>
+
+    <!-- Colores de la marca, tomados de la imagen de referencia del pastillero -->
+    <Color x:Key="MarcaRojo">#E5484D</Color>
+    <Color x:Key="MarcaAzul">#3E7BFA</Color>
+    <Color x:Key="MarcaNaranja">#E8A15C</Color>
+
+    <SolidColorBrush x:Key="SuperficieBrush" Color="{StaticResource Superficie}"/>
+    <SolidColorBrush x:Key="FondoBrush" Color="{StaticResource Fondo}"/>
+    <SolidColorBrush x:Key="BordeBrush" Color="{StaticResource Borde}"/>
+    <SolidColorBrush x:Key="AcentoBrush" Color="{StaticResource Acento}"/>
 </ResourceDictionary>
