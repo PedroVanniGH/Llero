@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Marca de Llero: la fila de tres compartimentos con óvalos rojo, azul y naranja
+    del pastillero de referencia, al lado del nombre. Es decorativa: no representa datos.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Llero.App.Controles.MarcaLlero">
+    <HorizontalStackLayout Spacing="14" HorizontalOptions="Center">
+        <Border Stroke="{StaticResource BordePastillero}"
+                StrokeThickness="2"
+                StrokeShape="RoundRectangle 8"
+                BackgroundColor="{StaticResource Superficie}"
+                SemanticProperties.Description="Logo de Llero"
+                VerticalOptions="Center">
+            <Grid ColumnDefinitions="30,30,30" HeightRequest="30" ColumnSpacing="0">
+                <Ellipse Grid.Column="0" Fill="{StaticResource MarcaRojo}" WidthRequest="18" HeightRequest="11" />
+                <BoxView Grid.Column="0" WidthRequest="2" Color="{StaticResource BordePastillero}" HorizontalOptions="End" />
+                <Ellipse Grid.Column="1" Fill="{StaticResource MarcaAzul}" WidthRequest="18" HeightRequest="11" />
+                <BoxView Grid.Column="1" WidthRequest="2" Color="{StaticResource BordePastillero}" HorizontalOptions="End" />
+                <Ellipse Grid.Column="2" Fill="{StaticResource MarcaNaranja}" WidthRequest="18" HeightRequest="11" />
+            </Grid>
+        </Border>
+        <Label Text="Llero"
+               FontFamily="OpenSansSemibold"
+               FontSize="30"
+               VerticalOptions="Center"
+               SemanticProperties.HeadingLevel="Level1" />
+    </HorizontalStackLayout>
+</ContentView>
