@@ -4,18 +4,19 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
     <!--
-        Estilos de Llero. Los estilos sin x:Key se aplican a todos los controles de ese tipo;
+        Estilos de Llero, tomados del diseño en Figma ("Llero — Diseño de la app").
+        Tipografías: Baloo 2 para títulos y Nunito para el resto (se registran en MauiProgram).
+        Los estilos sin x:Key se aplican a todos los controles de ese tipo;
         los que tienen x:Key se usan a mano (Style="{StaticResource Tarjeta}").
-        Reglas de accesibilidad de la especificación: todo lo que se toca mide al menos 44 dp
-        y el texto base es grande (18).
+        Accesibilidad de la especificación: todo lo que se toca mide al menos 44 dp y el texto base es 18.
     -->
 
-    <!-- ===== Tamaños y radios compartidos ===== -->
+    <!-- ===== Tamaños compartidos ===== -->
     <x:Double x:Key="TamanoTextoBase">18</x:Double>
     <x:Double x:Key="TamanoTextoChico">15</x:Double>
-    <x:Double x:Key="TamanoTitulo">28</x:Double>
-    <x:Double x:Key="TamanoSubtitulo">21</x:Double>
-    <x:Double x:Key="AlturaTactil">52</x:Double>
+    <x:Double x:Key="TamanoTitulo">30</x:Double>
+    <x:Double x:Key="TamanoSubtitulo">22</x:Double>
+    <x:Double x:Key="AlturaCampo">60</x:Double>
     <x:Double x:Key="AnchoMaximoFormulario">460</x:Double>
 
     <!-- ===== Páginas ===== -->
@@ -25,10 +26,9 @@
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Superficie}" />
+        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Fondo}" />
         <Setter Property="Shell.ForegroundColor" Value="{StaticResource Texto}" />
         <Setter Property="Shell.TitleColor" Value="{StaticResource Texto}" />
-        <Setter Property="Shell.DisabledColor" Value="{StaticResource BordeFuerte}" />
         <Setter Property="Shell.UnselectedColor" Value="{StaticResource TextoSecundario}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
     </Style>
@@ -36,72 +36,76 @@
     <!-- ===== Texto ===== -->
     <Style TargetType="Label">
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
-        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontFamily" Value="Nunito" />
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}" />
     </Style>
 
     <Style x:Key="Titulo" TargetType="Label">
-        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontFamily" Value="Baloo2ExtraBold" />
         <Setter Property="FontSize" Value="{StaticResource TamanoTitulo}" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level1" />
     </Style>
 
     <Style x:Key="Subtitulo" TargetType="Label">
-        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontFamily" Value="Baloo2Bold" />
         <Setter Property="FontSize" Value="{StaticResource TamanoSubtitulo}" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
     </Style>
 
     <Style x:Key="TextoSecundario" TargetType="Label">
+        <Setter Property="FontFamily" Value="NunitoSemiBold" />
         <Setter Property="TextColor" Value="{StaticResource TextoSecundario}" />
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoChico}" />
     </Style>
 
-    <!-- Etiqueta que va arriba de cada campo de un formulario -->
+    <!-- Etiqueta que va arriba de un campo o de un grupo de opciones -->
     <Style x:Key="EtiquetaCampo" TargetType="Label">
-        <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="{StaticResource TamanoTextoChico}" />
-        <Setter Property="Margin" Value="2,0,0,6" />
+        <Setter Property="FontFamily" Value="NunitoExtraBold" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Margin" Value="2,0,0,8" />
     </Style>
 
-    <!-- Título chico de un widget (por ejemplo "Próximo horario") -->
+    <!-- Texto chico de arriba de un widget (por ejemplo "Próxima toma") -->
     <Style x:Key="EtiquetaWidget" TargetType="Label">
-        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontFamily" Value="NunitoBold" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="TextColor" Value="{StaticResource TextoSecundario}" />
     </Style>
 
-    <!-- Valor destacado de un widget (por ejemplo "13:00") -->
+    <!-- Dato destacado de un widget o de una lista (por ejemplo "21:00 · Omega 3") -->
     <Style x:Key="ValorWidget" TargetType="Label">
-        <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontFamily" Value="NunitoExtraBold" />
+        <Setter Property="FontSize" Value="18" />
     </Style>
 
     <!-- ===== Botones ===== -->
-    <!-- Botón principal (implícito): fondo de acento, texto blanco -->
+    <!-- Botón principal (implícito): coral con texto blanco grande y en negrita -->
     <Style TargetType="Button">
         <Setter Property="TextColor" Value="{StaticResource TextoSobreAcento}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Acento}" />
-        <Setter Property="FontFamily" Value="OpenSansSemibold"/>
-        <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource Coral}" />
+        <Setter Property="FontFamily" Value="NunitoExtraBold"/>
+        <Setter Property="FontSize" Value="20"/>
         <Setter Property="BorderWidth" Value="0"/>
-        <Setter Property="CornerRadius" Value="12"/>
-        <Setter Property="Padding" Value="20,12"/>
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="CornerRadius" Value="30"/>
+        <Setter Property="Padding" Value="24,12"/>
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaCampo}"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="Shadow">
+            <Shadow Brush="{StaticResource Coral}" Offset="0,6" Radius="14" Opacity="0.25" />
+        </Setter>
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
-                            <Setter Property="BackgroundColor" Value="{StaticResource AcentoPresionado}" />
+                            <Setter Property="BackgroundColor" Value="{StaticResource CoralPresionado}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters>
                             <Setter Property="TextColor" Value="{StaticResource TextoSecundario}" />
-                            <Setter Property="BackgroundColor" Value="{StaticResource Borde}" />
+                            <Setter Property="BackgroundColor" Value="{StaticResource BordeCampo}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -110,18 +114,19 @@
         </Setter>
     </Style>
 
-    <!-- Botón secundario: fondo blanco con borde -->
+    <!-- Botón secundario: verde claro con borde, en forma de píldora -->
     <Style x:Key="BotonSecundario" TargetType="Button">
         <Setter Property="TextColor" Value="{StaticResource Acento}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderColor" Value="{StaticResource BordeFuerte}" />
-        <Setter Property="BorderWidth" Value="1" />
-        <Setter Property="FontFamily" Value="OpenSansSemibold"/>
-        <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
-        <Setter Property="CornerRadius" Value="12"/>
-        <Setter Property="Padding" Value="16,10"/>
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource AcentoClaro}" />
+        <Setter Property="BorderColor" Value="{StaticResource BordeAcento}" />
+        <Setter Property="BorderWidth" Value="1.5" />
+        <Setter Property="FontFamily" Value="NunitoExtraBold"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="Shadow" Value="{x:Null}" />
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
@@ -133,7 +138,7 @@
                     </VisualState>
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters>
-                            <Setter Property="TextColor" Value="{StaticResource BordeFuerte}" />
+                            <Setter Property="TextColor" Value="{StaticResource BordeAcento}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -142,16 +147,17 @@
         </Setter>
     </Style>
 
-    <!-- Botón de texto: sin fondo, para acciones de menor peso ("Crear cuenta", "Mostrar") -->
+    <!-- Botón de texto: sin fondo, para acciones de menor peso ("Creá una") -->
     <Style x:Key="BotonTexto" TargetType="Button">
         <Setter Property="TextColor" Value="{StaticResource Acento}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansSemibold"/>
-        <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
+        <Setter Property="FontFamily" Value="NunitoExtraBold"/>
+        <Setter Property="FontSize" Value="17"/>
         <Setter Property="BorderWidth" Value="0"/>
-        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="Shadow" Value="{x:Null}" />
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
@@ -161,41 +167,48 @@
                             <Setter Property="BackgroundColor" Value="{StaticResource AcentoSuave}" />
                         </VisualState.Setters>
                     </VisualState>
-                    <VisualState x:Name="Disabled">
-                        <VisualState.Setters>
-                            <Setter Property="TextColor" Value="{StaticResource BordeFuerte}" />
-                        </VisualState.Setters>
-                    </VisualState>
                     <VisualState x:Name="PointerOver" />
                 </VisualStateGroup>
             </VisualStateGroupList>
         </Setter>
+    </Style>
+
+    <!-- Botón redondo con borde, para "Volver" -->
+    <Style x:Key="BotonCirculo" TargetType="ImageButton">
+        <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
+        <Setter Property="BorderColor" Value="{StaticResource Borde}" />
+        <Setter Property="BorderWidth" Value="1.5" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="WidthRequest" Value="44" />
+        <Setter Property="HeightRequest" Value="44" />
+        <Setter Property="Padding" Value="11" />
     </Style>
 
     <!-- ===== Campos ===== -->
     <Style TargetType="Entry">
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontFamily" Value="Nunito"/>
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
         <Setter Property="PlaceholderColor" Value="{StaticResource TextoSecundario}" />
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="MinimumHeightRequest" Value="52"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
     </Style>
 
-    <!-- Caja blanca con borde que envuelve un Entry (Android no permite poner borde al Entry) -->
+    <!-- Caja blanca con borde redondeado que envuelve el ícono y el Entry de un campo -->
     <Style x:Key="CajaCampo" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
-        <Setter Property="Stroke" Value="{StaticResource BordeFuerte}" />
-        <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Stroke" Value="{StaticResource BordeCampo}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+        <Setter Property="Padding" Value="18,0,8,0" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaCampo}" />
     </Style>
 
     <Style TargetType="Editor">
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontFamily" Value="Nunito"/>
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
         <Setter Property="PlaceholderColor" Value="{StaticResource TextoSecundario}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
@@ -205,25 +218,25 @@
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
         <Setter Property="TitleColor" Value="{StaticResource TextoSecundario}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontFamily" Value="Nunito"/>
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="MinimumHeightRequest" Value="52"/>
     </Style>
 
     <Style TargetType="DatePicker">
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontFamily" Value="Nunito"/>
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="MinimumHeightRequest" Value="52"/>
     </Style>
 
     <Style TargetType="TimePicker">
         <Setter Property="TextColor" Value="{StaticResource Texto}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontFamily" Value="Nunito"/>
         <Setter Property="FontSize" Value="{StaticResource TamanoTextoBase}"/>
-        <Setter Property="MinimumHeightRequest" Value="{StaticResource AlturaTactil}"/>
+        <Setter Property="MinimumHeightRequest" Value="52"/>
     </Style>
 
     <Style TargetType="CheckBox">
@@ -249,13 +262,22 @@
         <Setter Property="StrokeThickness" Value="1"/>
     </Style>
 
-    <!-- Tarjeta blanca con borde sutil: widgets, paneles e información complementaria -->
+    <!-- Tarjeta blanca con borde suave: widgets, paneles y bloques de información -->
     <Style x:Key="Tarjeta" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
         <Setter Property="Stroke" Value="{StaticResource Borde}" />
-        <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 22" />
         <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- Cuadrado gris cálido donde se muestra una pastilla (en widgets y listas) -->
+    <Style x:Key="FondoPastilla" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource SuperficieCalida}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="WidthRequest" Value="48" />
+        <Setter Property="HeightRequest" Value="48" />
     </Style>
 
     <!-- Mensajes: siempre llevan un título en texto, nunca dependen solo del color -->
@@ -263,25 +285,34 @@
         <Setter Property="BackgroundColor" Value="{StaticResource ErrorSuave}" />
         <Setter Property="Stroke" Value="{StaticResource Error}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="16,12" />
     </Style>
 
     <Style x:Key="MensajeAdvertencia" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource AdvertenciaSuave}" />
         <Setter Property="Stroke" Value="{StaticResource Advertencia}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="16,12" />
     </Style>
 
-    <!-- Avatar circular con las iniciales del usuario -->
+    <!-- Etiqueta chica de aviso (por ejemplo "Quedan 3") -->
+    <Style x:Key="ChipAviso" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource AdvertenciaSuave}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="HorizontalOptions" Value="Start" />
+    </Style>
+
+    <!-- Avatar redondo con las iniciales del usuario -->
     <Style x:Key="Avatar" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource AcentoSuave}" />
-        <Setter Property="Stroke" Value="{StaticResource Acento}" />
-        <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 24" />
-        <Setter Property="WidthRequest" Value="48" />
-        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Menta}" />
+        <Setter Property="Stroke" Value="{StaticResource Superficie}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 28" />
+        <Setter Property="WidthRequest" Value="56" />
+        <Setter Property="HeightRequest" Value="56" />
     </Style>
 </ResourceDictionary>

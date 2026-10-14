@@ -14,8 +14,13 @@ public static class MauiProgram
 			.UseMauiApp<App>()
 			.ConfigureFonts(fonts =>
 			{
-				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+				// Baloo 2 para títulos y Nunito para el resto, como en el diseño de Figma (licencia OFL).
+				fonts.AddFont("Nunito-Regular.ttf", "Nunito");
+				fonts.AddFont("Nunito-SemiBold.ttf", "NunitoSemiBold");
+				fonts.AddFont("Nunito-Bold.ttf", "NunitoBold");
+				fonts.AddFont("Nunito-ExtraBold.ttf", "NunitoExtraBold");
+				fonts.AddFont("Baloo2-Bold.ttf", "Baloo2Bold");
+				fonts.AddFont("Baloo2-ExtraBold.ttf", "Baloo2ExtraBold");
 			});
 
 		// Inyección de dependencias. Singleton: una sola instancia en toda la app (la sesión se comparte).

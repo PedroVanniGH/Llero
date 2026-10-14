@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Marca de Llero: tres compartimentos con óvalos rojo, azul y naranja (pastillero de referencia). -->
+<!-- Logo de Llero: dos cápsulas, coral y verde, como en el diseño de Figma. -->
 <svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="108" y="183" width="240" height="90" rx="16" fill="#FFFFFF" stroke="#262A30" stroke-width="8" />
-    <line x1="188" y1="183" x2="188" y2="273" stroke="#262A30" stroke-width="8" />
-    <line x1="268" y1="183" x2="268" y2="273" stroke="#262A30" stroke-width="8" />
-    <ellipse cx="148" cy="228" rx="24" ry="15" fill="#E5484D" />
-    <ellipse cx="228" cy="228" rx="24" ry="15" fill="#3E7BFA" />
-    <ellipse cx="308" cy="228" rx="24" ry="15" fill="#E8A15C" />
+    <g transform="translate(130 160) scale(1.75)">
+        <rect x="8" y="26" width="62" height="34" rx="17" fill="#F07A63" transform="rotate(38 39 43)"/>
+        <rect x="44" y="18" width="62" height="34" rx="17" fill="#2FB3A4" transform="rotate(-38 75 35)"/>
+        <rect x="58" y="22" width="30" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.25" transform="rotate(-38 75 35)"/>
+    </g>
 </svg>

@@ -4,46 +4,49 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
     <!--
-        Paleta de Llero: predominan el blanco y los grises claros.
-        El acento (verde azulado) se reserva para acciones principales y lo seleccionado.
+        Paleta de Llero, la misma que las variables "Llero / Colores" del diseño en Figma.
+        Fondo crema claro, texto azul oscuro, coral para la acción principal y verde para lo seleccionado.
         Para Android ver también Platforms\Android\Resources\values\colors.xml.
-        Contrastes sobre blanco: Texto 15:1, TextoSecundario 6:1, Acento 5,4:1 (todos AA o más).
+        Contrastes: Texto sobre Fondo 12:1, TextoSecundario 6,3:1, Verde 4,9:1 (todos AA).
+        El blanco sobre Coral (3,4:1) se usa solo en texto grande y en negrita (AA para texto grande).
     -->
 
     <!-- Superficies -->
+    <Color x:Key="Fondo">#FBF7F2</Color>
     <Color x:Key="Superficie">#FFFFFF</Color>
-    <Color x:Key="Fondo">#F5F6F8</Color>
-    <Color x:Key="Borde">#E1E4E8</Color>
-    <Color x:Key="BordeFuerte">#C4C9D0</Color>
+    <Color x:Key="SuperficieCalida">#F2EFEA</Color>
+    <Color x:Key="Borde">#ECE7E1</Color>
+    <Color x:Key="BordeCampo">#E3E0DB</Color>
 
     <!-- Texto -->
-    <Color x:Key="Texto">#1C2026</Color>
-    <Color x:Key="TextoSecundario">#545C66</Color>
+    <Color x:Key="Texto">#10324A</Color>
+    <Color x:Key="TextoSecundario">#4A5D6B</Color>
     <Color x:Key="TextoSobreAcento">#FFFFFF</Color>
 
-    <!-- Acento -->
-    <Color x:Key="Acento">#0F766E</Color>
-    <Color x:Key="AcentoPresionado">#0B5D57</Color>
-    <Color x:Key="AcentoSuave">#E3F2F0</Color>
+    <!-- Acción principal (botones) -->
+    <Color x:Key="Coral">#E85F48</Color>
+    <Color x:Key="CoralPresionado">#C94A35</Color>
+
+    <!-- Acento: lo seleccionado, enlaces y botones secundarios -->
+    <Color x:Key="Acento">#0E7F74</Color>
+    <Color x:Key="AcentoSuave">#DDF3EF</Color>
+    <Color x:Key="AcentoClaro">#F2FAF8</Color>
+    <Color x:Key="BordeAcento">#B9D9D4</Color>
+
+    <!-- Decoración del fondo -->
+    <Color x:Key="Durazno">#FAD9C6</Color>
+    <Color x:Key="DuraznoClaro">#FCE6D8</Color>
+    <Color x:Key="Menta">#CFEDE8</Color>
 
     <!-- Mensajes -->
     <Color x:Key="Error">#B42318</Color>
     <Color x:Key="ErrorSuave">#FDECEA</Color>
     <Color x:Key="Advertencia">#9A4A06</Color>
-    <Color x:Key="AdvertenciaSuave">#FEF3E2</Color>
-    <Color x:Key="Exito">#067647</Color>
-    <Color x:Key="ExitoSuave">#E7F6EE</Color>
+    <Color x:Key="AdvertenciaSuave">#FDEBDD</Color>
 
-    <!-- Pastillero: separadores casi negros, como un pastillero real -->
-    <Color x:Key="BordePastillero">#262A30</Color>
-
-    <!-- Colores de la marca, tomados de la imagen de referencia del pastillero -->
-    <Color x:Key="MarcaRojo">#E5484D</Color>
-    <Color x:Key="MarcaAzul">#3E7BFA</Color>
-    <Color x:Key="MarcaNaranja">#E8A15C</Color>
-
-    <SolidColorBrush x:Key="SuperficieBrush" Color="{StaticResource Superficie}"/>
     <SolidColorBrush x:Key="FondoBrush" Color="{StaticResource Fondo}"/>
-    <SolidColorBrush x:Key="BordeBrush" Color="{StaticResource Borde}"/>
-    <SolidColorBrush x:Key="AcentoBrush" Color="{StaticResource Acento}"/>
+    <SolidColorBrush x:Key="SuperficieBrush" Color="{StaticResource Superficie}"/>
+    <SolidColorBrush x:Key="DuraznoBrush" Color="{StaticResource Durazno}"/>
+    <SolidColorBrush x:Key="DuraznoClaroBrush" Color="{StaticResource DuraznoClaro}"/>
+    <SolidColorBrush x:Key="MentaBrush" Color="{StaticResource Menta}"/>
 </ResourceDictionary>
