@@ -23,9 +23,9 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
         var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, momentos);
 
         var todosLosDias = Enum.GetValues<DayOfWeek>();
-        var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#E5484D", FormaMedicamento.Redonda, todosLosDias, stock: 20);
-        var ejemplo2 = CrearMedicamento("Medicamento de ejemplo 2", "#3E7BFA", FormaMedicamento.Capsula, todosLosDias, stock: 3);
-        var ejemplo3 = CrearMedicamento("Medicamento de ejemplo 3", "#E8A15C", FormaMedicamento.Ovalada,
+        var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#F4F2EE", FormaMedicamento.Redonda, todosLosDias, stock: 20);
+        var ejemplo2 = CrearMedicamento("Medicamento de ejemplo 2", "#C93A33", FormaMedicamento.Capsula, todosLosDias, stock: 3);
+        var ejemplo3 = CrearMedicamento("Medicamento de ejemplo 3", "#D99A2B", FormaMedicamento.Ovalada,
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday }, stock: 12);
 
         foreach (var casillero in pastillero.Casilleros)

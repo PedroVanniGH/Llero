@@ -10,4 +10,13 @@ public partial class IngresarPagina : ContentPage
         InitializeComponent();
         BindingContext = vistaModelo;
     }
+
+    // Evento del botón y del "Enter" del teclado: el comando ya hace el ingreso; acá solo se cierra
+    // el teclado antes de cambiar de pantalla. Si Android cambia de pantalla con el teclado abierto,
+    // a veces deja un velo gris encima de la pantalla siguiente.
+    private void AlEnviar(object? sender, EventArgs e)
+    {
+        foreach (var campo in this.GetVisualTreeDescendants().OfType<Entry>())
+            campo.Unfocus();
+    }
 }

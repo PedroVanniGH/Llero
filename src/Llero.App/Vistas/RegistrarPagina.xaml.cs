@@ -9,4 +9,11 @@ public partial class RegistrarPagina : ContentPage
         InitializeComponent();
         BindingContext = vistaModelo;
     }
+
+    // Igual que en IngresarPagina: se cierra el teclado antes de cambiar de pantalla.
+    private void AlEnviar(object? sender, EventArgs e)
+    {
+        foreach (var campo in this.GetVisualTreeDescendants().OfType<Entry>())
+            campo.Unfocus();
+    }
 }

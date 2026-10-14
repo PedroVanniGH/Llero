@@ -1,4 +1,3 @@
-using Llero.App.Controles;
 using Llero.App.VistasModelo;
 
 namespace Llero.App.Vistas;
@@ -40,8 +39,8 @@ public partial class PastilleroPrincipalPagina : ContentPage
             await _vistaModelo.CerrarSesionAsync();
     }
 
-    // Teléfono en vertical: todo en una columna y el pastillero con un día por fila.
-    // Pantalla ancha: widgets en una fila, pastillero con un día por columna y el casillero al costado.
+    // Teléfono en vertical: todo en una columna.
+    // Pantalla ancha (tablet o teléfono acostado): el pastillero a la izquierda y la cajita al costado.
     private void AcomodarSegunAncho(double ancho)
     {
         if (ancho <= 0)
@@ -52,29 +51,11 @@ public partial class PastilleroPrincipalPagina : ContentPage
             return;
         _eraAncha = esAncha;
 
-        VistaDelPastillero.Orientacion = esAncha ? OrientacionPastillero.Horizontal : OrientacionPastillero.Vertical;
-
-        // Widgets: 3 en fila (ancha) o el próximo horario arriba y los otros dos abajo (teléfono).
-        GrillaWidgets.ColumnDefinitions = esAncha
-            ? new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star))
-            : new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star));
-        Ubicar(WidgetProximoHorario, fila: 0, columna: 0, columnas: esAncha ? 1 : 2);
-        Ubicar(WidgetHoy, fila: esAncha ? 0 : 1, columna: esAncha ? 1 : 0);
-        Ubicar(WidgetReponer, fila: esAncha ? 0 : 1, columna: esAncha ? 2 : 1);
-
-        // Pastillero y casillero: lado a lado (2/3 y 1/3) o uno debajo del otro.
         GrillaPrincipal.ColumnDefinitions = esAncha
             ? new ColumnDefinitionCollection(new ColumnDefinition(new GridLength(2, GridUnitType.Star)), new ColumnDefinition(GridLength.Star))
             : new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star));
-        Ubicar(TarjetaPastillero, fila: 0, columna: 0);
-        Ubicar(TarjetaCasillero, fila: esAncha ? 0 : 1, columna: esAncha ? 1 : 0);
+        Grid.SetRow(TarjetaCasillero, esAncha ? 0 : 1);
+        Grid.SetColumn(TarjetaCasillero, esAncha ? 1 : 0);
         TarjetaCasillero.VerticalOptions = esAncha ? LayoutOptions.Start : LayoutOptions.Fill;
-    }
-
-    private static void Ubicar(BindableObject elemento, int fila, int columna, int columnas = 1)
-    {
-        Grid.SetRow(elemento, fila);
-        Grid.SetColumn(elemento, columna);
-        Grid.SetColumnSpan(elemento, columnas);
     }
 }

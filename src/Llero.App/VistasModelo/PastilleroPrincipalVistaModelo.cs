@@ -8,9 +8,9 @@ using Llero.Dominio.Entidades;
 namespace Llero.App.VistasModelo;
 
 /// <summary>
-/// Pantalla principal: el pastillero del usuario y, arriba, tres widgets que salen del modelo
-/// (próximo horario, lo de hoy y lo que hay que reponer). No muestra estados de tomas porque
-/// todavía no hay servicio de tomas (Tema 3).
+/// Pantalla principal: el pastillero del usuario y, arriba, los widgets que salen del modelo
+/// (una tarjeta por pastilla cargada, con su stock, y la próxima toma). No muestra estados de tomas
+/// porque todavía no hay servicio de tomas (Tema 3).
 /// </summary>
 public partial class PastilleroPrincipalVistaModelo : ObservableObject
 {
@@ -41,20 +41,23 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     [NotifyPropertyChangedFor(nameof(HayError), nameof(NoHayPastillero))]
     private string _mensajeError = string.Empty;
 
-    // Widgets
-    [ObservableProperty] private string _proximoHorario = "—";
-    [ObservableProperty] private string _proximoHorarioDetalle = string.Empty;
-    [ObservableProperty] private string _cantidadHoy = "0";
-    [ObservableProperty] private string _cantidadHoyDetalle = string.Empty;
-    [ObservableProperty] private string _cantidadReponer = "0";
-    [ObservableProperty] private string _reponerDetalle = string.Empty;
-    [ObservableProperty] private bool _hayQueReponer;
+    // Encabezado
+    [ObservableProperty] private string _fechaHoy = string.Empty;
 
-    // Panel del casillero seleccionado
+    // Widget de la próxima toma
+    [ObservableProperty] private string _proximaTomaEtiqueta = "Próxima toma";
+    [ObservableProperty] private string _proximaTomaValor = string.Empty;
+
+    // Panel de la cajita seleccionada: el día arriba y el momento abajo, y la descripción completa para TalkBack.
     [ObservableProperty] private string _tituloCasillero = string.Empty;
+    [ObservableProperty] private string _diaCasillero = string.Empty;
+    [ObservableProperty] private string _momentoCasillero = string.Empty;
     [ObservableProperty] private bool _casilleroVacio;
 
-    public ObservableCollection<MedicamentoEnCasillero> MedicamentosDelCasillero { get; } = new();
+    /// <summary>Widgets de "Tus pastillas": una tarjeta por cada medicamento cargado en el pastillero.</summary>
+    public ObservableCollection<MedicamentoResumen> Pastillas { get; } = new();
+
+    public ObservableCollection<MedicamentoResumen> MedicamentosDelCasillero { get; } = new();
 
     public bool HayPastillero => Pastillero is not null && !EstaCargando;
     public bool NoHayPastillero => Pastillero is null && !EstaCargando && !HayError;
@@ -77,6 +80,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         var sesion = _autenticacion.SesionActual;
         NombreUsuario = sesion?.Nombre ?? string.Empty;
         Iniciales = CalcularIniciales(NombreUsuario);
+        FechaHoy = TextosPastillero.FechaLarga(DateTime.Today);
 
         MensajeError = string.Empty;
         EstaCargando = true;
@@ -120,14 +124,18 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
 
         if (value is null)
         {
-            TituloCasillero = string.Empty;
+            TituloCasillero = DiaCasillero = MomentoCasillero = string.Empty;
             CasilleroVacio = false;
             return;
         }
 
         TituloCasillero = TextosPastillero.DescribirCasillero(value);
+        DiaCasillero = value.Dia == DateTime.Today.DayOfWeek
+            ? $"{TextosPastillero.NombreDia(value.Dia)} · Hoy"
+            : TextosPastillero.NombreDia(value.Dia);
+        MomentoCasillero = $"{TextosPastillero.NombreMomento(value.Momento.Identificador)} · {TextosPastillero.Hora(value.Momento.HoraConfigurada)}";
         foreach (var medicamento in value.Medicamentos)
-            MedicamentosDelCasillero.Add(new MedicamentoEnCasillero(medicamento));
+            MedicamentosDelCasillero.Add(new MedicamentoResumen(medicamento));
 
         CasilleroVacio = value.Medicamentos.Count == 0;
     }
@@ -148,6 +156,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
 
     private void ActualizarWidgets()
     {
+        Pastillas.Clear();
         if (Pastillero is null)
             return;
 
@@ -164,31 +173,22 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         var proximo = casillerosDeHoy.FirstOrDefault(c => c.Momento.HoraConfigurada > ahora);
         if (proximo is null)
         {
-            ProximoHorario = "—";
-            ProximoHorarioDetalle = casillerosDeHoy.Count == 0 ? "Hoy no hay medicamentos" : "No quedan horarios hoy";
+            ProximaTomaEtiqueta = "Próxima toma";
+            ProximaTomaValor = casillerosDeHoy.Count == 0 ? "Hoy no hay medicamentos" : "No quedan tomas hoy";
         }
         else
         {
-            ProximoHorario = TextosPastillero.Hora(proximo.Momento.HoraConfigurada);
-            ProximoHorarioDetalle = $"{TextosPastillero.NombreMomento(proximo.Momento.Identificador)} · {Contar(proximo.Medicamentos.Count, "medicamento", "medicamentos")}";
+            // Con un solo medicamento se muestra su nombre; con varios, cuántos son.
+            string que = proximo.Medicamentos.Count == 1
+                ? proximo.Medicamentos[0].Nombre
+                : Contar(proximo.Medicamentos.Count, "medicamento", "medicamentos");
+            ProximaTomaEtiqueta = $"Próxima toma · {TextosPastillero.NombreMomento(proximo.Momento.Identificador)}";
+            ProximaTomaValor = $"{TextosPastillero.Hora(proximo.Momento.HoraConfigurada)} · {que}";
         }
 
-        int unidadesHoy = casillerosDeHoy.Sum(c => c.Medicamentos.Count);
-        CantidadHoy = unidadesHoy.ToString();
-        CantidadHoyDetalle = $"{(unidadesHoy == 1 ? "medicamento" : "medicamentos")} en {Contar(casillerosDeHoy.Count, "momento", "momentos")}";
-
-        // Distinct: el mismo medicamento está en varios casilleros, pero se cuenta una vez.
-        var paraReponer = Pastillero.Casilleros
-            .SelectMany(c => c.Medicamentos)
-            .Distinct()
-            .Where(m => m.Stock <= m.UmbralReposicion)
-            .ToList();
-
-        HayQueReponer = paraReponer.Count > 0;
-        CantidadReponer = paraReponer.Count.ToString();
-        ReponerDetalle = HayQueReponer
-            ? string.Join("\n", paraReponer.Select(m => $"{m.Nombre}: quedan {m.Stock}"))
-            : "Stock suficiente";
+        // Distinct: el mismo medicamento está en varios casilleros, pero se muestra una sola tarjeta.
+        foreach (var medicamento in Pastillero.Casilleros.SelectMany(c => c.Medicamentos).Distinct())
+            Pastillas.Add(new MedicamentoResumen(medicamento));
     }
 
     // Arranca mostrando el próximo horario de hoy; si no hay, el primer casillero de hoy.
