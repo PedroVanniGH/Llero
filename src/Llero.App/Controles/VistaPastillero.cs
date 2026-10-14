@@ -19,7 +19,7 @@ public class VistaPastillero : GraphicsView
 
     public static readonly BindableProperty OrientacionProperty = BindableProperty.Create(
         nameof(Orientacion), typeof(OrientacionPastillero), typeof(VistaPastillero),
-        OrientacionPastillero.Vertical, propertyChanged: AlCambiarPropiedad);
+        OrientacionPastillero.Horizontal, propertyChanged: AlCambiarPropiedad);
 
     // Si el dedo se mueve más que esto (dp) entre que toca y levanta, se considera que desplazó la pantalla.
     private const float DistanciaMaximaToque = 12;
@@ -64,7 +64,7 @@ public class VistaPastillero : GraphicsView
         vista._dibujo.Pastillero = vista.Pastillero;
         vista._dibujo.CasilleroSeleccionado = vista.CasilleroSeleccionado;
         vista._dibujo.Orientacion = vista.Orientacion;
-        vista._dibujo.Hoy = DateTime.Today.DayOfWeek;
+        vista._dibujo.Hoy = DateTime.Today;
 
         vista.HeightRequest = DibujoPastillero.CalcularAlto(vista.Pastillero, vista.Orientacion);
         SemanticProperties.SetDescription(vista, vista.Describir());

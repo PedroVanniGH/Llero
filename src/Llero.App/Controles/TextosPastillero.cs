@@ -39,6 +39,15 @@ public static class TextosPastillero
 
     public static string Hora(TimeOnly hora) => hora.ToString("HH:mm");
 
+    private static readonly string[] Meses =
+    {
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    };
+
+    /// <summary>Por ejemplo: "Martes 14 de octubre".</summary>
+    public static string FechaLarga(DateTime fecha) => $"{NombreDia(fecha.DayOfWeek)} {fecha.Day} de {Meses[fecha.Month - 1]}";
+
     /// <summary>Los días del pastillero en el orden en que se dibujan. El diario tiene uno solo (null).</summary>
     public static IReadOnlyList<DayOfWeek?> DiasEnOrden(Pastillero pastillero)
     {

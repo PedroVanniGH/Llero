@@ -1,13 +1,13 @@
 namespace Llero.App.Controles;
 
 /// <summary>
-/// Cómo se acomoda la grilla del pastillero en pantalla.
+/// Cómo se acomodan las bandejas del pastillero en pantalla.
 /// </summary>
 public enum OrientacionPastillero
 {
-    /// <summary>Un día por fila y un momento por columna. Para el teléfono en vertical.</summary>
+    /// <summary>Una bandeja horizontal por día (los días uno debajo del otro) y los horarios arriba.</summary>
     Vertical,
 
-    /// <summary>Un día por columna y un momento por fila. Para pantallas anchas o el teléfono acostado.</summary>
+    /// <summary>Una bandeja vertical por día (los días uno al lado del otro) y los horarios a la izquierda. Es la del diseño.</summary>
     Horizontal
 }
