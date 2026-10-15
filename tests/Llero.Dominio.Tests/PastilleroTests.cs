@@ -5,15 +5,18 @@ namespace Llero.Dominio.Tests;
 
 public class PastilleroTests
 {
-    // Se crean momentos nuevos en cada test para que ningún test dependa de lo que hizo otro.
-    private static Momento Manana() => new(ParteDelDia.Manana, new TimeOnly(8, 0));
-    private static Momento Mediodia() => new(ParteDelDia.Mediodia, new TimeOnly(13, 0));
-    private static Momento Tarde() => new(ParteDelDia.Tarde, new TimeOnly(18, 0));
-    private static Momento Noche() => new(ParteDelDia.Noche, new TimeOnly(21, 0));
-
-    private static Pastillero CrearPastillero(ModalidadPastillero modalidad, params Momento[] momentos)
+    // Hora de ejemplo para cada parte del día.
+    private static TimeOnly Hora(ParteDelDia parte) => parte switch
     {
-        return new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, modalidad, momentos);
+        ParteDelDia.Manana => new TimeOnly(8, 0),
+        ParteDelDia.Mediodia => new TimeOnly(13, 0),
+        ParteDelDia.Tarde => new TimeOnly(18, 0),
+        _ => new TimeOnly(21, 0)
+    };
+
+    private static Pastillero CrearPastillero(ModalidadPastillero modalidad, params ParteDelDia[] partes)
+    {
+        return new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, modalidad, partes.ToDictionary(parte => parte, Hora));
     }
 
     private static Medicamento CrearMedicamento()
@@ -36,7 +39,7 @@ public class PastilleroTests
     // Pastillero semanal de mañana y noche con un medicamento cargado en el primer casillero.
     private static Pastillero CrearPastilleroConMedicamento()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
         pastillero.Casilleros[0].AgregarMedicamento(CrearMedicamento());
         return pastillero;
     }
@@ -44,7 +47,7 @@ public class PastilleroTests
     [Fact]
     public void Constructor_AsignaIdentidadPersistenteAlPastilleroYSusMomentos()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         Assert.NotEqual(Guid.Empty, pastillero.Id);
         Assert.All(pastillero.Momentos, momento => Assert.Equal(pastillero.Id, momento.PastilleroId));
@@ -58,7 +61,7 @@ public class PastilleroTests
     [Fact]
     public void Constructor_Semanal_ArmaUnCasilleroPorDiaYMomento()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         Assert.Equal(14, pastillero.Casilleros.Count);
     }
@@ -66,7 +69,7 @@ public class PastilleroTests
     [Fact]
     public void Constructor_Diario_ArmaUnCasilleroPorMomento()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Diario, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Diario, ParteDelDia.Manana, ParteDelDia.Noche);
 
         Assert.Equal(2, pastillero.Casilleros.Count);
         Assert.All(pastillero.Casilleros, c => Assert.Null(c.Dia));
@@ -79,18 +82,26 @@ public class PastilleroTests
     }
 
     [Fact]
-    public void Constructor_MomentoRepetido_LanzaExcepcion()
+    public void Constructor_SinDiccionarioDeHoras_LanzaExcepcion()
     {
-        var otraManana = new Momento(ParteDelDia.Manana, new TimeOnly(9, 0));
-
         Assert.Throws<DatoInvalidoException>(
-            () => CrearPastillero(ModalidadPastillero.Semanal, Manana(), otraManana));
+            () => new Pastillero("Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, null!));
+    }
+
+    [Fact]
+    public void Constructor_UsaLaHoraDeCadaParteDelDia()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+
+        Assert.Equal(new TimeOnly(8, 0), pastillero.Momentos[0].HoraConfigurada);
+        Assert.Equal(new TimeOnly(21, 0), pastillero.Momentos[1].HoraConfigurada);
     }
 
     [Fact]
     public void Constructor_GuardaElDiseno()
     {
-        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, new[] { Manana() });
+        var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
+        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, horas);
 
         Assert.Equal(DisenoPastillero.Tiras, pastillero.Diseno);
     }
@@ -98,7 +109,7 @@ public class PastilleroTests
     [Fact]
     public void Constructor_OrdenaLosMomentosDeLaMananaALaNoche()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Noche(), Manana(), Tarde());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Noche, ParteDelDia.Manana, ParteDelDia.Tarde);
 
         Assert.Equal(
             new[] { ParteDelDia.Manana, ParteDelDia.Tarde, ParteDelDia.Noche },
@@ -106,22 +117,9 @@ public class PastilleroTests
     }
 
     [Fact]
-    public void Constructor_CopiaLosMomentos_CambiarLaHoraNoAfectaAOtroPastillero()
-    {
-        var mananaCompartida = Manana();
-        var pastillero1 = CrearPastillero(ModalidadPastillero.Semanal, mananaCompartida);
-        var pastillero2 = CrearPastillero(ModalidadPastillero.Semanal, mananaCompartida);
-
-        pastillero1.CambiarHora(ParteDelDia.Manana, new TimeOnly(7, 30));
-
-        Assert.Equal(new TimeOnly(8, 0), pastillero2.Momentos[0].HoraConfigurada);
-        Assert.Equal(new TimeOnly(8, 0), mananaCompartida.HoraConfigurada);
-    }
-
-    [Fact]
     public void TieneMedicamentos_PastilleroVacio_DevuelveFalse()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
 
         Assert.False(pastillero.TieneMedicamentos);
     }
@@ -147,7 +145,7 @@ public class PastilleroTests
     [Fact]
     public void CambiarHora_CambiaLaHoraEnTodosLosCasillerosDeEseMomento()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         pastillero.CambiarHora(ParteDelDia.Manana, new TimeOnly(7, 30));
 
@@ -169,7 +167,7 @@ public class PastilleroTests
     [Fact]
     public void CambiarHora_MomentoQueNoEsta_LanzaExcepcion()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
 
         Assert.Throws<DatoInvalidoException>(() => pastillero.CambiarHora(ParteDelDia.Noche, new TimeOnly(22, 0)));
     }
@@ -177,9 +175,9 @@ public class PastilleroTests
     [Fact]
     public void AgregarMomento_PastilleroVacio_RearmaCasillerosEnOrden()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
-        pastillero.AgregarMomento(Mediodia());
+        pastillero.AgregarMomento(ParteDelDia.Mediodia, Hora(ParteDelDia.Mediodia));
 
         Assert.Equal(21, pastillero.Casilleros.Count);
         Assert.Equal(
@@ -188,20 +186,31 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void AgregarMomento_ConservaLosMomentosQueYaEstaban()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
+        var manana = pastillero.Momentos[0];
+
+        pastillero.AgregarMomento(ParteDelDia.Noche, Hora(ParteDelDia.Noche));
+
+        Assert.Same(manana, pastillero.Momentos[0]);
+    }
+
+    [Fact]
     public void AgregarMomento_Repetido_LanzaExcepcion()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
 
-        Assert.Throws<DatoInvalidoException>(() => pastillero.AgregarMomento(Manana()));
+        Assert.Throws<DatoInvalidoException>(() => pastillero.AgregarMomento(ParteDelDia.Manana, Hora(ParteDelDia.Manana)));
     }
 
     [Fact]
     public void AgregarMomento_ConCuatroMomentos_LanzaExcepcion()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Mediodia(), Tarde(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Mediodia, ParteDelDia.Tarde, ParteDelDia.Noche);
 
         // Ya están los 4 momentos posibles: agregar cualquiera es repetido o supera el máximo.
-        Assert.Throws<DatoInvalidoException>(() => pastillero.AgregarMomento(Tarde()));
+        Assert.Throws<DatoInvalidoException>(() => pastillero.AgregarMomento(ParteDelDia.Tarde, Hora(ParteDelDia.Tarde)));
         Assert.Equal(4, pastillero.Momentos.Count);
     }
 
@@ -210,7 +219,7 @@ public class PastilleroTests
     {
         var pastillero = CrearPastilleroConMedicamento();
 
-        Assert.Throws<PastilleroConMedicamentosException>(() => pastillero.AgregarMomento(Mediodia()));
+        Assert.Throws<PastilleroConMedicamentosException>(() => pastillero.AgregarMomento(ParteDelDia.Mediodia, Hora(ParteDelDia.Mediodia)));
         Assert.Equal(2, pastillero.Momentos.Count);
         Assert.Equal(14, pastillero.Casilleros.Count);
         Assert.True(pastillero.TieneMedicamentos);
@@ -219,7 +228,7 @@ public class PastilleroTests
     [Fact]
     public void QuitarMomento_PastilleroVacio_RearmaCasilleros()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         pastillero.QuitarMomento(ParteDelDia.Noche);
 
@@ -230,7 +239,7 @@ public class PastilleroTests
     [Fact]
     public void QuitarMomento_ElUnico_LanzaExcepcion()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
 
         Assert.Throws<DatoInvalidoException>(() => pastillero.QuitarMomento(ParteDelDia.Manana));
     }
@@ -238,7 +247,7 @@ public class PastilleroTests
     [Fact]
     public void QuitarMomento_QueNoEsta_LanzaExcepcion()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         Assert.Throws<DatoInvalidoException>(() => pastillero.QuitarMomento(ParteDelDia.Tarde));
     }
@@ -256,7 +265,7 @@ public class PastilleroTests
     [Fact]
     public void CambiarModalidad_PastilleroVacio_RearmaCasilleros()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
 
         pastillero.CambiarModalidad(ModalidadPastillero.Diario);
 
@@ -287,7 +296,7 @@ public class PastilleroTests
     [Fact]
     public void CambiarForma_DespuesDeVaciarElPastillero_SePermite()
     {
-        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, Manana(), Noche());
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
         var medicamento = CrearMedicamento();
         pastillero.Casilleros[0].AgregarMedicamento(medicamento);
 

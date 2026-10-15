@@ -5,9 +5,17 @@ namespace Llero.Dominio.Tests;
 
 public class CasilleroTests
 {
+    // Los momentos solo los crea el pastillero, así que el casillero se toma de uno.
+    private static Momento CrearMomento()
+    {
+        var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
+        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
+        return pastillero.Momentos[0];
+    }
+
     private static Casillero CrearCasillero()
     {
-        return new Casillero(new Momento(ParteDelDia.Manana, new TimeOnly(8, 0)), DayOfWeek.Monday);
+        return new Casillero(CrearMomento(), DayOfWeek.Monday);
     }
 
     private static Medicamento CrearMedicamento(string nombre = "Ibuprofeno")
@@ -30,7 +38,7 @@ public class CasilleroTests
     [Fact]
     public void Constructor_AsignaIdentidadYClavesDelMomento()
     {
-        var momento = new Momento(ParteDelDia.Manana, new TimeOnly(8, 0));
+        var momento = CrearMomento();
 
         var casillero = new Casillero(momento, DayOfWeek.Monday);
 

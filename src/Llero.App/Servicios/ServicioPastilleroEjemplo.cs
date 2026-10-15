@@ -13,14 +13,14 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
 
     public Task<IReadOnlyList<Pastillero>> ObtenerPastillerosAsync()
     {
-        var momentos = new[]
+        var horas = new Dictionary<ParteDelDia, TimeOnly>
         {
-            new Momento(ParteDelDia.Manana, new TimeOnly(8, 0)),
-            new Momento(ParteDelDia.Mediodia, new TimeOnly(13, 0)),
-            new Momento(ParteDelDia.Noche, new TimeOnly(21, 0))
+            [ParteDelDia.Manana] = new TimeOnly(8, 0),
+            [ParteDelDia.Mediodia] = new TimeOnly(13, 0),
+            [ParteDelDia.Noche] = new TimeOnly(21, 0)
         };
 
-        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, momentos);
+        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
 
         var todosLosDias = Enum.GetValues<DayOfWeek>();
         var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#F4F2EE", FormaMedicamento.Redonda, todosLosDias, stock: 20);

@@ -25,23 +25,33 @@ public class Pastillero
     /// <summary>Indica si algún casillero tiene medicamentos cargados.</summary>
     public bool TieneMedicamentos => _casilleros.Any(c => c.Medicamentos.Count > 0);
 
-    public Pastillero(string nombre, DisenoPastillero diseno, ModalidadPastillero modalidad, IEnumerable<Momento> momentos)
+    /// <param name="horas">
+    /// La hora de cada parte del día que tiene el pastillero. Es un diccionario porque no admite
+    /// claves repetidas: no se puede pasar dos veces la misma parte del día.
+    /// </param>
+    public Pastillero(string nombre, DisenoPastillero diseno, ModalidadPastillero modalidad, IReadOnlyDictionary<ParteDelDia, TimeOnly> horas)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DatoInvalidoException("El nombre del pastillero es obligatorio.");
 
-        if (momentos is null)
+        if (horas is null)
             throw new DatoInvalidoException($"El pastillero tiene que tener entre {MinimoMomentos} y {MaximoMomentos} momentos por día.");
 
-        var listaMomentos = momentos.ToList();
-        ValidarMomentos(listaMomentos);
+        ValidarCantidadDeMomentos(horas.Count);
 
         Id = Guid.NewGuid();
         Nombre = nombre.Trim();
         Diseno = diseno;
         Modalidad = modalidad;
-        ReemplazarMomentos(listaMomentos);
 
+        // El pastillero crea sus propios momentos: así nadie de afuera comparte el objeto
+        // y cambiar la hora de este pastillero no puede afectar a otro.
+        foreach (var (parte, hora) in horas)
+        {
+            _momentos.Add(new Momento(parte, hora, Id));
+        }
+
+        OrdenarMomentos();
         ArmarCasilleros();
     }
 
@@ -76,17 +86,17 @@ public class Pastillero
     /// </summary>
     /// <exception cref="DatoInvalidoException">Si el momento está repetido o se supera el máximo.</exception>
     /// <exception cref="PastilleroConMedicamentosException">Si hay medicamentos cargados.</exception>
-    public void AgregarMomento(Momento momento)
+    public void AgregarMomento(ParteDelDia parte, TimeOnly hora)
     {
-        if (momento is null)
-            throw new DatoInvalidoException("Hay un momento del día vacío.");
-
         // Primero se valida todo y recién después se modifica: si algo falla, el pastillero queda como estaba.
-        var nuevaLista = _momentos.Append(momento).ToList();
-        ValidarMomentos(nuevaLista);
+        if (_momentos.Any(m => m.Parte == parte))
+            throw new DatoInvalidoException("No se puede repetir un momento del día en el mismo pastillero.");
+
+        ValidarCantidadDeMomentos(_momentos.Count + 1);
         ValidarQueNoTengaMedicamentos();
 
-        ReemplazarMomentos(nuevaLista);
+        _momentos.Add(new Momento(parte, hora, Id));
+        OrdenarMomentos();
         ArmarCasilleros();
     }
 
@@ -97,14 +107,13 @@ public class Pastillero
     /// <exception cref="PastilleroConMedicamentosException">Si hay medicamentos cargados.</exception>
     public void QuitarMomento(ParteDelDia parte)
     {
-        if (_momentos.All(m => m.Parte != parte))
-            throw new DatoInvalidoException("El pastillero no tiene ese momento del día.");
+        var momento = _momentos.FirstOrDefault(m => m.Parte == parte)
+            ?? throw new DatoInvalidoException("El pastillero no tiene ese momento del día.");
 
-        var nuevaLista = _momentos.Where(m => m.Parte != parte).ToList();
-        ValidarMomentos(nuevaLista);
+        ValidarCantidadDeMomentos(_momentos.Count - 1);
         ValidarQueNoTengaMedicamentos();
 
-        ReemplazarMomentos(nuevaLista);
+        _momentos.Remove(momento);
         ArmarCasilleros();
     }
 
@@ -124,18 +133,12 @@ public class Pastillero
         ArmarCasilleros();
     }
 
-    // Reglas de los momentos: de 1 a 4, ninguno vacío y ninguno repetido.
+    // Regla de la cantidad de momentos: de 1 a 4. Recibe la cantidad que quedaría después del cambio.
     // La usan el constructor y los métodos que cambian la forma, así la regla está en un solo lugar.
-    private static void ValidarMomentos(List<Momento> momentos)
+    private static void ValidarCantidadDeMomentos(int cantidad)
     {
-        if (momentos.Count < MinimoMomentos || momentos.Count > MaximoMomentos)
+        if (cantidad < MinimoMomentos || cantidad > MaximoMomentos)
             throw new DatoInvalidoException($"El pastillero tiene que tener entre {MinimoMomentos} y {MaximoMomentos} momentos por día.");
-
-        if (momentos.Any(m => m is null))
-            throw new DatoInvalidoException("Hay un momento del día vacío.");
-
-        if (momentos.Select(m => m.Parte).Distinct().Count() != momentos.Count)
-            throw new DatoInvalidoException("No se puede repetir un momento del día en el mismo pastillero.");
     }
 
     private void ValidarQueNoTengaMedicamentos()
@@ -144,17 +147,10 @@ public class Pastillero
             throw new PastilleroConMedicamentosException();
     }
 
-    // Guarda copias de los momentos, ordenadas de la mañana a la noche.
-    // Se copian para que cambiar la hora en este pastillero no afecte a otro que haya recibido el mismo objeto.
-    private void ReemplazarMomentos(IEnumerable<Momento> momentos)
+    // Deja los momentos ordenados de la mañana a la noche (el orden del enum ParteDelDia).
+    private void OrdenarMomentos()
     {
-        var copias = momentos
-            .OrderBy(m => m.Parte)
-            .Select(m => new Momento(m.Parte, m.HoraConfigurada, Id))
-            .ToList();
-
-        _momentos.Clear();
-        _momentos.AddRange(copias);
+        _momentos.Sort((a, b) => a.Parte.CompareTo(b.Parte));
     }
 
     // Crea un casillero por cada día y momento. En el diario hay un solo "día" (null = todos los días).
