@@ -1,0 +1,63 @@
+using Llero.Dominio.Entidades;
+
+namespace Llero.App.Servicios;
+
+/// <summary>
+/// Datos de ejemplo para ver el pastillero mientras no existan los endpoints del Tema 1.
+/// Los nombres son genéricos a propósito ("Medicamento de ejemplo"), no son medicamentos reales.
+/// Se arman con las clases del dominio, así las validaciones son las mismas que tendrán los datos reales.
+/// </summary>
+public class ServicioPastilleroEjemplo : IServicioPastillero
+{
+    public bool UsaDatosDeEjemplo => true;
+
+    public Task<IReadOnlyList<Pastillero>> ObtenerPastillerosAsync()
+    {
+        var momentos = new[]
+        {
+            new Momento(MomentoDia.Manana, new TimeOnly(8, 0)),
+            new Momento(MomentoDia.Mediodia, new TimeOnly(13, 0)),
+            new Momento(MomentoDia.Noche, new TimeOnly(21, 0))
+        };
+
+        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, momentos);
+
+        var todosLosDias = Enum.GetValues<DayOfWeek>();
+        var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#F4F2EE", FormaMedicamento.Redonda, todosLosDias, stock: 20);
+        var ejemplo2 = CrearMedicamento("Medicamento de ejemplo 2", "#C93A33", FormaMedicamento.Capsula, todosLosDias, stock: 3);
+        var ejemplo3 = CrearMedicamento("Medicamento de ejemplo 3", "#D99A2B", FormaMedicamento.Ovalada,
+            new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday }, stock: 12);
+
+        foreach (var casillero in pastillero.Casilleros)
+        {
+            if (casillero.Momento.Identificador == MomentoDia.Manana)
+                casillero.AgregarMedicamento(ejemplo1);
+
+            if (casillero.Momento.Identificador == MomentoDia.Noche)
+                casillero.AgregarMedicamento(ejemplo2);
+
+            if (casillero.Momento.Identificador == MomentoDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
+                casillero.AgregarMedicamento(ejemplo3);
+        }
+
+        return Task.FromResult<IReadOnlyList<Pastillero>>(new[] { pastillero });
+    }
+
+    private static Medicamento CrearMedicamento(string nombre, string color, FormaMedicamento forma, IEnumerable<DayOfWeek> dias, int stock)
+    {
+        return new Medicamento(
+            TipoMedicamento.Pastilla,
+            nombre,
+            dosis: "1 unidad",
+            color,
+            forma,
+            TipoHorario.HoraFija,
+            intervaloHoras: null,
+            dias,
+            fechaInicio: DateOnly.FromDateTime(DateTime.Today),
+            fechaFin: null,
+            stock,
+            umbralReposicion: 5,
+            indicaciones: "Dato de ejemplo.");
+    }
+}

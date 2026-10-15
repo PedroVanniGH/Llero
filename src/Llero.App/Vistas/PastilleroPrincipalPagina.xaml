@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.PastilleroPrincipalPagina"
+             x:DataType="vm:PastilleroPrincipalVistaModelo"
+             Title="Mi pastillero"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <Ellipse Fill="{StaticResource DuraznoClaroBrush}" WidthRequest="260" HeightRequest="230"
+                 HorizontalOptions="End" VerticalOptions="Start" TranslationX="110" TranslationY="-90" InputTransparent="True" />
+
+        <ScrollView>
+            <VerticalStackLayout Padding="20,44,20,32"
+                                 Spacing="24"
+                                 MaximumWidthRequest="1100">
+
+                <!-- ===== Encabezado: perfil arriba a la izquierda ===== -->
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="14"
+                      HorizontalOptions="Start"
+                      MinimumHeightRequest="56"
+                      SemanticProperties.Description="Perfil y opciones"
+                      SemanticProperties.Hint="Abre el menú de tu perfil">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="AlTocarPerfil" />
+                    </Grid.GestureRecognizers>
+
+                    <Border Style="{StaticResource Avatar}">
+                        <Border.Shadow>
+                            <Shadow Brush="{StaticResource Texto}" Offset="0,2" Radius="8" Opacity="0.10" />
+                        </Border.Shadow>
+                        <Label Text="{Binding Iniciales}"
+                               FontFamily="Baloo2ExtraBold"
+                               FontSize="22"
+                               TextColor="{StaticResource Acento}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label Text="{Binding NombreUsuario, StringFormat='Hola, {0}'}"
+                               FontFamily="Baloo2ExtraBold"
+                               FontSize="28"
+                               LineHeight="0.95"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding FechaHoy}" Style="{StaticResource TextoSecundario}" FontSize="16" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- ===== Avisos ===== -->
+                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding UsaDatosDeEjemplo}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Datos de ejemplo"
+                               FontFamily="NunitoExtraBold"
+                               TextColor="{StaticResource Advertencia}" />
+                        <Label Text="No es un tratamiento real: todavía no está conectado con tus pastilleros."
+                               FontSize="{StaticResource TamanoTextoChico}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Algo salió mal"
+                               FontFamily="NunitoExtraBold"
+                               TextColor="{StaticResource Error}" />
+                        <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                        <Button Text="Reintentar"
+                                Command="{Binding CargarCommand}"
+                                Style="{StaticResource BotonSecundario}"
+                                HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <HorizontalStackLayout IsVisible="{Binding EstaCargando}"
+                                       HorizontalOptions="Center"
+                                       Spacing="12"
+                                       Padding="0,24">
+                    <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                    <Label Text="Cargando tu pastillero…" VerticalOptions="Center" FontFamily="NunitoBold" />
+                </HorizontalStackLayout>
+
+                <!-- ===== Estado vacío: el usuario todavía no tiene pastillero ===== -->
+                <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding NoHayPastillero}" Padding="24">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Todavía no tenés un pastillero"
+                               Style="{StaticResource Subtitulo}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Cuando lo armes, lo vas a ver acá."
+                               Style="{StaticResource TextoSecundario}"
+                               FontSize="{StaticResource TamanoTextoBase}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- ===== Widgets: tus pastillas (arriba del pastillero) ===== -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding HayPastillero}">
+                    <Label Text="Tus pastillas" Style="{StaticResource Subtitulo}" />
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,0,-20,0">
+                        <HorizontalStackLayout Spacing="12" Padding="0,0,20,4" BindableLayout.ItemsSource="{Binding Pastillas}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MedicamentoResumen">
+                                    <Border Style="{StaticResource Tarjeta}" WidthRequest="140" Padding="14">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Border Style="{StaticResource FondoPastilla}" HorizontalOptions="Start" Margin="0,0,0,4">
+                                                <controles:VistaPastilla Medicamento="{Binding Medicamento}" />
+                                            </Border>
+                                            <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" LineHeight="1.05" />
+                                            <Label Text="{Binding Dosis}" Style="{StaticResource TextoSecundario}" />
+                                            <Label Text="{Binding TextoStock}"
+                                                   IsVisible="{Binding StockSuficiente}"
+                                                   FontFamily="NunitoBold" FontSize="13"
+                                                   TextColor="{StaticResource TextoSecundario}" />
+                                            <!-- Stock en el umbral: chip de aviso con el texto, no solo el color -->
+                                            <Border Style="{StaticResource ChipAviso}" IsVisible="{Binding HayQueReponer}">
+                                                <Label Text="{Binding TextoStock}"
+                                                       FontFamily="NunitoExtraBold" FontSize="13"
+                                                       TextColor="{StaticResource Advertencia}" />
+                                            </Border>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
+                </VerticalStackLayout>
+
+                <!-- ===== Próxima toma ===== -->
+                <Border Style="{StaticResource Tarjeta}" Padding="16,14" IsVisible="{Binding HayPastillero}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border BackgroundColor="{StaticResource DuraznoClaro}" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 14" WidthRequest="44" HeightRequest="44">
+                            <Image Source="icono_reloj.png" WidthRequest="22" HeightRequest="22" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="{Binding ProximaTomaEtiqueta}" Style="{StaticResource EtiquetaWidget}" />
+                            <Label Text="{Binding ProximaTomaValor}" Style="{StaticResource ValorWidget}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <!-- ===== Pastillero + cajita seleccionada =====
+                     En el teléfono van uno debajo del otro; en pantallas anchas, lado a lado. -->
+                <Grid x:Name="GrillaPrincipal"
+                      IsVisible="{Binding HayPastillero}"
+                      ColumnDefinitions="*"
+                      RowDefinitions="Auto,Auto"
+                      ColumnSpacing="20"
+                      RowSpacing="20">
+
+                    <VerticalStackLayout x:Name="SeccionPastillero" Spacing="8">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Pastillero.Nombre}" Style="{StaticResource Subtitulo}" />
+                            <Label Text="{Binding SubtituloPastillero}" Style="{StaticResource TextoSecundario}" FontFamily="NunitoBold" />
+                        </VerticalStackLayout>
+
+                        <!-- El dibujo deja 4 dp de margen para la sombra: se compensa para alinear con lo demás -->
+                        <controles:VistaPastillero Pastillero="{Binding Pastillero}"
+                                                   CasilleroSeleccionado="{Binding CasilleroSeleccionado}"
+                                                   Margin="-4,0" />
+
+                        <Label Text="Todavía no hay medicamentos cargados en este pastillero."
+                               IsVisible="{Binding PastilleroVacio}"
+                               Style="{StaticResource TextoSecundario}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Tocá una cajita o usá las flechas para ver qué tiene."
+                               Style="{StaticResource TextoSecundario}"
+                               FontSize="14"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+
+                    <Border x:Name="TarjetaCasillero" Style="{StaticResource Tarjeta}" Grid.Row="1">
+                        <VerticalStackLayout Spacing="14">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <ImageButton Source="icono_anterior.png"
+                                             Command="{Binding CasilleroAnteriorCommand}"
+                                             Style="{StaticResource BotonCirculo}"
+                                             VerticalOptions="Center"
+                                             SemanticProperties.Description="Cajita anterior" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center"
+                                                     SemanticProperties.Description="{Binding TituloCasillero}">
+                                    <Label Text="{Binding DiaCasillero}" Style="{StaticResource EtiquetaWidget}" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding MomentoCasillero}" FontFamily="Baloo2Bold" FontSize="21" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                                <ImageButton Grid.Column="2"
+                                             Source="icono_siguiente.png"
+                                             Command="{Binding CasilleroSiguienteCommand}"
+                                             Style="{StaticResource BotonCirculo}"
+                                             VerticalOptions="Center"
+                                             SemanticProperties.Description="Cajita siguiente" />
+                            </Grid>
+
+                            <Label Text="Esta cajita está vacía."
+                                   IsVisible="{Binding CasilleroVacio}"
+                                   Style="{StaticResource TextoSecundario}"
+                                   FontSize="16"
+                                   HorizontalTextAlignment="Center" />
+
+                            <!-- Cada medicamento: la pastilla dibujada + nombre + dosis y forma en texto -->
+                            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding MedicamentosDelCasillero}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MedicamentoResumen">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="44">
+                                            <Border Style="{StaticResource FondoPastilla}" WidthRequest="44" HeightRequest="44">
+                                                <controles:VistaPastilla Medicamento="{Binding Medicamento}" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                                <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

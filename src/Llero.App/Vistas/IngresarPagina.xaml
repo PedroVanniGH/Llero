@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.IngresarPagina"
+             x:DataType="vm:IngresarVistaModelo"
+             Title="Ingresar"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <!-- Manchas de fondo (decorativas: no se tocan ni las lee TalkBack) -->
+        <Ellipse Fill="{StaticResource DuraznoBrush}" WidthRequest="230" HeightRequest="230"
+                 HorizontalOptions="Start" VerticalOptions="Start" TranslationX="-90" TranslationY="-70" InputTransparent="True" />
+        <Ellipse Fill="{StaticResource MentaBrush}" WidthRequest="150" HeightRequest="190"
+                 HorizontalOptions="End" VerticalOptions="Start" TranslationX="60" TranslationY="60" InputTransparent="True" />
+        <Ellipse Fill="{StaticResource MentaBrush}" WidthRequest="300" HeightRequest="230"
+                 HorizontalOptions="Start" VerticalOptions="End" TranslationX="-60" TranslationY="110" InputTransparent="True" />
+        <Ellipse Fill="{StaticResource DuraznoBrush}" WidthRequest="320" HeightRequest="240"
+                 HorizontalOptions="End" VerticalOptions="End" TranslationX="80" TranslationY="130" InputTransparent="True" />
+
+        <ScrollView>
+            <!-- En pantallas anchas el formulario no se estira: queda centrado con un ancho máximo. -->
+            <VerticalStackLayout Padding="28,64,28,40"
+                                 Spacing="36"
+                                 MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+                <controles:MarcaLlero />
+
+                <Grid ColumnDefinitions="Auto,Auto" HorizontalOptions="Center">
+                    <Label Text="Bienvenido"
+                           FontFamily="Baloo2ExtraBold"
+                           FontSize="50"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Image Grid.Column="1" Source="trazos.png" WidthRequest="30" HeightRequest="34"
+                           VerticalOptions="Start" Margin="2,4,0,0" />
+                </Grid>
+
+                <VerticalStackLayout Spacing="16">
+                    <Border Style="{StaticResource CajaCampo}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Image Source="icono_usuario.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                            <Entry Grid.Column="1"
+                                   Text="{Binding Email}"
+                                   Placeholder="Correo electrónico"
+                                   Keyboard="Email"
+                                   IsSpellCheckEnabled="False"
+                                   IsTextPredictionEnabled="False"
+                                   ReturnType="Next"
+                                   VerticalOptions="Center"
+                                   SemanticProperties.Description="Correo electrónico" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CajaCampo}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Image Source="icono_candado.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                            <Entry Grid.Column="1"
+                                   Text="{Binding Contrasena}"
+                                   IsPassword="{Binding OcultarContrasena}"
+                                   Placeholder="Contraseña"
+                                   ReturnType="Go"
+                                   ReturnCommand="{Binding IngresarCommand}"
+                                   Completed="AlEnviar"
+                                   VerticalOptions="Center"
+                                   SemanticProperties.Description="Contraseña" />
+                            <ImageButton Grid.Column="2"
+                                         Source="icono_ojo.png"
+                                         Command="{Binding AlternarContrasenaCommand}"
+                                         WidthRequest="44" HeightRequest="44" Padding="10"
+                                         BackgroundColor="Transparent"
+                                         VerticalOptions="Center"
+                                         SemanticProperties.Description="{Binding TextoBotonContrasena, StringFormat='{0} contraseña'}">
+                                <ImageButton.Triggers>
+                                    <DataTrigger TargetType="ImageButton" Binding="{Binding OcultarContrasena}" Value="False">
+                                        <Setter Property="Source" Value="icono_ojo_tachado.png" />
+                                    </DataTrigger>
+                                </ImageButton.Triggers>
+                            </ImageButton>
+                        </Grid>
+                    </Border>
+
+                    <!-- Error: título en texto + mensaje, no solo el color rojo -->
+                    <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="No pudimos ingresar"
+                                   FontFamily="NunitoExtraBold"
+                                   TextColor="{StaticResource Error}" />
+                            <Label Text="{Binding MensajeError}"
+                                   FontSize="{StaticResource TamanoTextoChico}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Grid>
+                        <Button Text="Iniciar sesión"
+                                ImageSource="icono_flecha.png"
+                                ContentLayout="Right,12"
+                                Command="{Binding IngresarCommand}"
+                                Clicked="AlEnviar"
+                                IsVisible="{Binding NoEstaCargando}" />
+                        <HorizontalStackLayout IsVisible="{Binding EstaCargando}"
+                                               HorizontalOptions="Center"
+                                               HeightRequest="{StaticResource AlturaCampo}"
+                                               Spacing="12">
+                            <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                            <Label Text="Ingresando…" VerticalOptions="Center" FontFamily="NunitoBold" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="0">
+                    <Label Text="¿No tenés cuenta?"
+                           Style="{StaticResource TextoSecundario}"
+                           FontSize="17"
+                           VerticalOptions="Center" />
+                    <Button Text="Creá una"
+                            Command="{Binding IrARegistroCommand}"
+                            Style="{StaticResource BotonTexto}" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

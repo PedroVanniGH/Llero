@@ -3,12 +3,23 @@
     x:Class="Llero.App.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:Llero.App"
-    Title="Llero.App">
+    xmlns:vistas="clr-namespace:Llero.App.Vistas"
+    Title="Llero"
+    FlyoutBehavior="Disabled">
+
+    <!--
+        Rutas absolutas ("//ingresar", "//pastillero"): navegar a una reemplaza la pila,
+        así después de ingresar el botón Atrás no vuelve al login.
+        "registrar" se registra en AppShell.xaml.cs porque se apila encima del ingreso.
+    -->
+    <ShellContent
+        Title="Ingresar"
+        ContentTemplate="{DataTemplate vistas:IngresarPagina}"
+        Route="ingresar" />
 
     <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        Title="Mi pastillero"
+        ContentTemplate="{DataTemplate vistas:PastilleroPrincipalPagina}"
+        Route="pastillero" />
 
 </Shell>
