@@ -183,11 +183,6 @@ namespace Llero.Api.Datos.Migraciones
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("TipoHorario")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
                     b.Property<int>("UmbralReposicion")
                         .HasColumnType("integer");
 
@@ -211,7 +206,7 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<TimeOnly>("HoraConfigurada")
                         .HasColumnType("time without time zone");
 
-                    b.Property<string>("Identificador")
+                    b.Property<string>("Parte")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -221,7 +216,7 @@ namespace Llero.Api.Datos.Migraciones
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PastilleroId", "Identificador")
+                    b.HasIndex("PastilleroId", "Parte")
                         .IsUnique();
 
                     b.ToTable("Momentos", (string)null);
