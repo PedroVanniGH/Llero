@@ -2,25 +2,25 @@ namespace Llero.Dominio.Entidades;
 
 /// <summary>
 /// Un momento del día del pastillero (mañana, mediodía, tarde o noche) con su hora configurada.
+/// Solo lo crea <see cref="Pastillero"/>: por eso el constructor es internal.
 /// </summary>
 public class Momento
 {
     public Guid Id { get; private set; }
     public Guid PastilleroId { get; private set; }
-    public MomentoDia Identificador { get; private set; }
+    public ParteDelDia Parte { get; private set; }
     public TimeOnly HoraConfigurada { get; private set; }
 
-    public Momento(MomentoDia identificador, TimeOnly horaConfigurada)
+    internal Momento(ParteDelDia parte, TimeOnly horaConfigurada, Guid pastilleroId)
     {
         Id = Guid.NewGuid();
-        Identificador = identificador;
+        Parte = parte;
         HoraConfigurada = horaConfigurada;
+        PastilleroId = pastilleroId;
     }
 
-    internal Momento(MomentoDia identificador, TimeOnly horaConfigurada, Guid pastilleroId)
-        : this(identificador, horaConfigurada)
+    private Momento()
     {
-        PastilleroId = pastilleroId;
     }
 
     /// <summary>

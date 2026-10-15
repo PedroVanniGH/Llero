@@ -46,11 +46,6 @@ public class MedicamentoConfiguracion : IEntityTypeConfiguration<Medicamento>
             .HasMaxLength(20)
             .IsRequired();
 
-        builder.Property(medicamento => medicamento.TipoHorario)
-            .HasConversion<string>()
-            .HasMaxLength(20)
-            .IsRequired();
-
         var comparadorDias = new ValueComparer<IReadOnlyCollection<DayOfWeek>>(
             (izquierda, derecha) => izquierda != null
                 && derecha != null

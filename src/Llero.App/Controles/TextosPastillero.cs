@@ -29,11 +29,11 @@ public static class TextosPastillero
 
     public static string AbreviaturaDia(DayOfWeek? dia) => dia is null ? "Diario" : NombreDia(dia)[..3];
 
-    public static string NombreMomento(MomentoDia momento) => momento switch
+    public static string NombreMomento(ParteDelDia momento) => momento switch
     {
-        MomentoDia.Manana => "Mañana",
-        MomentoDia.Mediodia => "Mediodía",
-        MomentoDia.Tarde => "Tarde",
+        ParteDelDia.Manana => "Mañana",
+        ParteDelDia.Mediodia => "Mediodía",
+        ParteDelDia.Tarde => "Tarde",
         _ => "Noche"
     };
 
@@ -63,13 +63,13 @@ public static class TextosPastillero
 
         return pastillero.Casilleros
             .OrderBy(c => dias.IndexOf(c.Dia))
-            .ThenBy(c => c.Momento.Identificador)
+            .ThenBy(c => c.Momento.Parte)
             .ToList();
     }
 
     /// <summary>Por ejemplo: "Lunes, Mañana (08:00)".</summary>
     public static string DescribirCasillero(Casillero casillero)
     {
-        return $"{NombreDia(casillero.Dia)}, {NombreMomento(casillero.Momento.Identificador)} ({Hora(casillero.Momento.HoraConfigurada)})";
+        return $"{NombreDia(casillero.Dia)}, {NombreMomento(casillero.Momento.Parte)} ({Hora(casillero.Momento.HoraConfigurada)})";
     }
 }

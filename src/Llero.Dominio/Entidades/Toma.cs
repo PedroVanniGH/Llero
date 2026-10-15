@@ -53,8 +53,7 @@ public class Toma
         if (nuevoEstado == EstadoToma.Tomada)
         {
             ReglasConfirmacionToma.ValidarRango(FechaHoraProgramada, ahora);
-            DescontarStock();
-            avisoReposicion = ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
+            avisoReposicion = DescontarStockYAvisarReposicion();
         }
 
         if (nuevoEstado == EstadoToma.Pospuesta)
@@ -98,8 +97,7 @@ public class Toma
 
         if (nuevoEstado == EstadoToma.Tomada)
         {
-            DescontarStock();
-            avisoReposicion = ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
+            avisoReposicion = DescontarStockYAvisarReposicion();
         }
         else if (Estado == EstadoToma.Tomada)
         {
@@ -113,9 +111,11 @@ public class Toma
         return avisoReposicion;
     }
 
-    // Descuenta una unidad del medicamento. Lanza StockInsuficienteException si no queda stock.
-    private void DescontarStock()
+    // Descuenta una unidad del medicamento y devuelve true si el stock llegó al umbral de reposición.
+    // Lanza StockInsuficienteException si no queda stock.
+    private bool DescontarStockYAvisarReposicion()
     {
         Medicamento.DescontarStock();
+        return ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
     }
 }

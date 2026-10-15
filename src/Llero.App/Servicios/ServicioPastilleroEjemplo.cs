@@ -13,14 +13,14 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
 
     public Task<IReadOnlyList<Pastillero>> ObtenerPastillerosAsync()
     {
-        var momentos = new[]
+        var horas = new Dictionary<ParteDelDia, TimeOnly>
         {
-            new Momento(MomentoDia.Manana, new TimeOnly(8, 0)),
-            new Momento(MomentoDia.Mediodia, new TimeOnly(13, 0)),
-            new Momento(MomentoDia.Noche, new TimeOnly(21, 0))
+            [ParteDelDia.Manana] = new TimeOnly(8, 0),
+            [ParteDelDia.Mediodia] = new TimeOnly(13, 0),
+            [ParteDelDia.Noche] = new TimeOnly(21, 0)
         };
 
-        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, momentos);
+        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
 
         var todosLosDias = Enum.GetValues<DayOfWeek>();
         var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#F4F2EE", FormaMedicamento.Redonda, todosLosDias, stock: 20);
@@ -30,13 +30,13 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
 
         foreach (var casillero in pastillero.Casilleros)
         {
-            if (casillero.Momento.Identificador == MomentoDia.Manana)
+            if (casillero.Momento.Parte == ParteDelDia.Manana)
                 casillero.AgregarMedicamento(ejemplo1);
 
-            if (casillero.Momento.Identificador == MomentoDia.Noche)
+            if (casillero.Momento.Parte == ParteDelDia.Noche)
                 casillero.AgregarMedicamento(ejemplo2);
 
-            if (casillero.Momento.Identificador == MomentoDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
+            if (casillero.Momento.Parte == ParteDelDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
                 casillero.AgregarMedicamento(ejemplo3);
         }
 
@@ -51,7 +51,6 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
             dosis: "1 unidad",
             color,
             forma,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             dias,
             fechaInicio: DateOnly.FromDateTime(DateTime.Today),

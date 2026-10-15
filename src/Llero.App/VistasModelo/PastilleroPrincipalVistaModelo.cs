@@ -133,7 +133,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         DiaCasillero = value.Dia == DateTime.Today.DayOfWeek
             ? $"{TextosPastillero.NombreDia(value.Dia)} · Hoy"
             : TextosPastillero.NombreDia(value.Dia);
-        MomentoCasillero = $"{TextosPastillero.NombreMomento(value.Momento.Identificador)} · {TextosPastillero.Hora(value.Momento.HoraConfigurada)}";
+        MomentoCasillero = $"{TextosPastillero.NombreMomento(value.Momento.Parte)} · {TextosPastillero.Hora(value.Momento.HoraConfigurada)}";
         foreach (var medicamento in value.Medicamentos)
             MedicamentosDelCasillero.Add(new MedicamentoResumen(medicamento));
 
@@ -182,7 +182,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
             string que = proximo.Medicamentos.Count == 1
                 ? proximo.Medicamentos[0].Nombre
                 : Contar(proximo.Medicamentos.Count, "medicamento", "medicamentos");
-            ProximaTomaEtiqueta = $"Próxima toma · {TextosPastillero.NombreMomento(proximo.Momento.Identificador)}";
+            ProximaTomaEtiqueta = $"Próxima toma · {TextosPastillero.NombreMomento(proximo.Momento.Parte)}";
             ProximaTomaValor = $"{TextosPastillero.Hora(proximo.Momento.HoraConfigurada)} · {que}";
         }
 

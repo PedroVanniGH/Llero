@@ -110,7 +110,7 @@ public class DibujoPastillero : IDrawable
             for (int j = 0; j < Pastillero.Momentos.Count; j++)
             {
                 var momento = Pastillero.Momentos[j];
-                var casillero = Pastillero.Casilleros.First(c => c.Dia == dia && c.Momento.Identificador == momento.Identificador);
+                var casillero = Pastillero.Casilleros.First(c => c.Dia == dia && c.Momento.Parte == momento.Parte);
                 var rect = disposicion.Cajitas[i][j];
                 _areas.Add((rect, casillero));
 
@@ -175,7 +175,7 @@ public class DibujoPastillero : IDrawable
         canvas.Font = FuenteFuerte;
         canvas.FontSize = 12;
         canvas.FontColor = ColorTexto;
-        canvas.DrawString(TextosPastillero.NombreMomento(momento.Identificador),
+        canvas.DrawString(TextosPastillero.NombreMomento(momento.Parte),
             new RectF(rect.X - 4, rect.Y, rect.Width + 8, rect.Height / 2 - 1), HorizontalAlignment.Center, VerticalAlignment.Bottom);
 
         canvas.Font = FuenteNormal;
