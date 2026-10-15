@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Marca de Llero: el logo de las dos cápsulas y el nombre, como en el diseño de Figma.
+    Es decorativa: no representa datos.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Llero.App.Controles.MarcaLlero">
+    <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+        <Image Source="logo_llero.png"
+               WidthRequest="112"
+               HeightRequest="84"
+               HorizontalOptions="Center"
+               SemanticProperties.Description="Logo de Llero" />
+        <Label Text="LLERO"
+               FontFamily="Baloo2ExtraBold"
+               FontSize="52"
+               LineHeight="1"
+               CharacterSpacing="1"
+               HorizontalOptions="Center" />
+    </VerticalStackLayout>
+</ContentView>

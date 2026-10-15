@@ -5,9 +5,17 @@ namespace Llero.Dominio.Tests;
 
 public class CasilleroTests
 {
+    // Los momentos solo los crea el pastillero, así que el casillero se toma de uno.
+    private static Momento CrearMomento()
+    {
+        var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
+        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
+        return pastillero.Momentos[0];
+    }
+
     private static Casillero CrearCasillero()
     {
-        return new Casillero(new Momento(MomentoDia.Manana, new TimeOnly(8, 0)), DayOfWeek.Monday);
+        return new Casillero(CrearMomento(), DayOfWeek.Monday);
     }
 
     private static Medicamento CrearMedicamento(string nombre = "Ibuprofeno")
@@ -18,7 +26,6 @@ public class CasilleroTests
             "400 mg",
             "#FF8800",
             FormaMedicamento.Redonda,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             new[] { DayOfWeek.Monday },
             new DateOnly(2026, 10, 1),
@@ -26,6 +33,29 @@ public class CasilleroTests
             stock: 10,
             umbralReposicion: 3,
             "Tomar con comida");
+    }
+
+    [Fact]
+    public void Constructor_AsignaIdentidadYClavesDelMomento()
+    {
+        var momento = CrearMomento();
+
+        var casillero = new Casillero(momento, DayOfWeek.Monday);
+
+        Assert.NotEqual(Guid.Empty, casillero.Id);
+        Assert.Equal(momento.Id, casillero.MomentoId);
+        Assert.Equal(momento.PastilleroId, casillero.PastilleroId);
+    }
+
+    [Fact]
+    public void AgregarMedicamento_Repetido_LanzaExcepcion()
+    {
+        var casillero = CrearCasillero();
+        var medicamento = CrearMedicamento();
+        casillero.AgregarMedicamento(medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() => casillero.AgregarMedicamento(medicamento));
+        Assert.Single(casillero.Medicamentos);
     }
 
     [Fact]

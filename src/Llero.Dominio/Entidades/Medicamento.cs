@@ -14,17 +14,22 @@ public class Medicamento
     private static readonly Regex FormatoColor = new("^#[0-9A-Fa-f]{6}$");
 
     // HashSet: no admite días repetidos.
-    private readonly HashSet<DayOfWeek> _diasDeLaSemana;
+    private HashSet<DayOfWeek> _diasDeLaSemana = new();
 
+    public Guid Id { get; private set; }
     public TipoMedicamento Tipo { get; private set; }
     public string Nombre { get; private set; }
     public string Dosis { get; private set; }
     public string Color { get; private set; }
     public FormaMedicamento Forma { get; private set; }
-    public TipoHorario TipoHorario { get; private set; }
 
-    /// <summary>Cada cuántas horas se toma. Solo tiene valor si el horario es CadaXHoras.</summary>
+    /// <summary>
+    /// Cada cuántas horas se toma. Es null si se toma a hora fija, en el momento del día del casillero.
+    /// </summary>
     public int? IntervaloHoras { get; private set; }
+
+    /// <summary>Indica si se toma cada cierta cantidad de horas en vez de a hora fija.</summary>
+    public bool EsCadaXHoras => IntervaloHoras is not null;
 
     /// <summary>Se expone como solo lectura para que nadie la modifique desde afuera.</summary>
     public IReadOnlyCollection<DayOfWeek> DiasDeLaSemana => _diasDeLaSemana;
@@ -41,7 +46,6 @@ public class Medicamento
         string dosis,
         string color,
         FormaMedicamento forma,
-        TipoHorario tipoHorario,
         int? intervaloHoras,
         IEnumerable<DayOfWeek> diasDeLaSemana,
         DateOnly fechaInicio,
@@ -59,11 +63,9 @@ public class Medicamento
         if (color is null || !FormatoColor.IsMatch(color))
             throw new DatoInvalidoException("El color tiene que tener el formato #RRGGBB (por ejemplo, #FF8800).");
 
-        if (tipoHorario == TipoHorario.CadaXHoras && (intervaloHoras is null || intervaloHoras < 1 || intervaloHoras > 24))
+        // Sin intervalo (null) se toma a hora fija; con intervalo, tiene que ser razonable.
+        if (intervaloHoras is < 1 or > 24)
             throw new DatoInvalidoException("Si el medicamento se toma cada X horas, el intervalo tiene que estar entre 1 y 24 horas.");
-
-        if (tipoHorario == TipoHorario.HoraFija && intervaloHoras is not null)
-            throw new DatoInvalidoException("Un medicamento con hora fija no lleva intervalo de horas.");
 
         if (diasDeLaSemana is null)
             throw new DatoInvalidoException("Tenés que elegir al menos un día de la semana.");
@@ -81,12 +83,12 @@ public class Medicamento
         if (umbralReposicion < 0)
             throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
 
+        Id = Guid.NewGuid();
         Tipo = tipo;
         Nombre = nombre.Trim();
         Dosis = dosis.Trim();
         Color = color.ToUpperInvariant();
         Forma = forma;
-        TipoHorario = tipoHorario;
         IntervaloHoras = intervaloHoras;
         _diasDeLaSemana = dias;
         FechaInicio = fechaInicio;
@@ -94,6 +96,14 @@ public class Medicamento
         Stock = stock;
         UmbralReposicion = umbralReposicion;
         Indicaciones = indicaciones?.Trim() ?? string.Empty;
+    }
+
+    private Medicamento()
+    {
+        Nombre = null!;
+        Dosis = null!;
+        Color = null!;
+        Indicaciones = null!;
     }
 
     /// <summary>

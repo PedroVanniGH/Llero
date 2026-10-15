@@ -9,6 +9,8 @@ namespace Llero.Dominio.Entidades;
 /// </summary>
 public class Toma
 {
+    public Guid Id { get; private set; }
+    public Guid MedicamentoId { get; private set; }
     public Medicamento Medicamento { get; private set; }
     public DateTime FechaHoraProgramada { get; private set; }
     public EstadoToma Estado { get; private set; }
@@ -20,10 +22,17 @@ public class Toma
     public Toma(Medicamento medicamento, DateTime fechaHoraProgramada)
     {
         Medicamento = medicamento ?? throw new DatoInvalidoException("La toma tiene que estar asociada a un medicamento.");
+        Id = Guid.NewGuid();
+        MedicamentoId = medicamento.Id;
         FechaHoraProgramada = fechaHoraProgramada;
         Estado = EstadoToma.Pendiente;
         FechaHoraRespuesta = null;
         VecesQueVolvioASonar = 0;
+    }
+
+    private Toma()
+    {
+        Medicamento = null!;
     }
 
     /// <summary>
@@ -44,8 +53,7 @@ public class Toma
         if (nuevoEstado == EstadoToma.Tomada)
         {
             ReglasConfirmacionToma.ValidarRango(FechaHoraProgramada, ahora);
-            DescontarStock();
-            avisoReposicion = ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
+            avisoReposicion = DescontarStockYAvisarReposicion();
         }
 
         if (nuevoEstado == EstadoToma.Pospuesta)
@@ -89,8 +97,7 @@ public class Toma
 
         if (nuevoEstado == EstadoToma.Tomada)
         {
-            DescontarStock();
-            avisoReposicion = ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
+            avisoReposicion = DescontarStockYAvisarReposicion();
         }
         else if (Estado == EstadoToma.Tomada)
         {
@@ -104,9 +111,11 @@ public class Toma
         return avisoReposicion;
     }
 
-    // Descuenta una unidad del medicamento. Lanza StockInsuficienteException si no queda stock.
-    private void DescontarStock()
+    // Descuenta una unidad del medicamento y devuelve true si el stock llegó al umbral de reposición.
+    // Lanza StockInsuficienteException si no queda stock.
+    private bool DescontarStockYAvisarReposicion()
     {
         Medicamento.DescontarStock();
+        return ReglasConfirmacionToma.StockLlegoAlUmbral(Medicamento.Stock, Medicamento.UmbralReposicion);
     }
 }

@@ -1,44 +1,52 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
-<ResourceDictionary 
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
+    <!--
+        Paleta de Llero, la misma que las variables "Llero / Colores" del diseño en Figma.
+        Fondo crema claro, texto azul oscuro, coral para la acción principal y verde para lo seleccionado.
+        Para Android ver también Platforms\Android\Resources\values\colors.xml.
+        Contrastes: Texto sobre Fondo 12:1, TextoSecundario 6,3:1, Verde 4,9:1 (todos AA).
+        El blanco sobre Coral (3,4:1) se usa solo en texto grande y en negrita (AA para texto grande).
+    -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <!-- Superficies -->
+    <Color x:Key="Fondo">#FBF7F2</Color>
+    <Color x:Key="Superficie">#FFFFFF</Color>
+    <Color x:Key="SuperficieCalida">#F2EFEA</Color>
+    <Color x:Key="Borde">#ECE7E1</Color>
+    <Color x:Key="BordeCampo">#E3E0DB</Color>
 
-    <Color x:Key="White">White</Color>
-    <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
-    <Color x:Key="OffBlack">#1f1f1f</Color>
+    <!-- Texto -->
+    <Color x:Key="Texto">#10324A</Color>
+    <Color x:Key="TextoSecundario">#4A5D6B</Color>
+    <Color x:Key="TextoSobreAcento">#FFFFFF</Color>
 
-    <Color x:Key="Gray100">#E1E1E1</Color>
-    <Color x:Key="Gray200">#C8C8C8</Color>
-    <Color x:Key="Gray300">#ACACAC</Color>
-    <Color x:Key="Gray400">#919191</Color>
-    <Color x:Key="Gray500">#6E6E6E</Color>
-    <Color x:Key="Gray600">#404040</Color>
-    <Color x:Key="Gray900">#212121</Color>
-    <Color x:Key="Gray950">#141414</Color>
+    <!-- Acción principal (botones) -->
+    <Color x:Key="Coral">#E85F48</Color>
+    <Color x:Key="CoralPresionado">#C94A35</Color>
 
-    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
-    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
-    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
-    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+    <!-- Acento: lo seleccionado, enlaces y botones secundarios -->
+    <Color x:Key="Acento">#0E7F74</Color>
+    <Color x:Key="AcentoSuave">#DDF3EF</Color>
+    <Color x:Key="AcentoClaro">#F2FAF8</Color>
+    <Color x:Key="BordeAcento">#B9D9D4</Color>
 
-    <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
-    <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>
-    <SolidColorBrush x:Key="Gray300Brush" Color="{StaticResource Gray300}"/>
-    <SolidColorBrush x:Key="Gray400Brush" Color="{StaticResource Gray400}"/>
-    <SolidColorBrush x:Key="Gray500Brush" Color="{StaticResource Gray500}"/>
-    <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
-    <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
-    <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+    <!-- Decoración del fondo -->
+    <Color x:Key="Durazno">#FAD9C6</Color>
+    <Color x:Key="DuraznoClaro">#FCE6D8</Color>
+    <Color x:Key="Menta">#CFEDE8</Color>
+
+    <!-- Mensajes -->
+    <Color x:Key="Error">#B42318</Color>
+    <Color x:Key="ErrorSuave">#FDECEA</Color>
+    <Color x:Key="Advertencia">#9A4A06</Color>
+    <Color x:Key="AdvertenciaSuave">#FDEBDD</Color>
+
+    <SolidColorBrush x:Key="FondoBrush" Color="{StaticResource Fondo}"/>
+    <SolidColorBrush x:Key="SuperficieBrush" Color="{StaticResource Superficie}"/>
+    <SolidColorBrush x:Key="DuraznoBrush" Color="{StaticResource Durazno}"/>
+    <SolidColorBrush x:Key="DuraznoClaroBrush" Color="{StaticResource DuraznoClaro}"/>
+    <SolidColorBrush x:Key="MentaBrush" Color="{StaticResource Menta}"/>
 </ResourceDictionary>

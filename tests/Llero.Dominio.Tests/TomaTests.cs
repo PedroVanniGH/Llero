@@ -15,7 +15,6 @@ public class TomaTests
             "400 mg",
             "#FF8800",
             FormaMedicamento.Redonda,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
             new DateOnly(2026, 10, 1),
@@ -30,6 +29,8 @@ public class TomaTests
     {
         var toma = new Toma(CrearMedicamento(), HoraProgramada);
 
+        Assert.NotEqual(Guid.Empty, toma.Id);
+        Assert.Equal(toma.Medicamento.Id, toma.MedicamentoId);
         Assert.Equal(EstadoToma.Pendiente, toma.Estado);
         Assert.Null(toma.FechaHoraRespuesta);
     }

@@ -1,0 +1,47 @@
+using Llero.Api.Datos;
+using Llero.Dominio.Entidades;
+using Microsoft.EntityFrameworkCore;
+
+namespace Llero.Api.Tests.Datos;
+
+public class PastilleroConfiguracionTests
+{
+    [Fact]
+    public void Modelo_ConfiguraTablaClaveYRelacionConMomentos()
+    {
+        using var contexto = CrearContexto();
+
+        var pastillero = contexto.Model.FindEntityType(typeof(Pastillero));
+        var momento = contexto.Model.FindEntityType(typeof(Momento));
+
+        Assert.NotNull(pastillero);
+        Assert.NotNull(momento);
+        Assert.Equal("Pastilleros", pastillero.GetTableName());
+
+        var clave = pastillero.FindPrimaryKey();
+        Assert.NotNull(clave);
+        Assert.Equal(nameof(Pastillero.Id), Assert.Single(clave.Properties).Name);
+
+        var relacion = momento.GetForeignKeys()
+            .Single(fk => fk.PrincipalEntityType.ClrType == typeof(Pastillero));
+
+        Assert.Equal(nameof(Momento.PastilleroId), Assert.Single(relacion.Properties).Name);
+        Assert.True(relacion.IsRequired);
+        Assert.Equal(DeleteBehavior.Cascade, relacion.DeleteBehavior);
+
+        var indiceMomento = momento.GetIndexes()
+            .Single(indice => indice.Properties.Select(propiedad => propiedad.Name)
+                .SequenceEqual(new[] { nameof(Momento.PastilleroId), nameof(Momento.Parte) }));
+
+        Assert.True(indiceMomento.IsUnique);
+    }
+
+    private static ContextoAplicacion CrearContexto()
+    {
+        var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()
+            .UseNpgsql("Host=localhost;Database=llero_tests;Username=test")
+            .Options;
+
+        return new ContextoAplicacion(opciones);
+    }
+}

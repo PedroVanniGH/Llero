@@ -1,16 +1,21 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
 namespace Llero.App;
 
 public partial class App : Application
 {
-	public App()
-	{
-		InitializeComponent();
-	}
+    private readonly AppShell _shell;
 
-	protected override Window CreateWindow(IActivationState? activationState)
-	{
-		return new Window(new AppShell());
-	}
+    // El Shell llega por inyección de dependencias (se registra en MauiProgram).
+    public App(AppShell shell)
+    {
+        InitializeComponent();
+        _shell = shell;
+
+        // La identidad visual de Llero es clara: no se sigue el modo oscuro del teléfono.
+        UserAppTheme = AppTheme.Light;
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        return new Window(_shell);
+    }
 }

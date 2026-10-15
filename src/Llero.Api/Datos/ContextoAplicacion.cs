@@ -1,3 +1,4 @@
+using Llero.Dominio.Entidades;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,10 +8,16 @@ namespace Llero.Api.Datos;
 /// Contexto de EF Core de la API. Hereda de IdentityDbContext, que ya define las tablas
 /// de usuarios, roles, claims y logins de Identity. La cadena de conexión no se escribe acá:
 /// se lee de IConfiguration ("ConnectionStrings:BaseDeDatos") al registrarlo en Program.cs.
-/// Los DbSet de medicamentos, tomas, pastilleros y vínculos se agregan en tareas posteriores.
+/// Los DbSet exponen las entidades persistentes para consultarlas y registrar cambios.
 /// </summary>
 public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
 {
+    public DbSet<Casillero> Casilleros => Set<Casillero>();
+    public DbSet<Medicamento> Medicamentos => Set<Medicamento>();
+    public DbSet<Momento> Momentos => Set<Momento>();
+    public DbSet<Pastillero> Pastilleros => Set<Pastillero>();
+    public DbSet<Toma> Tomas => Set<Toma>();
+
     public ContextoAplicacion(DbContextOptions<ContextoAplicacion> opciones) : base(opciones)
     {
     }
@@ -26,5 +33,7 @@ public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
                 .HasMaxLength(200)
                 .IsRequired();
         });
+
+        builder.ApplyConfigurationsFromAssembly(typeof(ContextoAplicacion).Assembly);
     }
 }
