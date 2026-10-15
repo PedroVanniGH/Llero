@@ -24,7 +24,6 @@ public class PastilleroTests
             "400 mg",
             "#FF8800",
             FormaMedicamento.Redonda,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             new[] { DayOfWeek.Monday },
             new DateOnly(2026, 10, 1),

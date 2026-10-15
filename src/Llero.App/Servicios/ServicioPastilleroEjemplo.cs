@@ -51,7 +51,6 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
             dosis: "1 unidad",
             color,
             forma,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             dias,
             fechaInicio: DateOnly.FromDateTime(DateTime.Today),

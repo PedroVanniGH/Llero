@@ -15,7 +15,6 @@ public class TomaTests
             "400 mg",
             "#FF8800",
             FormaMedicamento.Redonda,
-            TipoHorario.HoraFija,
             intervaloHoras: null,
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
             new DateOnly(2026, 10, 1),
