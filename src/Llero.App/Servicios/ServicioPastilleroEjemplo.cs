@@ -15,9 +15,9 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
     {
         var momentos = new[]
         {
-            new Momento(MomentoDia.Manana, new TimeOnly(8, 0)),
-            new Momento(MomentoDia.Mediodia, new TimeOnly(13, 0)),
-            new Momento(MomentoDia.Noche, new TimeOnly(21, 0))
+            new Momento(ParteDelDia.Manana, new TimeOnly(8, 0)),
+            new Momento(ParteDelDia.Mediodia, new TimeOnly(13, 0)),
+            new Momento(ParteDelDia.Noche, new TimeOnly(21, 0))
         };
 
         var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, momentos);
@@ -30,13 +30,13 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
 
         foreach (var casillero in pastillero.Casilleros)
         {
-            if (casillero.Momento.Identificador == MomentoDia.Manana)
+            if (casillero.Momento.Parte == ParteDelDia.Manana)
                 casillero.AgregarMedicamento(ejemplo1);
 
-            if (casillero.Momento.Identificador == MomentoDia.Noche)
+            if (casillero.Momento.Parte == ParteDelDia.Noche)
                 casillero.AgregarMedicamento(ejemplo2);
 
-            if (casillero.Momento.Identificador == MomentoDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
+            if (casillero.Momento.Parte == ParteDelDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
                 casillero.AgregarMedicamento(ejemplo3);
         }
 

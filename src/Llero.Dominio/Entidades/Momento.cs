@@ -7,18 +7,18 @@ public class Momento
 {
     public Guid Id { get; private set; }
     public Guid PastilleroId { get; private set; }
-    public MomentoDia Identificador { get; private set; }
+    public ParteDelDia Parte { get; private set; }
     public TimeOnly HoraConfigurada { get; private set; }
 
-    public Momento(MomentoDia identificador, TimeOnly horaConfigurada)
+    public Momento(ParteDelDia parte, TimeOnly horaConfigurada)
     {
         Id = Guid.NewGuid();
-        Identificador = identificador;
+        Parte = parte;
         HoraConfigurada = horaConfigurada;
     }
 
-    internal Momento(MomentoDia identificador, TimeOnly horaConfigurada, Guid pastilleroId)
-        : this(identificador, horaConfigurada)
+    internal Momento(ParteDelDia parte, TimeOnly horaConfigurada, Guid pastilleroId)
+        : this(parte, horaConfigurada)
     {
         PastilleroId = pastilleroId;
     }

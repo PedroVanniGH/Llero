@@ -20,9 +20,9 @@ public class MomentoConfiguracionTests
         Assert.NotNull(clave);
         Assert.Equal(nameof(Momento.Id), Assert.Single(clave.Properties).Name);
 
-        var identificador = entidad.FindProperty(nameof(Momento.Identificador));
-        Assert.NotNull(identificador);
-        Assert.Equal(typeof(string), identificador.GetTypeMapping().Converter?.ProviderClrType);
+        var parte = entidad.FindProperty(nameof(Momento.Parte));
+        Assert.NotNull(parte);
+        Assert.Equal(typeof(string), parte.GetTypeMapping().Converter?.ProviderClrType);
 
         var hora = entidad.FindProperty(nameof(Momento.HoraConfigurada));
         Assert.NotNull(hora);

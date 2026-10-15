@@ -31,7 +31,7 @@ public class PastilleroConfiguracionTests
 
         var indiceMomento = momento.GetIndexes()
             .Single(indice => indice.Properties.Select(propiedad => propiedad.Name)
-                .SequenceEqual(new[] { nameof(Momento.PastilleroId), nameof(Momento.Identificador) }));
+                .SequenceEqual(new[] { nameof(Momento.PastilleroId), nameof(Momento.Parte) }));
 
         Assert.True(indiceMomento.IsUnique);
     }

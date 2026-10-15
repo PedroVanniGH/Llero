@@ -7,7 +7,7 @@ public class CasilleroTests
 {
     private static Casillero CrearCasillero()
     {
-        return new Casillero(new Momento(MomentoDia.Manana, new TimeOnly(8, 0)), DayOfWeek.Monday);
+        return new Casillero(new Momento(ParteDelDia.Manana, new TimeOnly(8, 0)), DayOfWeek.Monday);
     }
 
     private static Medicamento CrearMedicamento(string nombre = "Ibuprofeno")
@@ -31,7 +31,7 @@ public class CasilleroTests
     [Fact]
     public void Constructor_AsignaIdentidadYClavesDelMomento()
     {
-        var momento = new Momento(MomentoDia.Manana, new TimeOnly(8, 0));
+        var momento = new Momento(ParteDelDia.Manana, new TimeOnly(8, 0));
 
         var casillero = new Casillero(momento, DayOfWeek.Monday);
 

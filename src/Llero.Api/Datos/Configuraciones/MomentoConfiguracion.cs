@@ -18,7 +18,7 @@ public class MomentoConfiguracion : IEntityTypeConfiguration<Momento>
         builder.Property(momento => momento.PastilleroId)
             .IsRequired();
 
-        builder.Property(momento => momento.Identificador)
+        builder.Property(momento => momento.Parte)
             .HasConversion<string>()
             .HasMaxLength(20)
             .IsRequired();
@@ -27,7 +27,7 @@ public class MomentoConfiguracion : IEntityTypeConfiguration<Momento>
             .HasColumnType("time without time zone")
             .IsRequired();
 
-        builder.HasIndex(momento => new { momento.PastilleroId, momento.Identificador })
+        builder.HasIndex(momento => new { momento.PastilleroId, momento.Parte })
             .IsUnique();
     }
 }

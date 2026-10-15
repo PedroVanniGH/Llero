@@ -63,9 +63,9 @@ public class Pastillero
     /// Todos los casilleros de ese momento apuntan al mismo objeto, así que el cambio vale para todos los días.
     /// </summary>
     /// <exception cref="DatoInvalidoException">Si el pastillero no tiene ese momento.</exception>
-    public void CambiarHora(MomentoDia identificador, TimeOnly nuevaHora)
+    public void CambiarHora(ParteDelDia parte, TimeOnly nuevaHora)
     {
-        var momento = _momentos.FirstOrDefault(m => m.Identificador == identificador)
+        var momento = _momentos.FirstOrDefault(m => m.Parte == parte)
             ?? throw new DatoInvalidoException("El pastillero no tiene ese momento del día.");
 
         momento.CambiarHora(nuevaHora);
@@ -95,12 +95,12 @@ public class Pastillero
     /// </summary>
     /// <exception cref="DatoInvalidoException">Si el momento no existe o es el único.</exception>
     /// <exception cref="PastilleroConMedicamentosException">Si hay medicamentos cargados.</exception>
-    public void QuitarMomento(MomentoDia identificador)
+    public void QuitarMomento(ParteDelDia parte)
     {
-        if (_momentos.All(m => m.Identificador != identificador))
+        if (_momentos.All(m => m.Parte != parte))
             throw new DatoInvalidoException("El pastillero no tiene ese momento del día.");
 
-        var nuevaLista = _momentos.Where(m => m.Identificador != identificador).ToList();
+        var nuevaLista = _momentos.Where(m => m.Parte != parte).ToList();
         ValidarMomentos(nuevaLista);
         ValidarQueNoTengaMedicamentos();
 
@@ -134,7 +134,7 @@ public class Pastillero
         if (momentos.Any(m => m is null))
             throw new DatoInvalidoException("Hay un momento del día vacío.");
 
-        if (momentos.Select(m => m.Identificador).Distinct().Count() != momentos.Count)
+        if (momentos.Select(m => m.Parte).Distinct().Count() != momentos.Count)
             throw new DatoInvalidoException("No se puede repetir un momento del día en el mismo pastillero.");
     }
 
@@ -149,8 +149,8 @@ public class Pastillero
     private void ReemplazarMomentos(IEnumerable<Momento> momentos)
     {
         var copias = momentos
-            .OrderBy(m => m.Identificador)
-            .Select(m => new Momento(m.Identificador, m.HoraConfigurada, Id))
+            .OrderBy(m => m.Parte)
+            .Select(m => new Momento(m.Parte, m.HoraConfigurada, Id))
             .ToList();
 
         _momentos.Clear();

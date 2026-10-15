@@ -7,7 +7,7 @@ public class MomentoTests
     [Fact]
     public void Constructor_AsignaUnaIdentidadPersistente()
     {
-        var momento = new Momento(MomentoDia.Manana, new TimeOnly(8, 0));
+        var momento = new Momento(ParteDelDia.Manana, new TimeOnly(8, 0));
 
         Assert.NotEqual(Guid.Empty, momento.Id);
     }
