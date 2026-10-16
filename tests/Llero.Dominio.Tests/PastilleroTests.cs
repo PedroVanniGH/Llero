@@ -28,6 +28,7 @@ public class PastilleroTests
             "#FF8800",
             FormaMedicamento.Redonda,
             intervaloHoras: null,
+            tomasPorJornada: null,
             new[] { DayOfWeek.Monday },
             new DateOnly(2026, 10, 1),
             fechaFin,
