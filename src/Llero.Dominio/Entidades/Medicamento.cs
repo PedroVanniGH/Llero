@@ -107,6 +107,25 @@ public class Medicamento
     }
 
     /// <summary>
+    /// Indica si el medicamento corresponde a esa fecha: tiene que estar entre la fecha de inicio
+    /// y la de fin (si tiene) y caer en uno de sus días de la semana.
+    /// </summary>
+    public bool CorrespondeEl(DateOnly fecha)
+    {
+        if (fecha < FechaInicio)
+            return false;
+
+        if (FechaFin != null && fecha > FechaFin)
+            return false;
+
+        if (!DiasDeLaSemana.Contains(fecha.DayOfWeek))
+            return false;
+
+        // Pasó todos los controles.
+        return true;
+    }
+
+    /// <summary>
     /// Descuenta una unidad del stock. Es internal: solo lo usa <see cref="Toma"/> al confirmarse
     /// como tomada, así el stock no se puede tocar desde fuera del dominio.
     /// </summary>
