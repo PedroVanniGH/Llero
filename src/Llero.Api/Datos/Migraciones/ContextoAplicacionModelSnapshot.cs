@@ -183,6 +183,9 @@ namespace Llero.Api.Datos.Migraciones
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("TomasPorJornada")
+                        .HasColumnType("integer");
+
                     b.Property<int>("UmbralReposicion")
                         .HasColumnType("integer");
 
