@@ -9,6 +9,7 @@ public class MedicamentoTests
         string nombre = "Ibuprofeno",
         string color = "#FF8800",
         int? intervaloHoras = null,
+        int? tomasPorJornada = null,
         int stock = 10,
         DateOnly? fechaInicio = null,
         DateOnly? fechaFin = null)
@@ -20,6 +21,7 @@ public class MedicamentoTests
             color,
             FormaMedicamento.Redonda,
             intervaloHoras,
+            tomasPorJornada,
             new[] { DayOfWeek.Monday },
             fechaInicio ?? new DateOnly(2026, 10, 1),
             fechaFin,
@@ -74,7 +76,65 @@ public class MedicamentoTests
     [Fact]
     public void EsCadaXHoras_ConIntervalo_EsCadaXHoras()
     {
-        Assert.True(Crear(intervaloHoras: 8).EsCadaXHoras);
+        Assert.True(Crear(intervaloHoras: 8, tomasPorJornada: 3).EsCadaXHoras);
+    }
+
+    [Fact]
+    public void Constructor_HoraFija_NoLlevaTomasPorJornada()
+    {
+        var medicamento = Crear(intervaloHoras: null, tomasPorJornada: null);
+
+        Assert.Null(medicamento.TomasPorJornada);
+    }
+
+    [Fact]
+    public void Constructor_HoraFijaConTomasPorJornada_LanzaExcepcion()
+    {
+        Assert.Throws<DatoInvalidoException>(() => Crear(intervaloHoras: null, tomasPorJornada: 3));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Constructor_CadaXHorasSinTomasValidas_LanzaExcepcion(int? tomasPorJornada)
+    {
+        Assert.Throws<DatoInvalidoException>(() => Crear(intervaloHoras: 8, tomasPorJornada: tomasPorJornada));
+    }
+
+    // Casos límite: el total de horas llega justo a 24 o queda por debajo.
+    [Theory]
+    [InlineData(6, 4)]
+    [InlineData(8, 3)]
+    [InlineData(12, 2)]
+    [InlineData(24, 1)]
+    [InlineData(6, 3)]
+    public void Constructor_TomasPorIntervaloHasta24Horas_CreaMedicamento(int intervaloHoras, int tomasPorJornada)
+    {
+        var medicamento = Crear(intervaloHoras: intervaloHoras, tomasPorJornada: tomasPorJornada);
+
+        Assert.Equal(tomasPorJornada, medicamento.TomasPorJornada);
+    }
+
+    [Theory]
+    [InlineData(8, 4)]
+    [InlineData(6, 5)]
+    [InlineData(13, 2)]
+    public void Constructor_TomasPorIntervaloSuperan24Horas_LanzaExcepcion(int intervaloHoras, int tomasPorJornada)
+    {
+        var excepcion = Assert.Throws<DatoInvalidoException>(
+            () => Crear(intervaloHoras: intervaloHoras, tomasPorJornada: tomasPorJornada));
+
+        Assert.Contains($"{tomasPorJornada} tomas cada {intervaloHoras} horas", excepcion.Message);
+    }
+
+    // Con un intervalo inválido, el mensaje tiene que hablar del intervalo y no de la combinación.
+    [Fact]
+    public void Constructor_IntervaloInvalidoConTomas_AvisaPorElIntervalo()
+    {
+        var excepcion = Assert.Throws<DatoInvalidoException>(() => Crear(intervaloHoras: 30, tomasPorJornada: 1));
+
+        Assert.Contains("entre 1 y 24 horas", excepcion.Message);
     }
 
     // El medicamento de prueba se toma solo los lunes. El 5/10/2026 es lunes.
