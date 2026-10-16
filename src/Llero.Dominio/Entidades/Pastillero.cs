@@ -133,6 +133,34 @@ public class Pastillero
         ArmarCasilleros();
     }
 
+    /// <summary>
+    /// Devuelve las tomas de esa fecha: una por cada medicamento vigente en los casilleros de ese día
+    /// (en el diario, todos los casilleros), a la hora de su momento. Las tomas no se guardan en el
+    /// pastillero: quien llama decide qué hacer con ellas.
+    /// </summary>
+    public IReadOnlyList<Toma> GenerarTomas(DateOnly fecha)
+    {
+        var tomas = new List<Toma>();
+
+        foreach (var casillero in _casilleros)
+        {
+            // Dia null es el pastillero diario: sus casilleros valen para cualquier fecha.
+            if (!(casillero.Dia == fecha.DayOfWeek || casillero.Dia == null))
+                continue;
+
+            foreach (var medicamento in casillero.Medicamentos)
+            {
+                if (medicamento.EstaVigenteEl(fecha))
+                {
+                    var hora = casillero.Momento.HoraConfigurada;
+                    tomas.Add(new Toma(medicamento, fecha.ToDateTime(hora)));
+                }
+            }
+        }
+
+        return tomas;
+    }
+
     // Regla de la cantidad de momentos: de 1 a 4. Recibe la cantidad que quedaría después del cambio.
     // La usan el constructor y los métodos que cambian la forma, así la regla está en un solo lugar.
     private static void ValidarCantidadDeMomentos(int cantidad)

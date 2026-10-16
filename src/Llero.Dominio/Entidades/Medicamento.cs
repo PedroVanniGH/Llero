@@ -107,10 +107,10 @@ public class Medicamento
     }
 
     /// <summary>
-    /// Indica si el medicamento corresponde a esa fecha: tiene que estar entre la fecha de inicio
-    /// y la de fin (si tiene) y caer en uno de sus días de la semana.
+    /// Indica si el tratamiento está vigente en esa fecha: entre la fecha de inicio y la de fin (si tiene).
+    /// No mira el día de la semana: el día lo decide la cajita donde el usuario puso el medicamento.
     /// </summary>
-    public bool CorrespondeEl(DateOnly fecha)
+    public bool EstaVigenteEl(DateOnly fecha)
     {
         if (fecha < FechaInicio)
             return false;
@@ -118,11 +118,17 @@ public class Medicamento
         if (FechaFin != null && fecha > FechaFin)
             return false;
 
-        if (!DiasDeLaSemana.Contains(fecha.DayOfWeek))
-            return false;
-
         // Pasó todos los controles.
         return true;
+    }
+
+    /// <summary>
+    /// Indica si ese día está entre los días configurados del medicamento. Sirve para avisarle
+    /// al usuario cuando lo pone en una cajita de otro día; no impide ponerlo.
+    /// </summary>
+    public bool SeTomaLos(DayOfWeek dia)
+    {
+        return _diasDeLaSemana.Contains(dia);
     }
 
     /// <summary>

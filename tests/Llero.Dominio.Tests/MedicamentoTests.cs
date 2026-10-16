@@ -81,54 +81,66 @@ public class MedicamentoTests
     private static readonly DateOnly PrimerLunes = new(2026, 10, 5);
 
     [Fact]
-    public void CorrespondeEl_LunesDentroDelTratamiento_EsVerdadero()
+    public void EstaVigenteEl_FechaDentroDelTratamiento_EsVerdadero()
     {
-        Assert.True(Crear().CorrespondeEl(PrimerLunes));
+        Assert.True(Crear().EstaVigenteEl(PrimerLunes));
     }
 
     [Fact]
-    public void CorrespondeEl_DiaQueNoEstaEnLaLista_EsFalso()
+    public void EstaVigenteEl_DiaQueNoEstaEnLaLista_IgualEsVerdadero()
     {
-        // Martes.
-        Assert.False(Crear().CorrespondeEl(PrimerLunes.AddDays(1)));
+        // El día lo decide la cajita, no el medicamento: un martes también está vigente.
+        Assert.True(Crear().EstaVigenteEl(PrimerLunes.AddDays(1)));
     }
 
     [Fact]
-    public void CorrespondeEl_AntesDeLaFechaDeInicio_EsFalso()
-    {
-        var medicamento = Crear(fechaInicio: PrimerLunes);
-
-        Assert.False(medicamento.CorrespondeEl(PrimerLunes.AddDays(-7)));
-    }
-
-    [Fact]
-    public void CorrespondeEl_ElMismoDiaDeInicio_EsVerdadero()
+    public void EstaVigenteEl_AntesDeLaFechaDeInicio_EsFalso()
     {
         var medicamento = Crear(fechaInicio: PrimerLunes);
 
-        Assert.True(medicamento.CorrespondeEl(PrimerLunes));
+        Assert.False(medicamento.EstaVigenteEl(PrimerLunes.AddDays(-7)));
     }
 
     [Fact]
-    public void CorrespondeEl_ElMismoDiaDeFin_EsVerdadero()
+    public void EstaVigenteEl_ElMismoDiaDeInicio_EsVerdadero()
+    {
+        var medicamento = Crear(fechaInicio: PrimerLunes);
+
+        Assert.True(medicamento.EstaVigenteEl(PrimerLunes));
+    }
+
+    [Fact]
+    public void EstaVigenteEl_ElMismoDiaDeFin_EsVerdadero()
     {
         var medicamento = Crear(fechaFin: PrimerLunes.AddDays(7));
 
-        Assert.True(medicamento.CorrespondeEl(PrimerLunes.AddDays(7)));
+        Assert.True(medicamento.EstaVigenteEl(PrimerLunes.AddDays(7)));
     }
 
     [Fact]
-    public void CorrespondeEl_DespuesDeLaFechaDeFin_EsFalso()
+    public void EstaVigenteEl_DespuesDeLaFechaDeFin_EsFalso()
     {
         var medicamento = Crear(fechaFin: PrimerLunes.AddDays(7));
 
-        Assert.False(medicamento.CorrespondeEl(PrimerLunes.AddDays(14)));
+        Assert.False(medicamento.EstaVigenteEl(PrimerLunes.AddDays(14)));
     }
 
     [Fact]
-    public void CorrespondeEl_SinFechaDeFin_SigueValiendoMuchoDespues()
+    public void EstaVigenteEl_SinFechaDeFin_SigueValiendoMuchoDespues()
     {
         // 100 semanas después, sigue siendo lunes.
-        Assert.True(Crear().CorrespondeEl(PrimerLunes.AddDays(7 * 100)));
+        Assert.True(Crear().EstaVigenteEl(PrimerLunes.AddDays(7 * 100)));
+    }
+
+    [Fact]
+    public void SeTomaLos_DiaConfigurado_EsVerdadero()
+    {
+        Assert.True(Crear().SeTomaLos(DayOfWeek.Monday));
+    }
+
+    [Fact]
+    public void SeTomaLos_DiaNoConfigurado_EsFalso()
+    {
+        Assert.False(Crear().SeTomaLos(DayOfWeek.Tuesday));
     }
 }
