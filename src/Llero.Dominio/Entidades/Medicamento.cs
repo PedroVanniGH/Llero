@@ -107,6 +107,31 @@ public class Medicamento
     }
 
     /// <summary>
+    /// Indica si el tratamiento está vigente en esa fecha: entre la fecha de inicio y la de fin (si tiene).
+    /// No mira el día de la semana: el día lo decide la cajita donde el usuario puso el medicamento.
+    /// </summary>
+    public bool EstaVigenteEl(DateOnly fecha)
+    {
+        if (fecha < FechaInicio)
+            return false;
+
+        if (FechaFin != null && fecha > FechaFin)
+            return false;
+
+        // Pasó todos los controles.
+        return true;
+    }
+
+    /// <summary>
+    /// Indica si ese día está entre los días configurados del medicamento. Sirve para avisarle
+    /// al usuario cuando lo pone en una cajita de otro día; no impide ponerlo.
+    /// </summary>
+    public bool SeTomaLos(DayOfWeek dia)
+    {
+        return _diasDeLaSemana.Contains(dia);
+    }
+
+    /// <summary>
     /// Descuenta una unidad del stock. Es internal: solo lo usa <see cref="Toma"/> al confirmarse
     /// como tomada, así el stock no se puede tocar desde fuera del dominio.
     /// </summary>
