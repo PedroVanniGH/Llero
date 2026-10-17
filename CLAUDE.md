@@ -18,7 +18,7 @@ Este archivo existe para que cualquier integrante del equipo que abra Claude Cod
 
 ### Roles
 
-- **Paciente.** **Cuidador:** solo lectura del pastillero y el historial del paciente vinculado. **Profesional:** carga y modifica tratamientos; la dosis que indica queda bloqueada para el paciente.
+- **Paciente.** **Cuidador:** solo lectura del pastillero y el historial del paciente vinculado. **Profesional** _(opcional, más adelante si da el tiempo; ver issue #21)_: carga y modifica tratamientos; la dosis que indica queda bloqueada para el paciente. Prioridad: primero Paciente y Cuidador.
 - **Perfil a cargo:** perfil sin cuenta propia (por ejemplo un niño) gestionado por completo por el titular de la cuenta.
 - Vínculos por código de invitación; varios cuidadores por paciente; el paciente puede desvincular. Una persona puede tener varios roles.
 - Login con usuario/email y contraseña, sesión persistente.
