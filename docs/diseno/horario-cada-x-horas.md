@@ -49,7 +49,7 @@ Ejemplo: cada 6 h, 4 veces, empieza a las 12.
 - Los **cambios de configuración** (intervalo, veces, hora del momento) valen **desde la próxima jornada**; lo ya generado no se toca.
 - Una toma `NoTomada` o `SinConfirmar` **cuenta** como una de las veces (el tratamiento no se estira solo),
   y la siguiente se calcula desde la hora programada (no hubo toma real).
-- Tratamiento cargado por un **Profesional**: el paciente puede reacomodar (registra lo que pasó) pero no cambiar la configuración.
+- _(Opcional, ver #21)_ Tratamiento cargado por un **Profesional**: el paciente puede reacomodar (registra lo que pasó) pero no cambiar la configuración.
 
 ## 6. Quién genera las tomas
 
