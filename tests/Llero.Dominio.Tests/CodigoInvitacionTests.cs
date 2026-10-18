@@ -6,23 +6,25 @@ namespace Llero.Dominio.Tests;
 public class CodigoInvitacionTests
 {
     private static readonly DateTime Creacion = new(2026, 10, 1, 8, 0, 0);
+    private static readonly Guid PerfilId = Guid.NewGuid();
 
     [Fact]
     public void Generar_CreaCodigoDelLargoYConCaracteresPermitidos()
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
 
         Assert.Equal(CodigoInvitacion.Largo, codigo.Texto.Length);
         Assert.All(codigo.Texto, c => Assert.Contains(c, CodigoInvitacion.CaracteresPermitidos));
         Assert.Equal(TipoVinculo.Cuidador, codigo.Tipo);
+        Assert.Equal(PerfilId, codigo.PerfilId);
         Assert.False(codigo.FueUsado);
     }
 
     [Fact]
     public void Generar_DosVeces_DaCodigosDistintos()
     {
-        var primero = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
-        var segundo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var primero = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
+        var segundo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
 
         Assert.NotEqual(primero.Texto, segundo.Texto);
     }
@@ -30,7 +32,7 @@ public class CodigoInvitacionTests
     [Fact]
     public void Vencimiento_EsVeinticuatroHorasDespuesDeLaCreacion()
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Profesional, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Profesional, Creacion);
 
         Assert.Equal(Creacion.AddHours(24), codigo.FechaHoraVencimiento);
     }
@@ -41,7 +43,7 @@ public class CodigoInvitacionTests
     [InlineData(" abcd2345 ")]
     public void Constructor_NormalizaElTexto(string texto)
     {
-        var codigo = new CodigoInvitacion(texto, TipoVinculo.Cuidador, Creacion);
+        var codigo = new CodigoInvitacion(PerfilId, texto, TipoVinculo.Cuidador, Creacion);
 
         Assert.Equal("ABCD2345", codigo.Texto);
     }
@@ -54,13 +56,13 @@ public class CodigoInvitacionTests
     public void Constructor_TextoInvalido_LanzaExcepcion(string texto)
     {
         Assert.Throws<DatoInvalidoException>(
-            () => new CodigoInvitacion(texto, TipoVinculo.Cuidador, Creacion));
+            () => new CodigoInvitacion(PerfilId, texto, TipoVinculo.Cuidador, Creacion));
     }
 
     [Fact]
     public void Usar_DentroDeLaVigencia_LoMarcaComoUsado()
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
         var ahora = Creacion.AddHours(23);
 
         codigo.Usar(ahora);
@@ -73,7 +75,7 @@ public class CodigoInvitacionTests
     [Fact]
     public void Usar_DosVeces_LanzaExcepcion()
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
         codigo.Usar(Creacion.AddHours(1));
 
         Assert.Throws<CodigoYaUsadoException>(() => codigo.Usar(Creacion.AddHours(2)));
@@ -84,7 +86,7 @@ public class CodigoInvitacionTests
     [InlineData(48)]
     public void Usar_Vencido_LanzaExcepcionYNoLoMarcaComoUsado(int horas)
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
 
         Assert.Throws<CodigoVencidoException>(() => codigo.Usar(Creacion.AddHours(horas)));
         Assert.False(codigo.FueUsado);
@@ -93,7 +95,7 @@ public class CodigoInvitacionTests
     [Fact]
     public void EstaVigente_JustoAntesDeVencer_EsTrue()
     {
-        var codigo = CodigoInvitacion.Generar(TipoVinculo.Cuidador, Creacion);
+        var codigo = CodigoInvitacion.Generar(PerfilId, TipoVinculo.Cuidador, Creacion);
 
         Assert.True(codigo.EstaVigente(Creacion.AddHours(24).AddSeconds(-1)));
         Assert.False(codigo.EstaVigente(Creacion.AddHours(24)));

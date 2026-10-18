@@ -15,6 +15,11 @@ public class CodigoInvitacion
     // Sin 0/O ni 1/I/L, que se confunden al dictar o copiar el código a mano.
     public const string CaracteresPermitidos = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
+    public Guid Id { get; private set; }
+
+    /// <summary>El perfil al que invita: quien lo acepta queda vinculado a este perfil.</summary>
+    public Guid PerfilId { get; private set; }
+
     public string Texto { get; private set; }
     public TipoVinculo Tipo { get; private set; }
     public DateTime FechaHoraCreacion { get; private set; }
@@ -30,27 +35,34 @@ public class CodigoInvitacion
     /// Para uno nuevo usar <see cref="Generar"/>.
     /// </summary>
     /// <exception cref="DatoInvalidoException">Si el texto no tiene el formato de un código.</exception>
-    public CodigoInvitacion(string texto, TipoVinculo tipo, DateTime fechaHoraCreacion)
+    public CodigoInvitacion(Guid perfilId, string texto, TipoVinculo tipo, DateTime fechaHoraCreacion)
     {
         var normalizado = Normalizar(texto);
 
         if (normalizado.Length != Largo || normalizado.Any(c => !CaracteresPermitidos.Contains(c)))
             throw new DatoInvalidoException($"El código de invitación tiene que tener {Largo} letras o números.");
 
+        Id = Guid.NewGuid();
+        PerfilId = perfilId;
         Texto = normalizado;
         Tipo = tipo;
         FechaHoraCreacion = fechaHoraCreacion;
         FechaHoraUso = null;
     }
 
+    private CodigoInvitacion()
+    {
+        Texto = null!;
+    }
+
     /// <summary>
     /// Genera un código nuevo al azar. Usa un generador criptográfico (y no Random)
     /// para que no se pueda adivinar un código a partir de otros.
     /// </summary>
-    public static CodigoInvitacion Generar(TipoVinculo tipo, DateTime ahora)
+    public static CodigoInvitacion Generar(Guid perfilId, TipoVinculo tipo, DateTime ahora)
     {
         var texto = RandomNumberGenerator.GetString(CaracteresPermitidos, Largo);
-        return new CodigoInvitacion(texto, tipo, ahora);
+        return new CodigoInvitacion(perfilId, texto, tipo, ahora);
     }
 
     /// <summary>
