@@ -52,6 +52,7 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
             color,
             forma,
             intervaloHoras: null,
+            tomasPorJornada: null,
             dias,
             fechaInicio: DateOnly.FromDateTime(DateTime.Today),
             fechaFin: null,

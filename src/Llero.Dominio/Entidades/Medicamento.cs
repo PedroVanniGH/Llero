@@ -28,6 +28,12 @@ public class Medicamento
     /// </summary>
     public int? IntervaloHoras { get; private set; }
 
+    /// <summary>
+    /// Cuántas veces se toma en cada jornada cuando es cada X horas (la primera, a la hora del momento
+    /// del casillero). Es null si se toma a hora fija.
+    /// </summary>
+    public int? TomasPorJornada { get; private set; }
+
     /// <summary>Indica si se toma cada cierta cantidad de horas en vez de a hora fija.</summary>
     public bool EsCadaXHoras => IntervaloHoras is not null;
 
@@ -47,6 +53,7 @@ public class Medicamento
         string color,
         FormaMedicamento forma,
         int? intervaloHoras,
+        int? tomasPorJornada,
         IEnumerable<DayOfWeek> diasDeLaSemana,
         DateOnly fechaInicio,
         DateOnly? fechaFin,
@@ -66,6 +73,16 @@ public class Medicamento
         // Sin intervalo (null) se toma a hora fija; con intervalo, tiene que ser razonable.
         if (intervaloHoras is < 1 or > 24)
             throw new DatoInvalidoException("Si el medicamento se toma cada X horas, el intervalo tiene que estar entre 1 y 24 horas.");
+
+        if (intervaloHoras is null && tomasPorJornada is not null)
+            throw new DatoInvalidoException("Un medicamento a hora fija no lleva cantidad de tomas por jornada: eso es solo para los que se toman cada X horas.");
+
+        if (intervaloHoras is not null && tomasPorJornada is null or < 1)
+            throw new DatoInvalidoException("Si el medicamento se toma cada X horas, tenés que indicar cuántas veces se toma por jornada.");
+
+        // Si alguno es null (hora fija), la multiplicación da null y "null > 24" da false: no lanza.
+        if (intervaloHoras * tomasPorJornada > 24)
+            throw new DatoInvalidoException($"Con {tomasPorJornada} tomas cada {intervaloHoras} horas te pasás de un día. Bajá la cantidad de tomas o el intervalo.");
 
         if (diasDeLaSemana is null)
             throw new DatoInvalidoException("Tenés que elegir al menos un día de la semana.");
@@ -90,6 +107,7 @@ public class Medicamento
         Color = color.ToUpperInvariant();
         Forma = forma;
         IntervaloHoras = intervaloHoras;
+        TomasPorJornada = tomasPorJornada;
         _diasDeLaSemana = dias;
         FechaInicio = fechaInicio;
         FechaFin = fechaFin;
@@ -104,6 +122,31 @@ public class Medicamento
         Dosis = null!;
         Color = null!;
         Indicaciones = null!;
+    }
+
+    /// <summary>
+    /// Indica si el tratamiento está vigente en esa fecha: entre la fecha de inicio y la de fin (si tiene).
+    /// No mira el día de la semana: el día lo decide la cajita donde el usuario puso el medicamento.
+    /// </summary>
+    public bool EstaVigenteEl(DateOnly fecha)
+    {
+        if (fecha < FechaInicio)
+            return false;
+
+        if (FechaFin != null && fecha > FechaFin)
+            return false;
+
+        // Pasó todos los controles.
+        return true;
+    }
+
+    /// <summary>
+    /// Indica si ese día está entre los días configurados del medicamento. Sirve para avisarle
+    /// al usuario cuando lo pone en una cajita de otro día; no impide ponerlo.
+    /// </summary>
+    public bool SeTomaLos(DayOfWeek dia)
+    {
+        return _diasDeLaSemana.Contains(dia);
     }
 
     /// <summary>

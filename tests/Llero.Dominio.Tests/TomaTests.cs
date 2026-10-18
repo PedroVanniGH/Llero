@@ -16,6 +16,7 @@ public class TomaTests
             "#FF8800",
             FormaMedicamento.Redonda,
             intervaloHoras: null,
+            tomasPorJornada: null,
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
             new DateOnly(2026, 10, 1),
             fechaFin: null,
