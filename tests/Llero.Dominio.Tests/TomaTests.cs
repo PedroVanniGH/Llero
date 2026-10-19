@@ -6,6 +6,7 @@ namespace Llero.Dominio.Tests;
 public class TomaTests
 {
     private static readonly DateTime HoraProgramada = new(2026, 10, 1, 8, 0, 0);
+    private static readonly DateOnly Jornada = new(2026, 10, 1);
 
     private static Medicamento CrearMedicamento(int stock = 10, int umbral = 3)
     {
@@ -28,7 +29,7 @@ public class TomaTests
     [Fact]
     public void NuevaToma_EmpiezaPendiente()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         Assert.NotEqual(Guid.Empty, toma.Id);
         Assert.Equal(toma.Medicamento.Id, toma.MedicamentoId);
@@ -39,7 +40,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_TomadaDentroDelRango_CambiaEstadoYRegistraRespuesta()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         var ahora = HoraProgramada.AddMinutes(10);
 
         toma.Confirmar(EstadoToma.Tomada, ahora);
@@ -54,7 +55,7 @@ public class TomaTests
     public void Confirmar_TomadaFueraDelRango_LanzaExcepcionYNoCambiaNada(int minutos)
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         Assert.Throws<TomaFueraDeRangoException>(
             () => toma.Confirmar(EstadoToma.Tomada, HoraProgramada.AddMinutes(minutos)));
@@ -66,7 +67,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_NoTomadaFueraDelRango_SePermite()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         toma.Confirmar(EstadoToma.NoTomada, HoraProgramada.AddHours(2));
 
@@ -76,7 +77,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_TransicionInvalida_LanzaExcepcion()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
         Assert.Throws<TransicionDeEstadoInvalidaException>(
@@ -87,7 +88,7 @@ public class TomaTests
     public void Confirmar_Tomada_DescuentaUnaUnidadDeStock()
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
@@ -98,7 +99,7 @@ public class TomaTests
     public void Confirmar_NoTomada_NoDescuentaStock()
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
 
@@ -108,7 +109,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_StockQuedaEnUmbral_DevuelveAvisoDeReposicion()
     {
-        var toma = new Toma(CrearMedicamento(stock: 4, umbral: 3), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(stock: 4, umbral: 3), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         bool aviso = toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
@@ -118,7 +119,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_StockQuedaPorEncimaDelUmbral_NoDevuelveAviso()
     {
-        var toma = new Toma(CrearMedicamento(stock: 10, umbral: 3), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(stock: 10, umbral: 3), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         bool aviso = toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
@@ -128,7 +129,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_TomadaSinStock_LanzaExcepcionYNoCambiaEstado()
     {
-        var toma = new Toma(CrearMedicamento(stock: 0, umbral: 0), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(stock: 0, umbral: 0), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         Assert.Throws<StockInsuficienteException>(
             () => toma.Confirmar(EstadoToma.Tomada, HoraProgramada));
@@ -139,7 +140,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_PosponerDosVeces_PermiteYLaTerceraLanzaExcepcion()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         toma.Confirmar(EstadoToma.Pospuesta, HoraProgramada);
         toma.Confirmar(EstadoToma.Pospuesta, HoraProgramada.AddMinutes(5));
@@ -157,7 +158,7 @@ public class TomaTests
     [InlineData(EstadoToma.NoTomada)]
     public void Confirmar_CorreccionDeSinConfirmar_SePermite(EstadoToma correccion)
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.MarcarSinConfirmar();
 
         toma.Confirmar(correccion, HoraProgramada.AddMinutes(12));
@@ -168,7 +169,7 @@ public class TomaTests
     [Fact]
     public void Confirmar_TomadaTardiaDeSinConfirmarFueraDelRango_LanzaExcepcion()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.MarcarSinConfirmar();
 
         Assert.Throws<TomaFueraDeRangoException>(
@@ -180,7 +181,7 @@ public class TomaTests
     [Fact]
     public void MarcarSinConfirmar_Pendiente_CambiaEstadoSinRegistrarRespuesta()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         toma.MarcarSinConfirmar();
 
@@ -191,7 +192,7 @@ public class TomaTests
     [Fact]
     public void MarcarSinConfirmar_Pospuesta_CambiaEstado()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.Pospuesta, HoraProgramada);
 
         toma.MarcarSinConfirmar();
@@ -202,7 +203,7 @@ public class TomaTests
     [Fact]
     public void MarcarSinConfirmar_YaRespondida_LanzaExcepcionYNoCambiaEstado()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
         Assert.Throws<TransicionDeEstadoInvalidaException>(() => toma.MarcarSinConfirmar());
@@ -214,7 +215,7 @@ public class TomaTests
     public void Corregir_DeTomadaANoTomada_DevuelveUnaUnidadAlStock()
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
 
         var ahora = HoraProgramada.AddHours(5);
@@ -229,7 +230,7 @@ public class TomaTests
     public void Corregir_DeNoTomadaATomadaFueraDelRango_SePermiteYDescuentaStock()
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
 
         toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(5));
@@ -242,7 +243,7 @@ public class TomaTests
     public void Corregir_DeSinConfirmarATomada_DescuentaStockYAvisaReposicion()
     {
         var medicamento = CrearMedicamento(stock: 4, umbral: 3);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.MarcarSinConfirmar();
 
         bool aviso = toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(5));
@@ -255,7 +256,7 @@ public class TomaTests
     public void Corregir_DeSinConfirmarANoTomada_NoTocaStock()
     {
         var medicamento = CrearMedicamento(stock: 10);
-        var toma = new Toma(medicamento, HoraProgramada);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.MarcarSinConfirmar();
 
         toma.Corregir(EstadoToma.NoTomada, HoraProgramada.AddHours(5));
@@ -267,7 +268,7 @@ public class TomaTests
     [Fact]
     public void Corregir_TomaPendiente_LanzaExcepcion()
     {
-        var toma = new Toma(CrearMedicamento(), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
 
         Assert.Throws<TransicionDeEstadoInvalidaException>(
             () => toma.Corregir(EstadoToma.Tomada, HoraProgramada));
@@ -276,12 +277,84 @@ public class TomaTests
     [Fact]
     public void Corregir_ATomadaSinStock_LanzaExcepcionYNoCambiaEstado()
     {
-        var toma = new Toma(CrearMedicamento(stock: 0, umbral: 0), HoraProgramada);
+        var toma = new Toma(CrearMedicamento(stock: 0, umbral: 0), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
         toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
 
         Assert.Throws<StockInsuficienteException>(
             () => toma.Corregir(EstadoToma.Tomada, HoraProgramada.AddHours(1)));
 
         Assert.Equal(EstadoToma.NoTomada, toma.Estado);
+    }
+
+    // Cada 6 horas, 4 veces por jornada.
+    private static Medicamento CrearMedicamentoCadaXHoras()
+    {
+        return new Medicamento(
+            TipoMedicamento.Capsula,
+            "Amoxicilina",
+            "500 mg",
+            "#FFFFFF",
+            FormaMedicamento.Capsula,
+            intervaloHoras: 6,
+            tomasPorJornada: 4,
+            new[] { DayOfWeek.Monday },
+            new DateOnly(2026, 10, 1),
+            fechaFin: null,
+            stock: 20,
+            umbralReposicion: 4,
+            indicaciones: "");
+    }
+
+    [Fact]
+    public void NuevaToma_GuardaJornadaParteDelDiaYNumero()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Noche, 1);
+
+        Assert.Equal(Jornada, toma.Jornada);
+        Assert.Equal(ParteDelDia.Noche, toma.ParteDelDia);
+        Assert.Equal(1, toma.NumeroDeToma);
+    }
+
+    [Fact]
+    public void NuevaToma_JornadaDistintaDelDiaQueSuena_SeRespeta()
+    {
+        // La toma 3 de una jornada que arranca el lunes a las 12 suena el martes a las 00:00.
+        var martesALas0 = new DateTime(2026, 10, 6, 0, 0, 0);
+        var lunes = new DateOnly(2026, 10, 5);
+
+        var toma = new Toma(CrearMedicamentoCadaXHoras(), martesALas0, lunes, ParteDelDia.Mediodia, 3);
+
+        Assert.Equal(lunes, toma.Jornada);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void NuevaToma_NumeroMenorAUno_LanzaDatoInvalido(int numero)
+    {
+        Assert.Throws<DatoInvalidoException>(
+            () => new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, numero));
+    }
+
+    [Fact]
+    public void NuevaToma_HoraFijaConNumeroMayorAUno_LanzaDatoInvalido()
+    {
+        Assert.Throws<DatoInvalidoException>(
+            () => new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 2));
+    }
+
+    [Fact]
+    public void NuevaToma_CadaXHorasConNumeroIgualATomasPorJornada_SeCrea()
+    {
+        var toma = new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 4);
+
+        Assert.Equal(4, toma.NumeroDeToma);
+    }
+
+    [Fact]
+    public void NuevaToma_CadaXHorasConNumeroMayorATomasPorJornada_LanzaDatoInvalido()
+    {
+        Assert.Throws<DatoInvalidoException>(
+            () => new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 5));
     }
 }

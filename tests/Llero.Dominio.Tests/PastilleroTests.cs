@@ -333,6 +333,24 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void GenerarTomas_HoraFija_GuardaJornadaParteDelDiaYNumeroUno()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamento();
+        Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Manana).AgregarMedicamento(medicamento);
+        Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Noche).AgregarMedicamento(medicamento);
+
+        var tomas = pastillero.GenerarTomas(Lunes);
+
+        // Mismo medicamento a la mañana y a la noche: se distinguen por la parte del día.
+        Assert.Equal(2, tomas.Count);
+        Assert.All(tomas, t => Assert.Equal(Lunes, t.Jornada));
+        Assert.All(tomas, t => Assert.Equal(1, t.NumeroDeToma));
+        Assert.Contains(tomas, t => t.ParteDelDia == ParteDelDia.Manana);
+        Assert.Contains(tomas, t => t.ParteDelDia == ParteDelDia.Noche);
+    }
+
+    [Fact]
     public void GenerarTomas_CajitaDeUnDiaQueNoEsDelMedicamento_IgualGeneraLaToma()
     {
         // Manda la cajita: el medicamento es de los lunes, pero el usuario lo puso el martes.
