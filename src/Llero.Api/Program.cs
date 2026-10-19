@@ -32,6 +32,9 @@ builder.Services
 // Singleton: no guarda estado entre requests, solo lee la configuración una vez.
 builder.Services.AddSingleton<ServicioToken>();
 
+// Scoped: usa el ContextoAplicacion, que vive lo que dura un request.
+builder.Services.AddScoped<GeneradorDeTomas>();
+
 // Se crea acá (y no dentro del lambda, que se ejecuta recién en el primer request)
 // para que, si falta "Jwt:Clave", la API no llegue a arrancar y el error se vea enseguida.
 var claveFirma = ServicioToken.CrearClaveFirma(configuracion);

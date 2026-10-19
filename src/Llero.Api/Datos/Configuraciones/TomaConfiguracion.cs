@@ -35,6 +35,12 @@ public class TomaConfiguracion : IEntityTypeConfiguration<Toma>
         builder.Property(toma => toma.FechaHoraRespuesta)
             .HasColumnType("timestamp with time zone");
 
+        builder.Property(toma => toma.FechaHoraReal)
+            .HasColumnType("timestamp with time zone");
+
+        // Se calcula a partir de FechaHoraReal y FechaHoraProgramada: no es una columna.
+        builder.Ignore(toma => toma.HoraDeReferencia);
+
         builder.HasOne(toma => toma.Medicamento)
             .WithMany()
             .HasForeignKey(toma => toma.MedicamentoId)

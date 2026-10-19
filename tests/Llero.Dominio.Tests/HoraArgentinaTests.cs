@@ -66,6 +66,23 @@ public class HoraArgentinaTests
     }
 
     [Fact]
+    public void Hoy_DespuesDeMedianocheUtcPeroAntesEnArgentina_DevuelveElDiaAnterior()
+    {
+        // 6/10 a la 01:00 UTC son las 22:00 del 5/10 en Argentina.
+        var utc = new DateTime(2026, 10, 6, 1, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(new DateOnly(2026, 10, 5), HoraArgentina.Hoy(utc));
+    }
+
+    [Fact]
+    public void Hoy_DeDia_DevuelveElMismoDia()
+    {
+        var utc = new DateTime(2026, 10, 6, 15, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(new DateOnly(2026, 10, 6), HoraArgentina.Hoy(utc));
+    }
+
+    [Fact]
     public void TomaFueraDeRango_ElMensajeMuestraLaHoraArgentina()
     {
         var programadaUtc = new DateTime(2026, 10, 5, 15, 0, 0, DateTimeKind.Utc);

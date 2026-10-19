@@ -37,6 +37,20 @@ public static class ReglasConfirmacionToma
     }
 
     /// <summary>
+    /// Lanza <see cref="DatoInvalidoException"/> si la hora real de una toma tardía no tiene sentido:
+    /// no puede ser futura ni anterior a los 15 minutos de tolerancia (nunca se toma antes de tiempo).
+    /// </summary>
+    public static void ValidarHoraReal(DateTime fechaHoraProgramada, DateTime horaReal, DateTime ahora)
+    {
+        if (horaReal > ahora)
+            throw new DatoInvalidoException("La hora en que la tomaste no puede ser posterior a este momento.");
+
+        if (horaReal < fechaHoraProgramada.AddMinutes(-MinutosDeTolerancia))
+            throw new DatoInvalidoException(
+                $"La hora en que la tomaste no puede ser más de {MinutosDeTolerancia} minutos antes de la hora programada.");
+    }
+
+    /// <summary>
     /// Indica si se puede pasar del estado actual al nuevo.
     /// Pendiente → Tomada / NoTomada / Pospuesta.
     /// Pospuesta → Tomada / NoTomada, o Pospuesta otra vez si no se llegó al máximo de postergaciones.
