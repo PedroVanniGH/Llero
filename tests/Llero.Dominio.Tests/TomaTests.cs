@@ -493,11 +493,35 @@ public class TomaTests
     }
 
     [Fact]
-    public void Reprogramar_ConRespuesta_LanzaAccionNoPermitida()
+    public void Reprogramar_ConRespuesta_LanzaTomaYaRespondida()
     {
         var toma = new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 2);
         toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
 
-        Assert.Throws<AccionNoPermitidaException>(() => toma.Reprogramar(HoraProgramada.AddHours(1)));
+        Assert.Throws<TomaYaRespondidaException>(() => toma.Reprogramar(HoraProgramada.AddHours(1)));
+        Assert.Equal(HoraProgramada, toma.FechaHoraProgramada);
+    }
+
+    // --- EsUltimaDeLaJornada ---
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    public void EsUltimaDeLaJornada_CadaXHoras_SoloLaUltimaDeLaSerie(int numeroDeToma, bool esperado)
+    {
+        // El medicamento es cada 6 horas, 4 veces por jornada.
+        var toma = new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, numeroDeToma);
+
+        Assert.Equal(esperado, toma.EsUltimaDeLaJornada);
+    }
+
+    [Fact]
+    public void EsUltimaDeLaJornada_HoraFija_EsFalse()
+    {
+        // En hora fija no hay serie que reacomodar, aunque sea la única toma del casillero.
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+
+        Assert.False(toma.EsUltimaDeLaJornada);
     }
 }
