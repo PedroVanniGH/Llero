@@ -139,6 +139,26 @@ public class Perfil
         _vinculos.Remove(vinculo);
     }
 
+    /// <summary>
+    /// Indica qué puede hacer la cuenta en este perfil. La usan la API para autorizar cada pedido
+    /// y la App para mostrar u ocultar botones, así la regla está en un solo lugar.
+    /// </summary>
+    public NivelDeAcceso AccesoDe(string usuarioId)
+    {
+        if (usuarioId == TitularUsuarioId)
+            return NivelDeAcceso.Total;
+
+        var vinculo = _vinculos.FirstOrDefault(v => v.UsuarioId == usuarioId);
+
+        // Si no está vinculado, vinculo es null y "vinculo?.Tipo" también: cae en "_".
+        return vinculo?.Tipo switch
+        {
+            TipoVinculo.Profesional => NivelDeAcceso.Tratamientos,
+            TipoVinculo.Cuidador => NivelDeAcceso.Lectura,
+            _ => NivelDeAcceso.Ninguno
+        };
+    }
+
     // Regla del nombre en un solo lugar: la usan el constructor y CambiarNombre.
     private static string ValidarNombre(string nombre)
     {

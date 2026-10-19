@@ -273,6 +273,53 @@ public class PerfilTests
             () => perfil.Desvincular(solicitanteId: Titular, usuarioIdADesvincular: OtroCuidador));
     }
 
+    // ---------- Nivel de acceso ----------
+
+    [Fact]
+    public void AccesoDe_ElTitular_EsTotal()
+    {
+        var propio = Perfil.CrearPropio(Titular, "Juan");
+        var aCargo = Perfil.CrearACargo(Titular, "Tomi");
+
+        Assert.Equal(NivelDeAcceso.Total, propio.AccesoDe(Titular));
+        Assert.Equal(NivelDeAcceso.Total, aCargo.AccesoDe(Titular));
+    }
+
+    [Fact]
+    public void AccesoDe_UnCuidador_EsLectura()
+    {
+        var perfil = PerfilConCuidador();
+
+        Assert.Equal(NivelDeAcceso.Lectura, perfil.AccesoDe(Cuidador));
+    }
+
+    [Fact]
+    public void AccesoDe_UnProfesional_EsTratamientos()
+    {
+        var perfil = Perfil.CrearPropio(Titular, "Juan");
+        var codigo = perfil.GenerarCodigo(TipoVinculo.Profesional, Ahora);
+        perfil.AceptarInvitacion(codigo, "usuario-profesional", Ambos, Ahora);
+
+        Assert.Equal(NivelDeAcceso.Tratamientos, perfil.AccesoDe("usuario-profesional"));
+    }
+
+    [Fact]
+    public void AccesoDe_AlguienSinRelacion_EsNinguno()
+    {
+        var perfil = PerfilConCuidador();
+
+        Assert.Equal(NivelDeAcceso.Ninguno, perfil.AccesoDe(OtroCuidador));
+    }
+
+    [Fact]
+    public void AccesoDe_DespuesDeDesvincular_EsNinguno()
+    {
+        var perfil = PerfilConCuidador();
+        perfil.Desvincular(Titular, Cuidador);
+
+        Assert.Equal(NivelDeAcceso.Ninguno, perfil.AccesoDe(Cuidador));
+    }
+
     [Fact]
     public void Desvincular_YDespuesVolverAVincular_EsPosible()
     {
