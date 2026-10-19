@@ -641,4 +641,99 @@ public class PastilleroTests
         Assert.Throws<DatoInvalidoException>(() =>
             pastillero.AgregarMedicamento(null, ParteDelDia.Noche, medicamento));
     }
+
+    // --- Generar las tomas que faltan en un rango ---
+
+    private static readonly DateOnly Martes = new(2026, 10, 6);
+    private static readonly DateOnly Miercoles = new(2026, 10, 7);
+
+    // Pastillero de mediodía (12:00) con la amoxicilina (cada 6 h, 4 veces) en las cajitas de lunes a miércoles.
+    private static (Pastillero Pastillero, Medicamento Medicamento) CrearPastilleroDeTresDias()
+    {
+        var medicamento = CrearMedicamentoCadaXHoras();
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Mediodia);
+        pastillero.CambiarHora(ParteDelDia.Mediodia, new TimeOnly(12, 0));
+        foreach (var dia in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday })
+            pastillero.AgregarMedicamento(dia, ParteDelDia.Mediodia, medicamento);
+        return (pastillero, medicamento);
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_SinExistentes_GeneraTodasLasDelRango()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+
+        var nuevas = pastillero.GenerarTomasFaltantes(Lunes, Martes, Array.Empty<Toma>());
+
+        Assert.Equal(8, nuevas.Count);
+        Assert.Equal(4, nuevas.Count(t => t.Jornada == Martes));
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_ConLasTomasYaGuardadas_NoDevuelveNinguna()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+        var guardadas = pastillero.GenerarTomas(Lunes);
+
+        var nuevas = pastillero.GenerarTomasFaltantes(Lunes, Lunes, guardadas);
+
+        Assert.Empty(nuevas);
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_SoloDevuelveLasQueFaltan()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+        var guardadas = pastillero.GenerarTomas(Lunes).Take(2).ToList();
+
+        var nuevas = pastillero.GenerarTomasFaltantes(Lunes, Lunes, guardadas);
+
+        Assert.Equal(new[] { 3, 4 }, nuevas.Select(t => t.NumeroDeToma));
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_UltimaTomaGuardadaTardia_CorreLaJornadaSiguiente()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+        var lunes = pastillero.GenerarTomas(Lunes);
+        var ultima = lunes[3];
+        var horaReal = ultima.FechaHoraProgramada.AddHours(2);
+        ultima.RegistrarTomaTardia(horaReal, horaReal);
+
+        var nuevas = pastillero.GenerarTomasFaltantes(Martes, Martes, lunes);
+
+        Assert.Equal(horaReal.AddHours(6), nuevas[0].FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_EncadenaElCorrimientoEntreLosDiasDelRango()
+    {
+        // Cada 6 h, 4 veces = 24 h: el atraso del lunes pasa al martes y del martes al miércoles.
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+        var lunes = pastillero.GenerarTomas(Lunes);
+        var horaReal = lunes[3].FechaHoraProgramada.AddHours(2);
+        lunes[3].RegistrarTomaTardia(horaReal, horaReal);
+
+        var nuevas = pastillero.GenerarTomasFaltantes(Martes, Miercoles, lunes);
+
+        var primeraDelMiercoles = nuevas.Single(t => t.Jornada == Miercoles && t.NumeroDeToma == 1);
+        Assert.Equal(horaReal.AddHours(30), primeraDelMiercoles.FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_HastaAntesQueDesde_LanzaDatoInvalido()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+
+        Assert.Throws<DatoInvalidoException>(() => pastillero.GenerarTomasFaltantes(Martes, Lunes, Array.Empty<Toma>()));
+    }
+
+    [Fact]
+    public void GenerarTomasFaltantes_MasDeUnaSemana_LanzaDatoInvalido()
+    {
+        var (pastillero, _) = CrearPastilleroDeTresDias();
+
+        Assert.Throws<DatoInvalidoException>(
+            () => pastillero.GenerarTomasFaltantes(Lunes, Lunes.AddDays(Pastillero.MaximoDiasAGenerar), Array.Empty<Toma>()));
+    }
 }

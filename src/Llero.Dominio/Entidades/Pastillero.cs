@@ -13,6 +13,9 @@ public class Pastillero
     public const int MinimoMomentos = 1;
     public const int MaximoMomentos = 4;
 
+    /// <summary>Cuántos días de tomas se pueden generar de una vez (la App pide 2 o 3).</summary>
+    public const int MaximoDiasAGenerar = 7;
+
     private readonly List<Momento> _momentos = new();
     private readonly List<Casillero> _casilleros = new();
 
@@ -222,6 +225,58 @@ public class Pastillero
     }
 
     /// <summary>
+    /// Devuelve las tomas del rango de jornadas (desde y hasta incluidos) que todavía no están guardadas.
+    /// Genera día por día: la última toma de cada medicamento (guardada o recién generada) se usa para
+    /// calcular la primera del día siguiente, así un atraso en un cada X horas se arrastra por todo el rango.
+    /// </summary>
+    /// <param name="existentes">
+    /// Las tomas ya guardadas de los medicamentos del pastillero. Para calcular bien la primera jornada,
+    /// tienen que incluir las de los dos días anteriores a <paramref name="desde"/>.
+    /// </param>
+    /// <exception cref="DatoInvalidoException">Si el rango está al revés o supera <see cref="MaximoDiasAGenerar"/> días.</exception>
+    public IReadOnlyList<Toma> GenerarTomasFaltantes(DateOnly desde, DateOnly hasta, IEnumerable<Toma> existentes)
+    {
+        if (hasta < desde)
+            throw new DatoInvalidoException("La fecha de fin no puede ser anterior a la de inicio.");
+
+        if (hasta.DayNumber - desde.DayNumber + 1 > MaximoDiasAGenerar)
+            throw new DatoInvalidoException($"Se pueden pedir como máximo {MaximoDiasAGenerar} días de tomas.");
+
+        if (existentes is null)
+            throw new DatoInvalidoException("Faltan las tomas guardadas.");
+
+        // Diccionario por la identidad natural de la toma (la misma del índice único de la base).
+        // La clave es una tupla: dos tuplas con los mismos valores son iguales.
+        var guardadas = existentes.ToDictionary(t => (t.MedicamentoId, t.Jornada, t.ParteDelDia, t.NumeroDeToma));
+
+        // Última toma de cada medicamento antes del rango.
+        var ultimas = new Dictionary<Guid, Toma>();
+        foreach (var toma in guardadas.Values.Where(t => t.Jornada < desde))
+            RecordarSiEsPosterior(ultimas, toma);
+
+        var nuevas = new List<Toma>();
+
+        for (var fecha = desde; fecha <= hasta; fecha = fecha.AddDays(1))
+        {
+            var horasDeReferencia = ultimas.ToDictionary(par => par.Key, par => par.Value.HoraDeReferencia);
+
+            foreach (var generada in GenerarTomas(fecha, horasDeReferencia))
+            {
+                // Si ya estaba guardada se usa la guardada: puede tener respuesta o haber sido reacomodada.
+                if (!guardadas.TryGetValue((generada.MedicamentoId, generada.Jornada, generada.ParteDelDia, generada.NumeroDeToma), out var toma))
+                {
+                    toma = generada;
+                    nuevas.Add(generada);
+                }
+
+                RecordarSiEsPosterior(ultimas, toma);
+            }
+        }
+
+        return nuevas;
+    }
+
+    /// <summary>
     /// Hora en que debería sonar la toma según la configuración del pastillero, sin atrasos:
     /// la hora del momento de su jornada más un intervalo por cada toma anterior de la serie. En UTC.
     /// </summary>
@@ -244,6 +299,17 @@ public class Pastillero
     {
         if (cantidad < MinimoMomentos || cantidad > MaximoMomentos)
             throw new DatoInvalidoException($"El pastillero tiene que tener entre {MinimoMomentos} y {MaximoMomentos} momentos por día.");
+    }
+
+    // Guarda la toma como la última de su medicamento si viene después de la que había.
+    // Las tuplas (jornada, número) se comparan elemento por elemento: primero la jornada y, si empatan, el número.
+    private static void RecordarSiEsPosterior(Dictionary<Guid, Toma> ultimas, Toma toma)
+    {
+        if (!ultimas.TryGetValue(toma.MedicamentoId, out var actual)
+            || (toma.Jornada, toma.NumeroDeToma).CompareTo((actual.Jornada, actual.NumeroDeToma)) > 0)
+        {
+            ultimas[toma.MedicamentoId] = toma;
+        }
     }
 
     private void ValidarQueNoTengaMedicamentos()
