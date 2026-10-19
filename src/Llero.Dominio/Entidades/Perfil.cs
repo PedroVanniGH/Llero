@@ -57,16 +57,45 @@ public class Perfil
         return new Perfil(titularUsuarioId, nombre, esACargo: true);
     }
 
-    /// <exception cref="DatoInvalidoException">Si el nombre está vacío.</exception>
-    public void CambiarNombre(string nuevoNombre)
+    /// <summary>
+    /// Regla única para administrar el perfil (renombrarlo, invitar, ver sus vínculos o borrarlo):
+    /// solo puede el titular. La usan los métodos de esta clase y la API.
+    /// </summary>
+    /// <exception cref="AccionNoPermitidaException">Si quien lo pide no es el titular.</exception>
+    public void VerificarQueEsTitular(string solicitanteId)
     {
+        if (solicitanteId != TitularUsuarioId)
+            throw new AccionNoPermitidaException("Solo quien administra este perfil puede hacer esto.");
+    }
+
+    /// <exception cref="AccionNoPermitidaException">Si quien lo pide no es el titular.</exception>
+    /// <exception cref="DatoInvalidoException">Si el nombre está vacío.</exception>
+    public void CambiarNombre(string solicitanteId, string nuevoNombre)
+    {
+        VerificarQueEsTitular(solicitanteId);
         Nombre = ValidarNombre(nuevoNombre);
     }
 
     /// <summary>Genera un código para que otra persona se vincule a este perfil con el tipo indicado.</summary>
-    public CodigoInvitacion GenerarCodigo(TipoVinculo tipo, DateTime ahora)
+    /// <exception cref="AccionNoPermitidaException">Si quien lo pide no es el titular.</exception>
+    public CodigoInvitacion GenerarCodigo(string solicitanteId, TipoVinculo tipo, DateTime ahora)
     {
+        VerificarQueEsTitular(solicitanteId);
         return CodigoInvitacion.Generar(Id, tipo, ahora);
+    }
+
+    /// <summary>
+    /// Controla que el perfil se pueda borrar: solo un perfil a cargo y solo su titular.
+    /// El perfil propio no se borra porque es el de la cuenta (borrar la cuenta queda para más adelante).
+    /// </summary>
+    /// <exception cref="AccionNoPermitidaException">Si quien lo pide no es el titular.</exception>
+    /// <exception cref="DatoInvalidoException">Si es el perfil propio.</exception>
+    public void VerificarQueSePuedeBorrar(string solicitanteId)
+    {
+        VerificarQueEsTitular(solicitanteId);
+
+        if (!EsACargo)
+            throw new DatoInvalidoException("Tu perfil propio no se puede borrar: es el de tu cuenta.");
     }
 
     /// <summary>

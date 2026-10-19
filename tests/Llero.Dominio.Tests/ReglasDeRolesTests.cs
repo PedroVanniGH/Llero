@@ -14,7 +14,7 @@ public class ReglasDeRolesTests
     private static Perfil PerfilVinculado(string nombre, string usuarioId, TipoVinculo tipo)
     {
         var perfil = Perfil.CrearPropio($"titular-de-{nombre}", nombre);
-        var codigo = perfil.GenerarCodigo(tipo, Ahora);
+        var codigo = perfil.GenerarCodigo(perfil.TitularUsuarioId, tipo, Ahora);
         perfil.AceptarInvitacion(codigo, usuarioId, Ambos, Ahora);
         return perfil;
     }
@@ -72,7 +72,7 @@ public class ReglasDeRolesTests
     public void QuitarRol_NoTocaLosVinculosDeOtrasPersonas()
     {
         var juan = PerfilVinculado("Juan", Ana, TipoVinculo.Cuidador);
-        var codigo = juan.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = juan.GenerarCodigo(juan.TitularUsuarioId, TipoVinculo.Cuidador, Ahora);
         juan.AceptarInvitacion(codigo, "usuario-otro-cuidador", Ambos, Ahora);
 
         ReglasDeRoles.QuitarRol(TipoVinculo.Cuidador, Ana, [juan], confirmado: true);

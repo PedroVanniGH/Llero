@@ -17,7 +17,7 @@ public class PerfilTests
     private static Perfil PerfilConCuidador()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
         perfil.AceptarInvitacion(codigo, Cuidador, SoloCuidador, Ahora);
         return perfil;
     }
@@ -72,7 +72,7 @@ public class PerfilTests
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
 
-        perfil.CambiarNombre(" Juan Pablo ");
+        perfil.CambiarNombre(Titular, " Juan Pablo ");
 
         Assert.Equal("Juan Pablo", perfil.Nombre);
     }
@@ -82,7 +82,16 @@ public class PerfilTests
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
 
-        Assert.Throws<DatoInvalidoException>(() => perfil.CambiarNombre("  "));
+        Assert.Throws<DatoInvalidoException>(() => perfil.CambiarNombre(Titular, "  "));
+        Assert.Equal("Juan", perfil.Nombre);
+    }
+
+    [Fact]
+    public void CambiarNombre_PedidoPorOtraCuenta_LanzaExcepcionYConservaElNombre()
+    {
+        var perfil = PerfilConCuidador();
+
+        Assert.Throws<AccionNoPermitidaException>(() => perfil.CambiarNombre(Cuidador, "Otro nombre"));
         Assert.Equal("Juan", perfil.Nombre);
     }
 
@@ -93,11 +102,21 @@ public class PerfilTests
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
 
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Profesional, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Profesional, Ahora);
 
         Assert.Equal(perfil.Id, codigo.PerfilId);
         Assert.Equal(TipoVinculo.Profesional, codigo.Tipo);
         Assert.False(codigo.FueUsado);
+    }
+
+    [Fact]
+    public void GenerarCodigo_PedidoPorUnVinculado_LanzaExcepcion()
+    {
+        // Un cuidador no puede invitar a otros al perfil que cuida.
+        var perfil = PerfilConCuidador();
+
+        Assert.Throws<AccionNoPermitidaException>(
+            () => perfil.GenerarCodigo(Cuidador, TipoVinculo.Cuidador, Ahora));
     }
 
     // ---------- Aceptar invitación ----------
@@ -106,7 +125,7 @@ public class PerfilTests
     public void AceptarInvitacion_Valida_CreaElVinculoYUsaElCodigo()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
         var momentoDeAceptar = Ahora.AddHours(2);
 
         var vinculo = perfil.AceptarInvitacion(codigo, Cuidador, SoloCuidador, momentoDeAceptar);
@@ -125,8 +144,8 @@ public class PerfilTests
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
 
-        perfil.AceptarInvitacion(perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora), Cuidador, SoloCuidador, Ahora);
-        perfil.AceptarInvitacion(perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora), OtroCuidador, SoloCuidador, Ahora);
+        perfil.AceptarInvitacion(perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora), Cuidador, SoloCuidador, Ahora);
+        perfil.AceptarInvitacion(perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora), OtroCuidador, SoloCuidador, Ahora);
 
         Assert.Equal(2, perfil.Vinculos.Count);
     }
@@ -135,7 +154,7 @@ public class PerfilTests
     public void AceptarInvitacion_PerfilACargo_TambienSePuedeVincular()
     {
         var perfil = Perfil.CrearACargo(Titular, "Tomi");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
 
         perfil.AceptarInvitacion(codigo, Cuidador, SoloCuidador, Ahora);
 
@@ -147,7 +166,7 @@ public class PerfilTests
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
         var otroPerfil = Perfil.CrearPropio("otro-titular", "María");
-        var codigoDeOtro = otroPerfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigoDeOtro = otroPerfil.GenerarCodigo("otro-titular", TipoVinculo.Cuidador, Ahora);
 
         Assert.Throws<DatoInvalidoException>(
             () => perfil.AceptarInvitacion(codigoDeOtro, Cuidador, SoloCuidador, Ahora));
@@ -160,7 +179,7 @@ public class PerfilTests
     public void AceptarInvitacion_ElTitularASuPropioPerfil_LanzaExcepcion()
     {
         var perfil = Perfil.CrearACargo(Titular, "Tomi");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
 
         Assert.Throws<DatoInvalidoException>(
             () => perfil.AceptarInvitacion(codigo, Titular, SoloCuidador, Ahora));
@@ -173,7 +192,7 @@ public class PerfilTests
     public void AceptarInvitacion_SinElRolQuePideElCodigo_LanzaExcepcionYNoUsaElCodigo()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigoDeProfesional = perfil.GenerarCodigo(TipoVinculo.Profesional, Ahora);
+        var codigoDeProfesional = perfil.GenerarCodigo(Titular, TipoVinculo.Profesional, Ahora);
 
         var excepcion = Assert.Throws<RolRequeridoException>(
             () => perfil.AceptarInvitacion(codigoDeProfesional, Cuidador, SoloCuidador, Ahora));
@@ -187,7 +206,7 @@ public class PerfilTests
     public void AceptarInvitacion_SinNingunRol_LanzaExcepcion()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
 
         Assert.Throws<RolRequeridoException>(
             () => perfil.AceptarInvitacion(codigo, Cuidador, [], Ahora));
@@ -198,7 +217,7 @@ public class PerfilTests
     {
         var perfil = PerfilConCuidador();
         // Aunque el segundo código sea de otro tipo: una persona tiene un solo vínculo por perfil.
-        var segundoCodigo = perfil.GenerarCodigo(TipoVinculo.Profesional, Ahora);
+        var segundoCodigo = perfil.GenerarCodigo(Titular, TipoVinculo.Profesional, Ahora);
 
         Assert.Throws<VinculoDuplicadoException>(
             () => perfil.AceptarInvitacion(segundoCodigo, Cuidador, Ambos, Ahora));
@@ -211,7 +230,7 @@ public class PerfilTests
     public void AceptarInvitacion_CodigoVencido_LanzaExcepcionYNoVincula()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
 
         Assert.Throws<CodigoVencidoException>(
             () => perfil.AceptarInvitacion(codigo, Cuidador, SoloCuidador, Ahora.AddHours(25)));
@@ -223,7 +242,7 @@ public class PerfilTests
     public void AceptarInvitacion_CodigoYaUsado_LanzaExcepcion()
     {
         var perfil = PerfilConCuidador();
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
         perfil.AceptarInvitacion(codigo, OtroCuidador, SoloCuidador, Ahora);
 
         // Un tercero intenta reusar el mismo código.
@@ -273,6 +292,48 @@ public class PerfilTests
             () => perfil.Desvincular(solicitanteId: Titular, usuarioIdADesvincular: OtroCuidador));
     }
 
+    // ---------- Titular y borrado ----------
+
+    [Fact]
+    public void VerificarQueEsTitular_ConElTitular_NoLanza()
+    {
+        var perfil = Perfil.CrearPropio(Titular, "Juan");
+
+        perfil.VerificarQueEsTitular(Titular);
+    }
+
+    [Fact]
+    public void VerificarQueEsTitular_ConOtraCuenta_LanzaExcepcion()
+    {
+        var perfil = PerfilConCuidador();
+
+        Assert.Throws<AccionNoPermitidaException>(() => perfil.VerificarQueEsTitular(Cuidador));
+    }
+
+    [Fact]
+    public void VerificarQueSePuedeBorrar_PerfilACargoPorSuTitular_NoLanza()
+    {
+        var perfil = Perfil.CrearACargo(Titular, "Tomi");
+
+        perfil.VerificarQueSePuedeBorrar(Titular);
+    }
+
+    [Fact]
+    public void VerificarQueSePuedeBorrar_PerfilPropio_LanzaExcepcion()
+    {
+        var perfil = Perfil.CrearPropio(Titular, "Juan");
+
+        Assert.Throws<DatoInvalidoException>(() => perfil.VerificarQueSePuedeBorrar(Titular));
+    }
+
+    [Fact]
+    public void VerificarQueSePuedeBorrar_PedidoPorOtraCuenta_LanzaExcepcion()
+    {
+        var perfil = Perfil.CrearACargo(Titular, "Tomi");
+
+        Assert.Throws<AccionNoPermitidaException>(() => perfil.VerificarQueSePuedeBorrar(Cuidador));
+    }
+
     // ---------- Nivel de acceso ----------
 
     [Fact]
@@ -297,7 +358,7 @@ public class PerfilTests
     public void AccesoDe_UnProfesional_EsTratamientos()
     {
         var perfil = Perfil.CrearPropio(Titular, "Juan");
-        var codigo = perfil.GenerarCodigo(TipoVinculo.Profesional, Ahora);
+        var codigo = perfil.GenerarCodigo(Titular, TipoVinculo.Profesional, Ahora);
         perfil.AceptarInvitacion(codigo, "usuario-profesional", Ambos, Ahora);
 
         Assert.Equal(NivelDeAcceso.Tratamientos, perfil.AccesoDe("usuario-profesional"));
@@ -326,7 +387,7 @@ public class PerfilTests
         var perfil = PerfilConCuidador();
         perfil.Desvincular(Titular, Cuidador);
 
-        var codigoNuevo = perfil.GenerarCodigo(TipoVinculo.Cuidador, Ahora);
+        var codigoNuevo = perfil.GenerarCodigo(Titular, TipoVinculo.Cuidador, Ahora);
         perfil.AceptarInvitacion(codigoNuevo, Cuidador, SoloCuidador, Ahora);
 
         Assert.Single(perfil.Vinculos);
