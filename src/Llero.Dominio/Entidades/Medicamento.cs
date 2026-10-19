@@ -17,6 +17,10 @@ public class Medicamento
     private HashSet<DayOfWeek> _diasDeLaSemana = new();
 
     public Guid Id { get; private set; }
+
+    /// <summary>El perfil (paciente) dueño del medicamento y de su stock, esté o no en alguna cajita.</summary>
+    public Guid PerfilId { get; private set; }
+
     public TipoMedicamento Tipo { get; private set; }
     public string Nombre { get; private set; }
     public string Dosis { get; private set; }
@@ -47,6 +51,7 @@ public class Medicamento
     public string Indicaciones { get; private set; }
 
     public Medicamento(
+        Guid perfilId,
         TipoMedicamento tipo,
         string nombre,
         string dosis,
@@ -61,6 +66,9 @@ public class Medicamento
         int umbralReposicion,
         string indicaciones)
     {
+        if (perfilId == Guid.Empty)
+            throw new DatoInvalidoException("El medicamento tiene que pertenecer a un perfil.");
+
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DatoInvalidoException("El nombre del medicamento es obligatorio.");
 
@@ -101,6 +109,7 @@ public class Medicamento
             throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
 
         Id = Guid.NewGuid();
+        PerfilId = perfilId;
         Tipo = tipo;
         Nombre = nombre.Trim();
         Dosis = dosis.Trim();

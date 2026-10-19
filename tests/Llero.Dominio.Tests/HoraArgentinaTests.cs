@@ -48,6 +48,7 @@ public class HoraArgentinaTests
     public void TomaDeLas12EnArgentina_ServidorEnUtc_SoloSePuedeMarcarALas12Argentinas()
     {
         var medicamento = new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Pastilla, "Ibuprofeno", "400 mg", "#FF8800", FormaMedicamento.Redonda,
             intervaloHoras: null, tomasPorJornada: null, new[] { DayOfWeek.Monday },
             new DateOnly(2026, 10, 1), fechaFin: null, stock: 10, umbralReposicion: 3, indicaciones: "");
