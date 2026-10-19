@@ -1,4 +1,5 @@
 using Llero.Api.Datos;
+using Llero.Api.Errores;
 using Llero.Api.Servicios;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -52,9 +53,17 @@ builder.Services
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
+
+// Los errores salen siempre con el mismo formato (ProblemDetails), y las excepciones del dominio
+// se traducen a 400/403/409 en un solo lugar.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ManejadorDeExcepcionesDeDominio>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// Va primero: así atrapa las excepciones de todo lo que viene después (controladores incluidos).
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
