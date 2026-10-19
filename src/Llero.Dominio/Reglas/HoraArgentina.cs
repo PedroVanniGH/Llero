@@ -18,6 +18,14 @@ public static class HoraArgentina
     }
 
     /// <summary>
+    /// El día de hoy en Argentina. Entre las 21:00 y la medianoche, en UTC ya es el día siguiente.
+    /// </summary>
+    public static DateOnly Hoy(DateTime utcAhora)
+    {
+        return DateOnly.FromDateTime(ALocal(utcAhora));
+    }
+
+    /// <summary>
     /// Pasa un instante en UTC a la hora argentina, para mostrárselo al usuario.
     /// </summary>
     public static DateTime ALocal(DateTime utc)
