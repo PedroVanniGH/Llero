@@ -75,6 +75,10 @@ public class AutenticacionController : ControllerBase
         if (!resultadoRol.Succeeded)
             throw new InvalidOperationException("No se pudo asignar el rol Paciente. ¿Está aplicada la migración de roles?");
 
+        // Distinct: si la App manda el mismo rol dos veces, se agrega una sola.
+        foreach (var rol in (datos.RolesAdicionales ?? []).Distinct())
+            await _usuarios.AddToRoleAsync(usuario, NombresDeRoles.DeTipo(rol));
+
         var perfilPropio = Perfil.CrearPropio(usuario.Id, datos.NombreCompleto);
         _contexto.Perfiles.Add(perfilPropio);
         await _contexto.SaveChangesAsync();

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Llero.Dominio.Entidades;
 
 namespace Llero.Api.Controladores.Dtos;
 
@@ -16,4 +17,7 @@ public record RegistrarUsuarioDto(
     string Email,
 
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
-    string Contrasena);
+    string Contrasena,
+
+    // Opcional: Paciente se asigna siempre; acá se pueden sumar Cuidador y/o Profesional.
+    IReadOnlyList<TipoVinculo>? RolesAdicionales = null);
