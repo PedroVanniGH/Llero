@@ -1,4 +1,5 @@
 using Llero.App.Servicios;
+using Llero.App.Servicios.Api;
 using Llero.App.Vistas;
 using Llero.App.VistasModelo;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,11 @@ public static class MauiProgram
 			Timeout = TimeSpan.FromSeconds(20)
 		});
 		builder.Services.AddSingleton<IServicioAutenticacion, ServicioAutenticacion>();
+
+		// Singleton: AppShell se suscribe a su evento SesionVencida una sola vez, para toda la app.
+		builder.Services.AddSingleton<ClienteApi>();
+		builder.Services.AddSingleton<IServicioPerfiles, ServicioPerfiles>();
+		builder.Services.AddSingleton<IServicioVinculos, ServicioVinculos>();
 
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
