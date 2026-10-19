@@ -16,12 +16,13 @@ public class PastilleroTests
 
     private static Pastillero CrearPastillero(ModalidadPastillero modalidad, params ParteDelDia[] partes)
     {
-        return new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, modalidad, partes.ToDictionary(parte => parte, Hora));
+        return new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.RectangularIconos, modalidad, partes.ToDictionary(parte => parte, Hora));
     }
 
     private static Medicamento CrearMedicamento(string nombre = "Ibuprofeno", DateOnly? fechaFin = null)
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Pastilla,
             nombre,
             "400 mg",
@@ -83,10 +84,30 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void Constructor_SinPerfil_LanzaExcepcion()
+    {
+        var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
+
+        Assert.Throws<DatoInvalidoException>(
+            () => new Pastillero(Guid.Empty, "Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, horas));
+    }
+
+    [Fact]
+    public void Constructor_GuardaElPerfilDueno()
+    {
+        var perfilId = Guid.NewGuid();
+        var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
+
+        var pastillero = new Pastillero(perfilId, "Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, horas);
+
+        Assert.Equal(perfilId, pastillero.PerfilId);
+    }
+
+    [Fact]
     public void Constructor_SinDiccionarioDeHoras_LanzaExcepcion()
     {
         Assert.Throws<DatoInvalidoException>(
-            () => new Pastillero("Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, null!));
+            () => new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, null!));
     }
 
     [Fact]
@@ -102,7 +123,7 @@ public class PastilleroTests
     public void Constructor_GuardaElDiseno()
     {
         var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
-        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, horas);
+        var pastillero = new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.Tiras, ModalidadPastillero.Semanal, horas);
 
         Assert.Equal(DisenoPastillero.Tiras, pastillero.Diseno);
     }
@@ -420,6 +441,7 @@ public class PastilleroTests
     private static Medicamento CrearMedicamentoCadaXHoras(DateOnly? fechaFin = null)
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Capsula,
             "Amoxicilina",
             "500 mg",

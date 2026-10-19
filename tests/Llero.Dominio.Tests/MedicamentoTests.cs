@@ -12,9 +12,11 @@ public class MedicamentoTests
         int? tomasPorJornada = null,
         int stock = 10,
         DateOnly? fechaInicio = null,
-        DateOnly? fechaFin = null)
+        DateOnly? fechaFin = null,
+        Guid? perfilId = null)
     {
         return new Medicamento(
+            perfilId ?? Guid.NewGuid(),
             TipoMedicamento.Pastilla,
             nombre,
             "400 mg",
@@ -39,6 +41,22 @@ public class MedicamentoTests
         Assert.Equal("Ibuprofeno", medicamento.Nombre);
         Assert.Equal(FormaMedicamento.Redonda, medicamento.Forma);
         Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Fact]
+    public void Constructor_SinPerfil_LanzaExcepcion()
+    {
+        Assert.Throws<DatoInvalidoException>(() => Crear(perfilId: Guid.Empty));
+    }
+
+    [Fact]
+    public void Constructor_GuardaElPerfilDueno()
+    {
+        var perfilId = Guid.NewGuid();
+
+        var medicamento = Crear(perfilId: perfilId);
+
+        Assert.Equal(perfilId, medicamento.PerfilId);
     }
 
     [Fact]

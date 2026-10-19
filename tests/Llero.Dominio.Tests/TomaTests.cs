@@ -11,6 +11,7 @@ public class TomaTests
     private static Medicamento CrearMedicamento(int stock = 10, int umbral = 3)
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Pastilla,
             "Ibuprofeno",
             "400 mg",
@@ -290,6 +291,7 @@ public class TomaTests
     private static Medicamento CrearMedicamentoCadaXHoras()
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Capsula,
             "Amoxicilina",
             "500 mg",

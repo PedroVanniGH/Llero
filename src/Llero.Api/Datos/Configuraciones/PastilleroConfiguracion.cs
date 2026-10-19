@@ -15,6 +15,20 @@ public class PastilleroConfiguracion : IEntityTypeConfiguration<Pastillero>
         builder.Property(pastillero => pastillero.Id)
             .ValueGeneratedNever();
 
+        builder.Property(pastillero => pastillero.PerfilId)
+            .IsRequired();
+
+        builder.HasOne<Perfil>()
+            .WithMany()
+            .HasForeignKey(pastillero => pastillero.PerfilId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // v1: un pastillero por perfil. Para permitir varios alcanza con quitar IsUnique (y resolver
+        // las tomas duplicadas del mismo medicamento en dos pastilleros).
+        builder.HasIndex(pastillero => pastillero.PerfilId)
+            .IsUnique();
+
         builder.Property(pastillero => pastillero.Nombre)
             .HasMaxLength(100)
             .IsRequired();

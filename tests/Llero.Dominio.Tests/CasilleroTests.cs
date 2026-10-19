@@ -9,7 +9,7 @@ public class CasilleroTests
     private static Momento CrearMomento()
     {
         var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
-        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
+        var pastillero = new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
         return pastillero.Momentos[0];
     }
 
@@ -21,6 +21,7 @@ public class CasilleroTests
     private static Medicamento CrearMedicamento(string nombre = "Ibuprofeno")
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Pastilla,
             nombre,
             "400 mg",
