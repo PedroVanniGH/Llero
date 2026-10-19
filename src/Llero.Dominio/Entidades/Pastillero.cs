@@ -153,7 +153,7 @@ public class Pastillero
                 if (medicamento.EstaVigenteEl(fecha))
                 {
                     var hora = casillero.Momento.HoraConfigurada;
-                    tomas.Add(new Toma(medicamento, fecha.ToDateTime(hora)));
+                    tomas.Add(new Toma(medicamento, fecha.ToDateTime(hora), fecha, casillero.Momento.Parte, 1));
                 }
             }
         }

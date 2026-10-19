@@ -266,15 +266,27 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<DateTime?>("FechaHoraRespuesta")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<DateOnly>("Jornada")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("MedicamentoId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("NumeroDeToma")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ParteDelDia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<int>("VecesQueVolvioASonar")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MedicamentoId", "FechaHoraProgramada");
+                    b.HasIndex("MedicamentoId", "Jornada", "ParteDelDia", "NumeroDeToma")
+                        .IsUnique();
 
                     b.ToTable("Tomas", null, t =>
                         {

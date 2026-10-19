@@ -13,18 +13,47 @@ public class Toma
     public Guid MedicamentoId { get; private set; }
     public Medicamento Medicamento { get; private set; }
     public DateTime FechaHoraProgramada { get; private set; }
+
+    /// <summary>
+    /// Día del casillero que generó la toma. Puede no coincidir con el día de
+    /// <see cref="FechaHoraProgramada"/>: una toma de las 00:00 del martes sigue siendo de la jornada del lunes.
+    /// </summary>
+    public DateOnly Jornada { get; private set; }
+
+    /// <summary>Momento del casillero que generó la toma (mañana, mediodía, tarde o noche).</summary>
+    public ParteDelDia ParteDelDia { get; private set; }
+
+    /// <summary>Posición de la toma dentro de su jornada: 1 en hora fija; de 1 a N en cada X horas.</summary>
+    public int NumeroDeToma { get; private set; }
+
     public EstadoToma Estado { get; private set; }
     public DateTime? FechaHoraRespuesta { get; private set; }
 
     /// <summary>Cuántas veces volvió a sonar porque el paciente eligió "Ahora la tomo".</summary>
     public int VecesQueVolvioASonar { get; private set; }
 
-    public Toma(Medicamento medicamento, DateTime fechaHoraProgramada)
+    /// <summary>
+    /// Crea una toma pendiente de un medicamento.
+    /// </summary>
+    /// <param name="jornada">Día del casillero que la generó (puede ser anterior al día en que suena).</param>
+    /// <param name="parteDelDia">Momento del casillero que la generó.</param>
+    /// <param name="numeroDeToma">Posición en la jornada: 1 en hora fija; de 1 a TomasPorJornada en cada X horas.</param>
+    /// <exception cref="DatoInvalidoException">Si falta el medicamento o el número de toma está fuera de rango.</exception>
+    public Toma(Medicamento medicamento, DateTime fechaHoraProgramada, DateOnly jornada, ParteDelDia parteDelDia, int numeroDeToma)
     {
         Medicamento = medicamento ?? throw new DatoInvalidoException("La toma tiene que estar asociada a un medicamento.");
+
+        // Hora fija: una sola toma por casillero. Cada X horas: tantas como indica el medicamento.
+        int maximo = medicamento.TomasPorJornada ?? 1;
+        if (numeroDeToma < 1 || numeroDeToma > maximo)
+            throw new DatoInvalidoException($"El número de toma tiene que estar entre 1 y {maximo}.");
+
         Id = Guid.NewGuid();
         MedicamentoId = medicamento.Id;
         FechaHoraProgramada = fechaHoraProgramada;
+        Jornada = jornada;
+        ParteDelDia = parteDelDia;
+        NumeroDeToma = numeroDeToma;
         Estado = EstadoToma.Pendiente;
         FechaHoraRespuesta = null;
         VecesQueVolvioASonar = 0;

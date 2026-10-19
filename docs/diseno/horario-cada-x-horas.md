@@ -54,7 +54,8 @@ Ejemplo: cada 6 h, 4 veces, empieza a las 12.
 ## 6. Quién genera las tomas
 
 - La **API** genera y guarda las tomas (fuente de verdad: `/revisar-tomas`, historial y cuidador las necesitan en la base).
-- Cada toma tiene una identidad natural: **medicamento + jornada + número de toma**, con índice único en la base.
+- Cada toma tiene una identidad natural: **medicamento + jornada + parte del día + número de toma**, con índice único en la base.
+  La parte del día hace falta porque un medicamento de hora fija puede estar en dos casilleros el mismo día (mañana y noche).
   Generar dos veces no duplica.
 - La **App** descarga las tomas de los próximos 2–3 días y programa las alarmas locales (suenan sin internet).
 - Si reacomoda sin conexión, la App hace la cuenta con el mismo código de `Llero.Dominio` y manda el cambio por la cola offline.
