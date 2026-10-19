@@ -13,6 +13,7 @@ namespace Llero.Api.Datos;
 public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
 {
     public DbSet<Casillero> Casilleros => Set<Casillero>();
+    public DbSet<ConfiguracionAlarma> ConfiguracionesAlarma => Set<ConfiguracionAlarma>();
     public DbSet<Medicamento> Medicamentos => Set<Medicamento>();
     public DbSet<Momento> Momentos => Set<Momento>();
     public DbSet<Pastillero> Pastilleros => Set<Pastillero>();
