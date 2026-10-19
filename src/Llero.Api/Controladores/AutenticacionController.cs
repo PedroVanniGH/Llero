@@ -1,8 +1,10 @@
 using Llero.Api.Controladores.Dtos;
 using Llero.Api.Datos;
 using Llero.Api.Servicios;
+using Llero.Dominio.Entidades;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Llero.Api.Controladores;
 
@@ -17,19 +19,25 @@ public class AutenticacionController : ControllerBase
     private readonly UserManager<UsuarioAplicacion> _usuarios;
     private readonly SignInManager<UsuarioAplicacion> _inicioSesion;
     private readonly ServicioToken _servicioToken;
+    private readonly ContextoAplicacion _contexto;
 
     // Las dependencias llegan por inyección: se registran en Program.cs.
     public AutenticacionController(
         UserManager<UsuarioAplicacion> usuarios,
         SignInManager<UsuarioAplicacion> inicioSesion,
-        ServicioToken servicioToken)
+        ServicioToken servicioToken,
+        ContextoAplicacion contexto)
     {
         _usuarios = usuarios;
         _inicioSesion = inicioSesion;
         _servicioToken = servicioToken;
+        _contexto = contexto;
     }
 
-    /// <summary>Crea la cuenta y devuelve el token, así la app queda logueada directamente.</summary>
+    /// <summary>
+    /// Crea la cuenta con el rol Paciente y su perfil propio, y devuelve el token, así la app queda
+    /// logueada directamente. Todo va en una transacción: o se crea todo, o no queda nada a medias.
+    /// </summary>
     [HttpPost("registrar")]
     [ProducesResponseType<TokenRespuestaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -40,9 +48,12 @@ public class AutenticacionController : ControllerBase
             // El email se usa también como nombre de usuario para el login.
             UserName = datos.Email,
             Email = datos.Email,
-            NombreCompleto = datos.NombreCompleto.Trim(),
             FechaRegistro = DateTime.UtcNow
         };
+
+        // UserManager usa este mismo contexto, así que la transacción abarca la cuenta, el rol y el perfil.
+        // Si algo falla antes del Commit, al salir del método se deshace todo.
+        await using var transaccion = await _contexto.Database.BeginTransactionAsync();
 
         // CreateAsync hashea la contraseña y valida las reglas de Identity
         // (largo mínimo, email repetido, etc.).
@@ -58,7 +69,19 @@ public class AutenticacionController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        var respuesta = await CrearRespuestaAsync(usuario);
+        // Toda cuenta es Paciente y ese rol no se puede quitar.
+        // Solo falla si el rol no existe en la base (falta aplicar la migración): es un error del servidor.
+        var resultadoRol = await _usuarios.AddToRoleAsync(usuario, NombresDeRoles.Paciente);
+        if (!resultadoRol.Succeeded)
+            throw new InvalidOperationException("No se pudo asignar el rol Paciente. ¿Está aplicada la migración de roles?");
+
+        var perfilPropio = Perfil.CrearPropio(usuario.Id, datos.NombreCompleto);
+        _contexto.Perfiles.Add(perfilPropio);
+        await _contexto.SaveChangesAsync();
+
+        await transaccion.CommitAsync();
+
+        var respuesta = await CrearRespuestaAsync(usuario, perfilPropio.Nombre);
         return StatusCode(StatusCodes.Status201Created, respuesta);
     }
 
@@ -93,10 +116,15 @@ public class AutenticacionController : ControllerBase
             return CredencialesInvalidas();
         }
 
-        return Ok(await CrearRespuestaAsync(usuario));
+        var nombre = await _contexto.Perfiles
+            .Where(perfil => perfil.TitularUsuarioId == usuario.Id && !perfil.EsACargo)
+            .Select(perfil => perfil.Nombre)
+            .FirstOrDefaultAsync();
+
+        return Ok(await CrearRespuestaAsync(usuario, nombre ?? string.Empty));
     }
 
-    private async Task<TokenRespuestaDto> CrearRespuestaAsync(UsuarioAplicacion usuario)
+    private async Task<TokenRespuestaDto> CrearRespuestaAsync(UsuarioAplicacion usuario, string nombre)
     {
         var roles = await _usuarios.GetRolesAsync(usuario);
         var token = _servicioToken.GenerarToken(usuario, roles);
@@ -105,7 +133,7 @@ public class AutenticacionController : ControllerBase
             token,
             _servicioToken.ObtenerExpiracion(token),
             usuario.Email ?? string.Empty,
-            usuario.NombreCompleto);
+            nombre);
     }
 
     private ObjectResult CredencialesInvalidas()
