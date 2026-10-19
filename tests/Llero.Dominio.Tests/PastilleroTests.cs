@@ -436,4 +436,87 @@ public class PastilleroTests
 
         Assert.Empty(pastillero.GenerarTomas(Lunes));
     }
+
+    // Cada 6 horas, 4 veces por jornada. Con fechaFin se prueba la vigencia.
+    private static Medicamento CrearMedicamentoCadaXHoras(DateOnly? fechaFin = null)
+    {
+        return new Medicamento(
+            TipoMedicamento.Capsula,
+            "Amoxicilina",
+            "500 mg",
+            "#FFFFFF",
+            FormaMedicamento.Capsula,
+            intervaloHoras: 6,
+            tomasPorJornada: 4,
+            new[] { DayOfWeek.Monday },
+            new DateOnly(2026, 10, 1),
+            fechaFin,
+            stock: 20,
+            umbralReposicion: 4,
+            "Cada 6 horas");
+    }
+
+    // Pastillero semanal con el momento del mediodía a las 12:00 y la amoxicilina en la cajita del lunes.
+    private static Pastillero CrearPastilleroCadaXHoras(Medicamento medicamento)
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Mediodia);
+        pastillero.CambiarHora(ParteDelDia.Mediodia, new TimeOnly(12, 0));
+        Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Mediodia).AgregarMedicamento(medicamento);
+        return pastillero;
+    }
+
+    [Fact]
+    public void GenerarTomas_CadaXHoras_GeneraLaSerieDeLaJornadaSeparadaPorElIntervalo()
+    {
+        var pastillero = CrearPastilleroCadaXHoras(CrearMedicamentoCadaXHoras());
+
+        var tomas = pastillero.GenerarTomas(Lunes);
+
+        // 12, 18, 00 y 06 en Argentina = 15, 21, 03 y 09 en UTC. Las dos últimas caen el martes.
+        Assert.Equal(4, tomas.Count);
+        Assert.Equal(new[] { 1, 2, 3, 4 }, tomas.Select(t => t.NumeroDeToma));
+        Assert.Equal(
+            new[]
+            {
+                new DateTime(2026, 10, 5, 15, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 10, 5, 21, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 10, 6, 3, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 10, 6, 9, 0, 0, DateTimeKind.Utc)
+            },
+            tomas.Select(t => t.FechaHoraProgramada));
+    }
+
+    [Fact]
+    public void GenerarTomas_CadaXHoras_LasQueCaenAlDiaSiguienteSiguenSiendoDeLaJornada()
+    {
+        var pastillero = CrearPastilleroCadaXHoras(CrearMedicamentoCadaXHoras());
+
+        var tomas = pastillero.GenerarTomas(Lunes);
+
+        Assert.All(tomas, t => Assert.Equal(Lunes, t.Jornada));
+        Assert.All(tomas, t => Assert.Equal(ParteDelDia.Mediodia, t.ParteDelDia));
+    }
+
+    [Fact]
+    public void GenerarTomas_CadaXHoras_TerminaElDiaDeLaJornada_GeneraTodaLaSerie()
+    {
+        // La vigencia se mira con la fecha de la jornada: si termina el lunes, las del martes de madrugada igual se generan.
+        var pastillero = CrearPastilleroCadaXHoras(CrearMedicamentoCadaXHoras(fechaFin: Lunes));
+
+        Assert.Equal(4, pastillero.GenerarTomas(Lunes).Count);
+    }
+
+    [Fact]
+    public void GenerarTomas_CadaXHorasYHoraFijaEnLaMismaCajita_GeneraLaSerieYUnaSola()
+    {
+        var pastillero = CrearPastilleroCadaXHoras(CrearMedicamentoCadaXHoras());
+        var ibuprofeno = CrearMedicamento();
+        Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Mediodia).AgregarMedicamento(ibuprofeno);
+
+        var tomas = pastillero.GenerarTomas(Lunes);
+
+        Assert.Equal(5, tomas.Count);
+        var tomaDelIbuprofeno = Assert.Single(tomas, t => t.Medicamento == ibuprofeno);
+        Assert.Equal(1, tomaDelIbuprofeno.NumeroDeToma);
+    }
 }
