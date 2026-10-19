@@ -14,10 +14,13 @@ public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
 {
     public DbSet<Casillero> Casilleros => Set<Casillero>();
     public DbSet<ConfiguracionAlarma> ConfiguracionesAlarma => Set<ConfiguracionAlarma>();
+    public DbSet<CodigoInvitacion> CodigosInvitacion => Set<CodigoInvitacion>();
     public DbSet<Medicamento> Medicamentos => Set<Medicamento>();
     public DbSet<Momento> Momentos => Set<Momento>();
     public DbSet<Pastillero> Pastilleros => Set<Pastillero>();
+    public DbSet<Perfil> Perfiles => Set<Perfil>();
     public DbSet<Toma> Tomas => Set<Toma>();
+    public DbSet<Vinculo> Vinculos => Set<Vinculo>();
 
     public ContextoAplicacion(DbContextOptions<ContextoAplicacion> opciones) : base(opciones)
     {
@@ -27,13 +30,6 @@ public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
     {
         // Primero la configuración de Identity; sin esta llamada sus tablas quedan mal mapeadas.
         base.OnModelCreating(builder);
-
-        builder.Entity<UsuarioAplicacion>(usuario =>
-        {
-            usuario.Property(u => u.NombreCompleto)
-                .HasMaxLength(200)
-                .IsRequired();
-        });
 
         builder.ApplyConfigurationsFromAssembly(typeof(ContextoAplicacion).Assembly);
     }

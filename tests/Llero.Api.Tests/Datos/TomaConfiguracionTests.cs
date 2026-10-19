@@ -28,10 +28,10 @@ public class TomaConfiguracionTests
         Assert.Equal(DeleteBehavior.Restrict, relacionMedicamento.DeleteBehavior);
 
         Assert.Equal(
-            "timestamp without time zone",
+            "timestamp with time zone",
             toma.FindProperty(nameof(Toma.FechaHoraProgramada))?.GetColumnType());
         Assert.Equal(
-            "timestamp without time zone",
+            "timestamp with time zone",
             toma.FindProperty(nameof(Toma.FechaHoraRespuesta))?.GetColumnType());
     }
 

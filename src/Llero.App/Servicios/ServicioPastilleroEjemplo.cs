@@ -9,6 +9,9 @@ namespace Llero.App.Servicios;
 /// </summary>
 public class ServicioPastilleroEjemplo : IServicioPastillero
 {
+    // Perfil inventado: todos los datos de ejemplo pertenecen al mismo paciente.
+    private static readonly Guid PerfilDeEjemplo = Guid.NewGuid();
+
     public bool UsaDatosDeEjemplo => true;
 
     public Task<IReadOnlyList<Pastillero>> ObtenerPastillerosAsync()
@@ -20,7 +23,7 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
             [ParteDelDia.Noche] = new TimeOnly(21, 0)
         };
 
-        var pastillero = new Pastillero("Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
+        var pastillero = new Pastillero(PerfilDeEjemplo, "Pastillero de ejemplo", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
 
         var todosLosDias = Enum.GetValues<DayOfWeek>();
         var ejemplo1 = CrearMedicamento("Medicamento de ejemplo 1", "#F4F2EE", FormaMedicamento.Redonda, todosLosDias, stock: 20);
@@ -46,6 +49,7 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
     private static Medicamento CrearMedicamento(string nombre, string color, FormaMedicamento forma, IEnumerable<DayOfWeek> dias, int stock)
     {
         return new Medicamento(
+            PerfilDeEjemplo,
             TipoMedicamento.Pastilla,
             nombre,
             dosis: "1 unidad",

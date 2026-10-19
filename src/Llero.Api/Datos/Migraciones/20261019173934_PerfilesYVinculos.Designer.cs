@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Llero.Api.Datos.Migraciones
 {
     [DbContext(typeof(ContextoAplicacion))]
-    [Migration("20261019194037_HoraRealYConfiguracionAlarma")]
-    partial class HoraRealYConfiguracionAlarma
+    [Migration("20261019173934_PerfilesYVinculos")]
+    partial class PerfilesYVinculos
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -67,11 +67,6 @@ namespace Llero.Api.Datos.Migraciones
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("NombreCompleto")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -134,30 +129,39 @@ namespace Llero.Api.Datos.Migraciones
                     b.ToTable("Casilleros", (string)null);
                 });
 
-            modelBuilder.Entity("Llero.Dominio.Entidades.ConfiguracionAlarma", b =>
+            modelBuilder.Entity("Llero.Dominio.Entidades.CodigoInvitacion", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("MinutosDeEsperaAlPosponer")
-                        .HasColumnType("integer");
+                    b.Property<DateTime>("FechaHoraCreacion")
+                        .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("MinutosParaVolverASonar")
-                        .HasColumnType("integer");
+                    b.Property<DateTime?>("FechaHoraUso")
+                        .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("MinutosQueSuena")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("UsuarioId")
+                    b.Property<string>("Texto")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(8)
+                        .HasColumnType("character(8)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UsuarioId")
+                    b.HasIndex("PerfilId");
+
+                    b.HasIndex("Texto")
                         .IsUnique();
 
-                    b.ToTable("ConfiguracionesAlarma", (string)null);
+                    b.ToTable("CodigosInvitacion", (string)null);
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Medicamento", b =>
@@ -204,6 +208,9 @@ namespace Llero.Api.Datos.Migraciones
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Stock")
                         .HasColumnType("integer");
 
@@ -219,6 +226,8 @@ namespace Llero.Api.Datos.Migraciones
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PerfilId");
 
                     b.ToTable("Medicamentos", null, t =>
                         {
@@ -274,9 +283,43 @@ namespace Llero.Api.Datos.Migraciones
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("PerfilId")
+                        .IsUnique();
+
                     b.ToTable("Pastilleros", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Perfil", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EsACargo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("TitularUsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "TitularUsuarioId" }, "IX_Perfiles_PerfilPropioUnico")
+                        .IsUnique()
+                        .HasFilter("\"EsACargo\" = false");
+
+                    b.HasIndex(new[] { "TitularUsuarioId" }, "IX_Perfiles_TitularUsuarioId");
+
+                    b.ToTable("Perfiles", (string)null);
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
@@ -290,9 +333,6 @@ namespace Llero.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("FechaHoraProgramada")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("FechaHoraReal")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("FechaHoraRespuesta")
@@ -326,6 +366,36 @@ namespace Llero.Api.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("Llero.Dominio.Entidades.Vinculo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("FechaHoraCreacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("PerfilId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Vinculos", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -350,6 +420,29 @@ namespace Llero.Api.Datos.Migraciones
                         .HasDatabaseName("RoleNameIndex");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a01",
+                            ConcurrencyStamp = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a01",
+                            Name = "Paciente",
+                            NormalizedName = "PACIENTE"
+                        },
+                        new
+                        {
+                            Id = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a02",
+                            ConcurrencyStamp = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a02",
+                            Name = "Cuidador",
+                            NormalizedName = "CUIDADOR"
+                        },
+                        new
+                        {
+                            Id = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a03",
+                            ConcurrencyStamp = "5b1f0d2e-6a4c-4b8e-9f3a-1c2d3e4f5a03",
+                            Name = "Profesional",
+                            NormalizedName = "PROFESIONAL"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -491,11 +584,20 @@ namespace Llero.Api.Datos.Migraciones
                     b.Navigation("Momento");
                 });
 
-            modelBuilder.Entity("Llero.Dominio.Entidades.ConfiguracionAlarma", b =>
+            modelBuilder.Entity("Llero.Dominio.Entidades.CodigoInvitacion", b =>
                 {
-                    b.HasOne("Llero.Api.Datos.UsuarioAplicacion", null)
-                        .WithOne()
-                        .HasForeignKey("Llero.Dominio.Entidades.ConfiguracionAlarma", "UsuarioId")
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Medicamento", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -509,6 +611,24 @@ namespace Llero.Api.Datos.Migraciones
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Llero.Dominio.Entidades.Pastillero", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Perfil", b =>
+                {
+                    b.HasOne("Llero.Api.Datos.UsuarioAplicacion", null)
+                        .WithMany()
+                        .HasForeignKey("TitularUsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
                 {
                     b.HasOne("Llero.Dominio.Entidades.Medicamento", "Medicamento")
@@ -518,6 +638,21 @@ namespace Llero.Api.Datos.Migraciones
                         .IsRequired();
 
                     b.Navigation("Medicamento");
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Vinculo", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany("Vinculos")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Llero.Api.Datos.UsuarioAplicacion", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -576,6 +711,11 @@ namespace Llero.Api.Datos.Migraciones
                     b.Navigation("Casilleros");
 
                     b.Navigation("Momentos");
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Perfil", b =>
+                {
+                    b.Navigation("Vinculos");
                 });
 #pragma warning restore 612, 618
         }

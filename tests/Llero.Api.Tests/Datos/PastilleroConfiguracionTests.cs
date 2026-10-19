@@ -36,6 +36,25 @@ public class PastilleroConfiguracionTests
         Assert.True(indiceMomento.IsUnique);
     }
 
+    [Fact]
+    public void Modelo_UnPastilleroPorPerfil()
+    {
+        using var contexto = CrearContexto();
+
+        var pastillero = contexto.Model.FindEntityType(typeof(Pastillero))!;
+
+        var relacion = pastillero.GetForeignKeys()
+            .Single(fk => fk.PrincipalEntityType.ClrType == typeof(Perfil));
+
+        Assert.Equal(nameof(Pastillero.PerfilId), Assert.Single(relacion.Properties).Name);
+        Assert.Equal(DeleteBehavior.Cascade, relacion.DeleteBehavior);
+
+        var indice = pastillero.GetIndexes()
+            .Single(i => i.Properties.Single().Name == nameof(Pastillero.PerfilId));
+
+        Assert.True(indice.IsUnique);
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

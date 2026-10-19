@@ -14,6 +14,7 @@ public class HorarioCadaXHorasTests
     private static Medicamento CrearMedicamento(int intervalo = 6, int veces = 4)
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Capsula,
             "Amoxicilina",
             "500 mg",
@@ -170,7 +171,7 @@ public class HorarioCadaXHorasTests
     // Pastillero semanal con el mediodía a las 12:00 y el medicamento en la cajita del lunes.
     private static Pastillero CrearPastillero(Medicamento medicamento)
     {
-        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal,
+        var pastillero = new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal,
             new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Mediodia] = new TimeOnly(12, 0) });
         pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Mediodia, medicamento);
         return pastillero;

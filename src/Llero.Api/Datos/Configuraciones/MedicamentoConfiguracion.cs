@@ -23,6 +23,18 @@ public class MedicamentoConfiguracion : IEntityTypeConfiguration<Medicamento>
         builder.Property(medicamento => medicamento.Id)
             .ValueGeneratedNever();
 
+        builder.Property(medicamento => medicamento.PerfilId)
+            .IsRequired();
+
+        builder.HasOne<Perfil>()
+            .WithMany()
+            .HasForeignKey(medicamento => medicamento.PerfilId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Para listar rápido los medicamentos de un perfil y verificar permisos sin pasar por los casilleros.
+        builder.HasIndex(medicamento => medicamento.PerfilId);
+
         builder.Property(medicamento => medicamento.Tipo)
             .HasConversion<string>()
             .HasMaxLength(20)

@@ -17,6 +17,10 @@ public class Pastillero
     private readonly List<Casillero> _casilleros = new();
 
     public Guid Id { get; private set; }
+
+    /// <summary>El perfil dueño del pastillero. En la v1 cada perfil tiene uno solo (lo garantiza la base).</summary>
+    public Guid PerfilId { get; private set; }
+
     public string Nombre { get; private set; }
     public DisenoPastillero Diseno { get; private set; }
     public ModalidadPastillero Modalidad { get; private set; }
@@ -30,8 +34,11 @@ public class Pastillero
     /// La hora de cada parte del día que tiene el pastillero. Es un diccionario porque no admite
     /// claves repetidas: no se puede pasar dos veces la misma parte del día.
     /// </param>
-    public Pastillero(string nombre, DisenoPastillero diseno, ModalidadPastillero modalidad, IReadOnlyDictionary<ParteDelDia, TimeOnly> horas)
+    public Pastillero(Guid perfilId, string nombre, DisenoPastillero diseno, ModalidadPastillero modalidad, IReadOnlyDictionary<ParteDelDia, TimeOnly> horas)
     {
+        if (perfilId == Guid.Empty)
+            throw new DatoInvalidoException("El pastillero tiene que pertenecer a un perfil.");
+
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DatoInvalidoException("El nombre del pastillero es obligatorio.");
 
@@ -41,6 +48,7 @@ public class Pastillero
         ValidarCantidadDeMomentos(horas.Count);
 
         Id = Guid.NewGuid();
+        PerfilId = perfilId;
         Nombre = nombre.Trim();
         Diseno = diseno;
         Modalidad = modalidad;

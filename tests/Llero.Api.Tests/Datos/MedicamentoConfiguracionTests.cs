@@ -43,6 +43,21 @@ public class MedicamentoConfiguracionTests
         Assert.Equal(DeleteBehavior.Restrict, relacionMedicamento.DeleteBehavior);
     }
 
+    [Fact]
+    public void Modelo_ElMedicamentoPerteneceAUnPerfil()
+    {
+        using var contexto = CrearContexto();
+
+        var medicamento = contexto.Model.FindEntityType(typeof(Medicamento))!;
+
+        var relacion = medicamento.GetForeignKeys()
+            .Single(fk => fk.PrincipalEntityType.ClrType == typeof(Perfil));
+
+        Assert.Equal(nameof(Medicamento.PerfilId), Assert.Single(relacion.Properties).Name);
+        Assert.True(relacion.IsRequired);
+        Assert.Equal(DeleteBehavior.Cascade, relacion.DeleteBehavior);
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

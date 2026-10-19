@@ -8,7 +8,7 @@ public class MomentoTests
     public void Constructor_AsignaUnaIdentidadPersistente()
     {
         var horas = new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new TimeOnly(8, 0) };
-        var pastillero = new Pastillero("Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
+        var pastillero = new Pastillero(Guid.NewGuid(), "Mi pastillero", DisenoPastillero.RectangularIconos, ModalidadPastillero.Semanal, horas);
 
         var momento = pastillero.Momentos[0];
 
