@@ -39,6 +39,19 @@ public class PerfilConfiguracionTests
     }
 
     [Fact]
+    public void Modelo_TieneIndiceComunPorTitularParaBuscarSusPerfiles()
+    {
+        using var contexto = CrearContexto();
+
+        var perfil = contexto.Model.FindEntityType(typeof(Perfil))!;
+
+        var indice = perfil.GetIndexes().Single(i => i.GetDatabaseName() == "IX_Perfiles_TitularUsuarioId");
+
+        Assert.False(indice.IsUnique);
+        Assert.Null(indice.GetFilter());
+    }
+
+    [Fact]
     public void Modelo_LosVinculosSeBorranConElPerfil()
     {
         using var contexto = CrearContexto();

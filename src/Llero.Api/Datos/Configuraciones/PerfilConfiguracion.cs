@@ -34,12 +34,11 @@ public class PerfilConfiguracion : IEntityTypeConfiguration<Perfil>
             .OnDelete(DeleteBehavior.Cascade);
 
         // Para buscar rápido todos los perfiles de una cuenta ("mis perfiles").
-        builder.HasIndex(perfil => perfil.TitularUsuarioId)
-            .HasDatabaseName("IX_Perfiles_TitularUsuarioId");
+        // Los dos índices van con nombre: si no, EF los toma como uno solo porque son sobre la misma columna.
+        builder.HasIndex(perfil => perfil.TitularUsuarioId, "IX_Perfiles_TitularUsuarioId");
 
         // Cada cuenta tiene un solo perfil propio: índice único solo sobre las filas que no son a cargo.
-        builder.HasIndex(perfil => perfil.TitularUsuarioId)
-            .HasDatabaseName("IX_Perfiles_PerfilPropioUnico")
+        builder.HasIndex(perfil => perfil.TitularUsuarioId, "IX_Perfiles_PerfilPropioUnico")
             .IsUnique()
             .HasFilter("\"EsACargo\" = false");
 
