@@ -1,3 +1,5 @@
+using Llero.Dominio.Reglas;
+
 namespace Llero.Dominio.Excepciones;
 
 /// <summary>
@@ -11,7 +13,7 @@ public class TomaFueraDeRangoException : DominioException
 
     public TomaFueraDeRangoException(DateTime fechaHoraProgramada, DateTime fechaHoraIntento, int minutosDeTolerancia)
         : base($"Solo podés marcar esta toma como tomada entre {minutosDeTolerancia} minutos antes y " +
-               $"{minutosDeTolerancia} minutos después de las {fechaHoraProgramada:HH:mm}.")
+               $"{minutosDeTolerancia} minutos después de las {HoraArgentina.ALocal(fechaHoraProgramada):HH:mm}.")
     {
         FechaHoraProgramada = fechaHoraProgramada;
         FechaHoraIntento = fechaHoraIntento;

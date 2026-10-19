@@ -1,4 +1,5 @@
 using Llero.Dominio.Excepciones;
+using Llero.Dominio.Reglas;
 
 namespace Llero.Dominio.Entidades;
 
@@ -153,7 +154,7 @@ public class Pastillero
                 if (medicamento.EstaVigenteEl(fecha))
                 {
                     var hora = casillero.Momento.HoraConfigurada;
-                    tomas.Add(new Toma(medicamento, fecha.ToDateTime(hora), fecha, casillero.Momento.Parte, 1));
+                    tomas.Add(new Toma(medicamento, HoraArgentina.AUtc(fecha, hora), fecha, casillero.Momento.Parte, 1));
                 }
             }
         }

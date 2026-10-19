@@ -328,7 +328,10 @@ public class PastilleroTests
 
         var toma = Assert.Single(tomas);
         Assert.Same(medicamento, toma.Medicamento);
-        Assert.Equal(new DateTime(2026, 10, 5, 21, 0, 0), toma.FechaHoraProgramada);
+        // 21:00 en Argentina es 00:00 UTC del día siguiente, pero la jornada sigue siendo el lunes.
+        Assert.Equal(new DateTime(2026, 10, 6, 0, 0, 0, DateTimeKind.Utc), toma.FechaHoraProgramada);
+        Assert.Equal(DateTimeKind.Utc, toma.FechaHoraProgramada.Kind);
+        Assert.Equal(Lunes, toma.Jornada);
         Assert.Equal(EstadoToma.Pendiente, toma.Estado);
     }
 
@@ -402,7 +405,7 @@ public class PastilleroTests
         pastillero.CambiarHora(ParteDelDia.Manana, new TimeOnly(9, 30));
 
         var toma = Assert.Single(pastillero.GenerarTomas(Lunes));
-        Assert.Equal(new DateTime(2026, 10, 5, 9, 30, 0), toma.FechaHoraProgramada);
+        Assert.Equal(new DateTime(2026, 10, 5, 12, 30, 0, DateTimeKind.Utc), toma.FechaHoraProgramada);
     }
 
     [Fact]

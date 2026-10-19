@@ -24,7 +24,7 @@ public class TomaConfiguracion : IEntityTypeConfiguration<Toma>
             .IsRequired();
 
         builder.Property(toma => toma.FechaHoraProgramada)
-            .HasColumnType("timestamp without time zone")
+            .HasColumnType("timestamp with time zone")
             .IsRequired();
 
         builder.Property(toma => toma.Estado)
@@ -33,7 +33,7 @@ public class TomaConfiguracion : IEntityTypeConfiguration<Toma>
             .IsRequired();
 
         builder.Property(toma => toma.FechaHoraRespuesta)
-            .HasColumnType("timestamp without time zone");
+            .HasColumnType("timestamp with time zone");
 
         builder.HasOne(toma => toma.Medicamento)
             .WithMany()
