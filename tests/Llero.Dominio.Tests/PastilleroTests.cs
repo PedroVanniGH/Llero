@@ -441,6 +441,7 @@ public class PastilleroTests
     private static Medicamento CrearMedicamentoCadaXHoras(DateOnly? fechaFin = null)
     {
         return new Medicamento(
+            Guid.NewGuid(),
             TipoMedicamento.Capsula,
             "Amoxicilina",
             "500 mg",
