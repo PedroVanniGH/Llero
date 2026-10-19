@@ -499,6 +499,58 @@ public class PastilleroTests
         Assert.Equal(1, tomaDelIbuprofeno.NumeroDeToma);
     }
 
+    // El mediodía del lunes (12:00 en Argentina) son las 15:00 UTC.
+    private static readonly DateTime LunesMediodiaUtc = new(2026, 10, 5, 15, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void GenerarTomas_CadaXHorasConUltimaTomaTardia_EmpiezaUnIntervaloDespues()
+    {
+        var medicamento = CrearMedicamentoCadaXHoras();
+        var pastillero = CrearPastilleroCadaXHoras(medicamento);
+        var ultimas = new Dictionary<Guid, DateTime> { [medicamento.Id] = LunesMediodiaUtc.AddHours(-4) };
+
+        var tomas = pastillero.GenerarTomas(Lunes, ultimas);
+
+        Assert.Equal(LunesMediodiaUtc.AddHours(2), tomas[0].FechaHoraProgramada);
+        Assert.Equal(LunesMediodiaUtc.AddHours(8), tomas[1].FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void GenerarTomas_CadaXHorasConUltimaTomaConTiempo_EmpiezaALaHoraConfigurada()
+    {
+        var medicamento = CrearMedicamentoCadaXHoras();
+        var pastillero = CrearPastilleroCadaXHoras(medicamento);
+        var ultimas = new Dictionary<Guid, DateTime> { [medicamento.Id] = LunesMediodiaUtc.AddHours(-12) };
+
+        var tomas = pastillero.GenerarTomas(Lunes, ultimas);
+
+        Assert.Equal(LunesMediodiaUtc, tomas[0].FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void GenerarTomas_HoraFija_IgnoraLaUltimaToma()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Mediodia);
+        pastillero.CambiarHora(ParteDelDia.Mediodia, new TimeOnly(12, 0));
+        var medicamento = CrearMedicamento();
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Mediodia, medicamento);
+        var ultimas = new Dictionary<Guid, DateTime> { [medicamento.Id] = LunesMediodiaUtc.AddHours(-1) };
+
+        var toma = Assert.Single(pastillero.GenerarTomas(Lunes, ultimas));
+
+        Assert.Equal(LunesMediodiaUtc, toma.FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void HoraConfiguradaDe_DevuelveLaHoraDelMomentoMasLosIntervalos()
+    {
+        var medicamento = CrearMedicamentoCadaXHoras();
+        var pastillero = CrearPastilleroCadaXHoras(medicamento);
+        var tercera = new Toma(medicamento, LunesMediodiaUtc.AddHours(15), Lunes, ParteDelDia.Mediodia, 3);
+
+        Assert.Equal(LunesMediodiaUtc.AddHours(12), pastillero.HoraConfiguradaDe(tercera));
+    }
+
     [Fact]
     public void AgregarMedicamento_LoPoneEnLaCajitaDeEseDiaYMomento()
     {

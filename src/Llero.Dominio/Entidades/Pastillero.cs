@@ -166,7 +166,13 @@ public class Pastillero
     /// hora del momento y separada por el intervalo; las que pasan de medianoche siguen siendo de esta jornada.
     /// Las tomas no se guardan en el pastillero: quien llama decide qué hacer con ellas.
     /// </summary>
-    public IReadOnlyList<Toma> GenerarTomas(DateOnly fecha)
+    /// <param name="ultimaTomaPorMedicamento">
+    /// Para cada medicamento, la hora de referencia de su última toma anterior a esta jornada
+    /// (<see cref="Toma.HoraDeReferencia"/>, en UTC). En los cada X horas, la serie no empieza antes de
+    /// esa hora más el intervalo (ver <see cref="HorarioCadaXHoras.PrimeraTomaDeLaJornada"/>).
+    /// Si un medicamento no está, o no se pasa el diccionario, empieza a la hora configurada.
+    /// </param>
+    public IReadOnlyList<Toma> GenerarTomas(DateOnly fecha, IReadOnlyDictionary<Guid, DateTime>? ultimaTomaPorMedicamento = null)
     {
         var tomas = new List<Toma>();
 
@@ -176,7 +182,7 @@ public class Pastillero
             if (!(casillero.Dia == fecha.DayOfWeek || casillero.Dia == null))
                 continue;
 
-            var primeraToma = HoraArgentina.AUtc(fecha, casillero.Momento.HoraConfigurada);
+            var horaConfigurada = HoraArgentina.AUtc(fecha, casillero.Momento.HoraConfigurada);
 
             foreach (var medicamento in casillero.Medicamentos)
             {
@@ -188,6 +194,14 @@ public class Pastillero
                 int cantidad = medicamento.TomasPorJornada ?? 1;
                 int intervalo = medicamento.IntervaloHoras ?? 0;
 
+                // TryGetValue devuelve false si el medicamento no está en el diccionario.
+                var primeraToma = horaConfigurada;
+                if (medicamento.EsCadaXHoras && ultimaTomaPorMedicamento is not null
+                    && ultimaTomaPorMedicamento.TryGetValue(medicamento.Id, out var ultimaToma))
+                {
+                    primeraToma = HorarioCadaXHoras.PrimeraTomaDeLaJornada(horaConfigurada, ultimaToma, intervalo);
+                }
+
                 for (int numero = 1; numero <= cantidad; numero++)
                 {
                     var fechaHora = primeraToma.AddHours(intervalo * (numero - 1));
@@ -197,6 +211,23 @@ public class Pastillero
         }
 
         return tomas;
+    }
+
+    /// <summary>
+    /// Hora en que debería sonar la toma según la configuración del pastillero, sin atrasos:
+    /// la hora del momento de su jornada más un intervalo por cada toma anterior de la serie. En UTC.
+    /// </summary>
+    /// <exception cref="DatoInvalidoException">Si el pastillero no tiene el momento de la toma.</exception>
+    public DateTime HoraConfiguradaDe(Toma toma)
+    {
+        if (toma is null)
+            throw new DatoInvalidoException("Falta la toma.");
+
+        var momento = _momentos.FirstOrDefault(m => m.Parte == toma.ParteDelDia)
+            ?? throw new DatoInvalidoException("El pastillero no tiene ese momento del día.");
+
+        int intervalo = toma.Medicamento.IntervaloHoras ?? 0;
+        return HoraArgentina.AUtc(toma.Jornada, momento.HoraConfigurada).AddHours(intervalo * (toma.NumeroDeToma - 1));
     }
 
     // Regla de la cantidad de momentos: de 1 a 4. Recibe la cantidad que quedaría después del cambio.
