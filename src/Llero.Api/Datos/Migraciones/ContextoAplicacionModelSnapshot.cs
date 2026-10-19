@@ -261,10 +261,10 @@ namespace Llero.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("FechaHoraProgramada")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("FechaHoraRespuesta")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateOnly>("Jornada")
                         .HasColumnType("date");

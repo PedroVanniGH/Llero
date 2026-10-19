@@ -12,6 +12,7 @@ public class Toma
     public Guid Id { get; private set; }
     public Guid MedicamentoId { get; private set; }
     public Medicamento Medicamento { get; private set; }
+    /// <summary>Cuándo suena la toma, en UTC. Para mostrarla, convertir a hora local.</summary>
     public DateTime FechaHoraProgramada { get; private set; }
 
     /// <summary>
@@ -67,6 +68,7 @@ public class Toma
     /// <summary>
     /// Registra la respuesta del paciente.
     /// </summary>
+    /// <param name="ahora">Momento de la respuesta, en UTC (por ejemplo, <c>DateTime.UtcNow</c>), igual que <see cref="FechaHoraProgramada"/>.</param>
     /// <returns>true si hay que avisar que se reponga el medicamento (el stock quedó en el umbral o menos).</returns>
     /// <exception cref="TransicionDeEstadoInvalidaException">Si no se puede pasar del estado actual al nuevo.</exception>
     /// <exception cref="TomaFueraDeRangoException">Si se marca como tomada fuera de los 15 minutos permitidos.</exception>
@@ -114,6 +116,7 @@ public class Toma
     /// el rango de 15 minutos, porque la corrección se hace después. Ajusta el stock:
     /// pasar a Tomada descuenta una unidad y pasar de Tomada a NoTomada la devuelve.
     /// </summary>
+    /// <param name="ahora">Momento de la corrección, en UTC (por ejemplo, <c>DateTime.UtcNow</c>).</param>
     /// <returns>true si hay que avisar que se reponga el medicamento.</returns>
     /// <exception cref="TransicionDeEstadoInvalidaException">Si la corrección no está permitida.</exception>
     /// <exception cref="StockInsuficienteException">Si se corrige a Tomada y no queda stock.</exception>
