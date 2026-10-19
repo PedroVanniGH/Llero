@@ -498,4 +498,73 @@ public class PastilleroTests
         var tomaDelIbuprofeno = Assert.Single(tomas, t => t.Medicamento == ibuprofeno);
         Assert.Equal(1, tomaDelIbuprofeno.NumeroDeToma);
     }
+
+    [Fact]
+    public void AgregarMedicamento_LoPoneEnLaCajitaDeEseDiaYMomento()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamento();
+
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, medicamento);
+
+        Assert.Contains(medicamento, Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Noche).Medicamentos);
+        Assert.Single(pastillero.Casilleros, c => c.Medicamentos.Count > 0);
+    }
+
+    [Fact]
+    public void AgregarMedicamento_MomentoQueNoEsta_LanzaExcepcion()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana);
+
+        Assert.Throws<DatoInvalidoException>(() =>
+            pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, CrearMedicamento()));
+    }
+
+    [Fact]
+    public void AgregarMedicamento_CadaXHorasEnOtraCajitaDelMismoDia_LanzaExcepcionYNoLoAgrega()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamentoCadaXHoras();
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Manana, medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() =>
+            pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, medicamento));
+        Assert.Empty(Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Noche).Medicamentos);
+    }
+
+    [Fact]
+    public void AgregarMedicamento_CadaXHorasEnCajitasDeDistintosDias_SePermite()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamentoCadaXHoras();
+
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Manana, medicamento);
+        pastillero.AgregarMedicamento(DayOfWeek.Tuesday, ParteDelDia.Noche, medicamento);
+
+        Assert.Equal(2, pastillero.Casilleros.Count(c => c.Medicamentos.Contains(medicamento)));
+    }
+
+    [Fact]
+    public void AgregarMedicamento_HoraFijaEnDosCajitasDelMismoDia_SePermite()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamento();
+
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Manana, medicamento);
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, medicamento);
+
+        Assert.Equal(2, pastillero.Casilleros.Count(c => c.Medicamentos.Contains(medicamento)));
+    }
+
+    [Fact]
+    public void AgregarMedicamento_DiarioCadaXHorasEnDosMomentos_LanzaExcepcion()
+    {
+        // En el diario los casilleros valen para todos los días: dos momentos serían dos jornadas superpuestas.
+        var pastillero = CrearPastillero(ModalidadPastillero.Diario, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamentoCadaXHoras();
+        pastillero.AgregarMedicamento(null, ParteDelDia.Manana, medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() =>
+            pastillero.AgregarMedicamento(null, ParteDelDia.Noche, medicamento));
+    }
 }

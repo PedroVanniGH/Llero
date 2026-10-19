@@ -135,6 +135,31 @@ public class Pastillero
     }
 
     /// <summary>
+    /// Carga un medicamento en la cajita de ese día y momento.
+    /// Un medicamento cada X horas va en una sola cajita por día: si estuviera en dos, se armarían
+    /// dos jornadas superpuestas. Los de hora fija sí pueden repetirse (por ejemplo, mañana y noche).
+    /// </summary>
+    /// <param name="dia">Día de la cajita; null en el pastillero diario.</param>
+    /// <exception cref="DatoInvalidoException">
+    /// Si no existe esa cajita, si el medicamento ya está en ella o si es cada X horas y ya está en otra cajita del mismo día.
+    /// </exception>
+    public void AgregarMedicamento(DayOfWeek? dia, ParteDelDia parte, Medicamento medicamento)
+    {
+        if (medicamento is null)
+            throw new DatoInvalidoException("No se puede agregar un medicamento vacío al pastillero.");
+
+        var casillero = _casilleros.FirstOrDefault(c => c.Dia == dia && c.Momento.Parte == parte)
+            ?? throw new DatoInvalidoException("El pastillero no tiene esa cajita.");
+
+        if (medicamento.EsCadaXHoras
+            && _casilleros.Any(c => c.Dia == dia && c != casillero && c.Medicamentos.Contains(medicamento)))
+            throw new DatoInvalidoException(
+                $"{medicamento.Nombre} se toma cada {medicamento.IntervaloHoras} horas: va en una sola cajita por día.");
+
+        casillero.AgregarMedicamento(medicamento);
+    }
+
+    /// <summary>
     /// Devuelve las tomas de esa fecha para los medicamentos vigentes en los casilleros de ese día
     /// (en el diario, todos los casilleros). La fecha es la jornada de las tomas.
     /// Hora fija: una toma a la hora del momento. Cada X horas: la serie de la jornada, empezando a la
@@ -195,7 +220,7 @@ public class Pastillero
     }
 
     // Crea un casillero por cada día y momento. En el diario hay un solo "día" (null = todos los días).
-    // Antes descarta los casilleros anteriores, pordotnet test tests/Llero.Dominio.Testsque se llama cada vez que cambia la forma.
+    // Antes descarta los casilleros anteriores, porque se llama cada vez que cambia la forma.
     private void ArmarCasilleros()
     {
         _casilleros.Clear();
