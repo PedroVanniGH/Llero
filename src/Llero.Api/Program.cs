@@ -1,6 +1,7 @@
 using Llero.Api.Datos;
 using Llero.Api.Errores;
 using Llero.Api.Servicios;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,10 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddControllers();
+// Los enums viajan como texto ("Cuidador", "Lectura") y no como números: la App y quien lea las
+// respuestas los entienden sin conocer el orden interno del enum.
+builder.Services.AddControllers()
+    .AddJsonOptions(opciones => opciones.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Los errores salen siempre con el mismo formato (ProblemDetails), y las excepciones del dominio
 // se traducen a 400/403/409 en un solo lugar.
