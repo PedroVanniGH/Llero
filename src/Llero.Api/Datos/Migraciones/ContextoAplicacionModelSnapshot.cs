@@ -131,6 +131,32 @@ namespace Llero.Api.Datos.Migraciones
                     b.ToTable("Casilleros", (string)null);
                 });
 
+            modelBuilder.Entity("Llero.Dominio.Entidades.ConfiguracionAlarma", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MinutosDeEsperaAlPosponer")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinutosParaVolverASonar")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinutosQueSuena")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("ConfiguracionesAlarma", (string)null);
+                });
+
             modelBuilder.Entity("Llero.Dominio.Entidades.Medicamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -261,6 +287,9 @@ namespace Llero.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("FechaHoraProgramada")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FechaHoraReal")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("FechaHoraRespuesta")
@@ -457,6 +486,15 @@ namespace Llero.Api.Datos.Migraciones
                         .IsRequired();
 
                     b.Navigation("Momento");
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.ConfiguracionAlarma", b =>
+                {
+                    b.HasOne("Llero.Api.Datos.UsuarioAplicacion", null)
+                        .WithOne()
+                        .HasForeignKey("Llero.Dominio.Entidades.ConfiguracionAlarma", "UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Momento", b =>
