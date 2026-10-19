@@ -41,6 +41,13 @@ public class TomaConfiguracion : IEntityTypeConfiguration<Toma>
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(toma => new { toma.MedicamentoId, toma.FechaHoraProgramada });
+        builder.Property(toma => toma.ParteDelDia)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired();
+
+        // Identidad natural de la toma: generar dos veces la misma jornada no la duplica.
+        builder.HasIndex(toma => new { toma.MedicamentoId, toma.Jornada, toma.ParteDelDia, toma.NumeroDeToma })
+            .IsUnique();
     }
 }
