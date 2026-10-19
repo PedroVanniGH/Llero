@@ -28,7 +28,21 @@ public class Toma
     public int NumeroDeToma { get; private set; }
 
     public EstadoToma Estado { get; private set; }
+
+    /// <summary>Cuándo se registró la respuesta, en UTC.</summary>
     public DateTime? FechaHoraRespuesta { get; private set; }
+
+    /// <summary>
+    /// Cuándo la tomó de verdad el paciente, en UTC. Solo tiene valor si la toma está Tomada y se sabe la hora:
+    /// al confirmar a tiempo es el momento de la respuesta; en una toma tardía la indica el usuario.
+    /// </summary>
+    public DateTime? FechaHoraReal { get; private set; }
+
+    /// <summary>
+    /// Hora desde la que se cuenta el intervalo hasta la toma siguiente (cada X horas):
+    /// la hora real si se sabe; si no (No tomada, Sin confirmar, pendiente), la programada.
+    /// </summary>
+    public DateTime HoraDeReferencia => FechaHoraReal ?? FechaHoraProgramada;
 
     /// <summary>Cuántas veces volvió a sonar porque el paciente eligió "Ahora la tomo".</summary>
     public int VecesQueVolvioASonar { get; private set; }
@@ -85,6 +99,8 @@ public class Toma
         {
             ReglasConfirmacionToma.ValidarRango(FechaHoraProgramada, ahora);
             avisoReposicion = DescontarStockYAvisarReposicion();
+            // Dentro del rango se toma en el momento en que responde.
+            FechaHoraReal = ahora;
         }
 
         if (nuevoEstado == EstadoToma.Pospuesta)
@@ -96,6 +112,43 @@ public class Toma
         FechaHoraRespuesta = ahora;
 
         return avisoReposicion;
+    }
+
+    /// <summary>
+    /// Registra que la tomó fuera de los 15 minutos (la "excepción" del rango), con la hora real que indica el usuario.
+    /// Vale para tomas que esperan respuesta (Pendiente o Pospuesta) y para corregir un Sin confirmar.
+    /// </summary>
+    /// <param name="horaReal">Cuándo la tomó, en UTC. No puede ser futura ni anterior a los 15 minutos de tolerancia.</param>
+    /// <param name="ahora">Momento en que se registra, en UTC.</param>
+    /// <returns>true si hay que avisar que se reponga el medicamento.</returns>
+    /// <exception cref="TransicionDeEstadoInvalidaException">Si la toma ya tiene una respuesta definitiva.</exception>
+    /// <exception cref="DatoInvalidoException">Si la hora real es futura o demasiado temprana.</exception>
+    /// <exception cref="StockInsuficienteException">Si no queda stock.</exception>
+    public bool RegistrarTomaTardia(DateTime horaReal, DateTime ahora)
+    {
+        ReglasConfirmacionToma.ValidarTransicion(Estado, EstadoToma.Tomada, VecesQueVolvioASonar);
+        ReglasConfirmacionToma.ValidarHoraReal(FechaHoraProgramada, horaReal, ahora);
+
+        bool avisoReposicion = DescontarStockYAvisarReposicion();
+
+        Estado = EstadoToma.Tomada;
+        FechaHoraRespuesta = ahora;
+        FechaHoraReal = horaReal;
+
+        return avisoReposicion;
+    }
+
+    /// <summary>
+    /// Cambia la hora en que va a sonar. Solo se usa al reacomodar una serie cada X horas
+    /// (ver <see cref="HorarioCadaXHoras"/>), por eso es internal.
+    /// </summary>
+    /// <exception cref="AccionNoPermitidaException">Si la toma ya tiene respuesta: lo que pasó no se mueve.</exception>
+    internal void Reprogramar(DateTime nuevaFechaHora)
+    {
+        if (Estado != EstadoToma.Pendiente)
+            throw new AccionNoPermitidaException("Solo se puede cambiar la hora de una toma que todavía no tiene respuesta.");
+
+        FechaHoraProgramada = nuevaFechaHora;
     }
 
     /// <summary>
@@ -136,6 +189,9 @@ public class Toma
             // Estaba marcada como tomada y no se tomó: la unidad vuelve al stock.
             Medicamento.ReponerUnidad();
         }
+
+        // Desde el historial no se sabe a qué hora la tomó: si importa, se usa RegistrarTomaTardia.
+        FechaHoraReal = null;
 
         Estado = nuevoEstado;
         FechaHoraRespuesta = ahora;

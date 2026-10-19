@@ -359,4 +359,145 @@ public class TomaTests
         Assert.Throws<DatoInvalidoException>(
             () => new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 5));
     }
+
+    // --- Hora real ---
+
+    [Fact]
+    public void Confirmar_Tomada_GuardaLaHoraRealIgualALaRespuesta()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        var ahora = HoraProgramada.AddMinutes(10);
+
+        toma.Confirmar(EstadoToma.Tomada, ahora);
+
+        Assert.Equal(ahora, toma.FechaHoraReal);
+    }
+
+    [Fact]
+    public void Confirmar_NoTomada_NoTieneHoraReal()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+
+        toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
+
+        Assert.Null(toma.FechaHoraReal);
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_FueraDelRango_QuedaTomadaConLaHoraRealYDescuentaStock()
+    {
+        var medicamento = CrearMedicamento(stock: 10);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        var horaReal = HoraProgramada.AddHours(2);
+        var ahora = HoraProgramada.AddHours(3);
+
+        toma.RegistrarTomaTardia(horaReal, ahora);
+
+        Assert.Equal(EstadoToma.Tomada, toma.Estado);
+        Assert.Equal(horaReal, toma.FechaHoraReal);
+        Assert.Equal(ahora, toma.FechaHoraRespuesta);
+        Assert.Equal(9, medicamento.Stock);
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_SinConfirmar_LaCorrigeATomada()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        toma.MarcarSinConfirmar();
+
+        toma.RegistrarTomaTardia(HoraProgramada.AddHours(1), HoraProgramada.AddHours(5));
+
+        Assert.Equal(EstadoToma.Tomada, toma.Estado);
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_DevuelveTrueSiElStockLlegaAlUmbral()
+    {
+        var toma = new Toma(CrearMedicamento(stock: 4, umbral: 3), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+
+        Assert.True(toma.RegistrarTomaTardia(HoraProgramada.AddHours(1), HoraProgramada.AddHours(1)));
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_HoraRealEnElFuturo_LanzaDatoInvalidoYNoCambiaNada()
+    {
+        var medicamento = CrearMedicamento(stock: 10);
+        var toma = new Toma(medicamento, HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+
+        Assert.Throws<DatoInvalidoException>(
+            () => toma.RegistrarTomaTardia(HoraProgramada.AddHours(2), HoraProgramada.AddHours(1)));
+        Assert.Equal(EstadoToma.Pendiente, toma.Estado);
+        Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_HoraRealAntesDeLaTolerancia_LanzaDatoInvalido()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+
+        Assert.Throws<DatoInvalidoException>(
+            () => toma.RegistrarTomaTardia(HoraProgramada.AddMinutes(-16), HoraProgramada));
+    }
+
+    [Fact]
+    public void RegistrarTomaTardia_YaTomada_LanzaTransicionInvalida()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
+
+        Assert.Throws<TransicionDeEstadoInvalidaException>(
+            () => toma.RegistrarTomaTardia(HoraProgramada.AddHours(1), HoraProgramada.AddHours(2)));
+    }
+
+    [Fact]
+    public void Corregir_DeTomadaANoTomada_BorraLaHoraReal()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        toma.Confirmar(EstadoToma.Tomada, HoraProgramada);
+
+        toma.Corregir(EstadoToma.NoTomada, HoraProgramada.AddHours(1));
+
+        Assert.Null(toma.FechaHoraReal);
+    }
+
+    [Fact]
+    public void HoraDeReferencia_SinHoraReal_EsLaProgramada()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
+
+        Assert.Equal(HoraProgramada, toma.HoraDeReferencia);
+    }
+
+    [Fact]
+    public void HoraDeReferencia_ConHoraReal_EsLaReal()
+    {
+        var toma = new Toma(CrearMedicamento(), HoraProgramada, Jornada, ParteDelDia.Manana, 1);
+        var horaReal = HoraProgramada.AddHours(2);
+        toma.RegistrarTomaTardia(horaReal, horaReal);
+
+        Assert.Equal(horaReal, toma.HoraDeReferencia);
+    }
+
+    // --- Reprogramar ---
+
+    [Fact]
+    public void Reprogramar_Pendiente_CambiaLaHoraProgramada()
+    {
+        var toma = new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 2);
+        var nuevaHora = HoraProgramada.AddHours(1);
+
+        toma.Reprogramar(nuevaHora);
+
+        Assert.Equal(nuevaHora, toma.FechaHoraProgramada);
+    }
+
+    [Fact]
+    public void Reprogramar_ConRespuesta_LanzaAccionNoPermitida()
+    {
+        var toma = new Toma(CrearMedicamentoCadaXHoras(), HoraProgramada, Jornada, ParteDelDia.Mediodia, 2);
+        toma.Confirmar(EstadoToma.NoTomada, HoraProgramada);
+
+        Assert.Throws<AccionNoPermitidaException>(() => toma.Reprogramar(HoraProgramada.AddHours(1)));
+    }
 }

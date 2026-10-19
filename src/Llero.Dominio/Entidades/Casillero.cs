@@ -36,7 +36,11 @@ public class Casillero
         Momento = null!;
     }
 
-    public void AgregarMedicamento(Medicamento medicamento)
+    /// <summary>
+    /// Agrega el medicamento a la cajita. Es internal para que se cargue con
+    /// <see cref="Pastillero.AgregarMedicamento"/>, que valida las reglas entre cajitas.
+    /// </summary>
+    internal void AgregarMedicamento(Medicamento medicamento)
     {
         if (medicamento is null)
             throw new DatoInvalidoException("No se puede agregar un medicamento vacío al casillero.");

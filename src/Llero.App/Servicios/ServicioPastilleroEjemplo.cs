@@ -34,13 +34,13 @@ public class ServicioPastilleroEjemplo : IServicioPastillero
         foreach (var casillero in pastillero.Casilleros)
         {
             if (casillero.Momento.Parte == ParteDelDia.Manana)
-                casillero.AgregarMedicamento(ejemplo1);
+                pastillero.AgregarMedicamento(casillero.Dia, casillero.Momento.Parte, ejemplo1);
 
             if (casillero.Momento.Parte == ParteDelDia.Noche)
-                casillero.AgregarMedicamento(ejemplo2);
+                pastillero.AgregarMedicamento(casillero.Dia, casillero.Momento.Parte, ejemplo2);
 
             if (casillero.Momento.Parte == ParteDelDia.Mediodia && casillero.Dia is { } dia && ejemplo3.DiasDeLaSemana.Contains(dia))
-                casillero.AgregarMedicamento(ejemplo3);
+                pastillero.AgregarMedicamento(casillero.Dia, casillero.Momento.Parte, ejemplo3);
         }
 
         return Task.FromResult<IReadOnlyList<Pastillero>>(new[] { pastillero });
