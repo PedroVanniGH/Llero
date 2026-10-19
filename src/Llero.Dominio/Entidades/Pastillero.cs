@@ -135,9 +135,11 @@ public class Pastillero
     }
 
     /// <summary>
-    /// Devuelve las tomas de esa fecha: una por cada medicamento vigente en los casilleros de ese día
-    /// (en el diario, todos los casilleros), a la hora de su momento. Las tomas no se guardan en el
-    /// pastillero: quien llama decide qué hacer con ellas.
+    /// Devuelve las tomas de esa fecha para los medicamentos vigentes en los casilleros de ese día
+    /// (en el diario, todos los casilleros). La fecha es la jornada de las tomas.
+    /// Hora fija: una toma a la hora del momento. Cada X horas: la serie de la jornada, empezando a la
+    /// hora del momento y separada por el intervalo; las que pasan de medianoche siguen siendo de esta jornada.
+    /// Las tomas no se guardan en el pastillero: quien llama decide qué hacer con ellas.
     /// </summary>
     public IReadOnlyList<Toma> GenerarTomas(DateOnly fecha)
     {
@@ -149,12 +151,22 @@ public class Pastillero
             if (!(casillero.Dia == fecha.DayOfWeek || casillero.Dia == null))
                 continue;
 
+            var primeraToma = HoraArgentina.AUtc(fecha, casillero.Momento.HoraConfigurada);
+
             foreach (var medicamento in casillero.Medicamentos)
             {
-                if (medicamento.EstaVigenteEl(fecha))
+                // La vigencia se mira con la fecha de la jornada, no con la del reloj.
+                if (!medicamento.EstaVigenteEl(fecha))
+                    continue;
+
+                // Hora fija: TomasPorJornada e IntervaloHoras son null → una sola toma.
+                int cantidad = medicamento.TomasPorJornada ?? 1;
+                int intervalo = medicamento.IntervaloHoras ?? 0;
+
+                for (int numero = 1; numero <= cantidad; numero++)
                 {
-                    var hora = casillero.Momento.HoraConfigurada;
-                    tomas.Add(new Toma(medicamento, HoraArgentina.AUtc(fecha, hora), fecha, casillero.Momento.Parte, 1));
+                    var fechaHora = primeraToma.AddHours(intervalo * (numero - 1));
+                    tomas.Add(new Toma(medicamento, fechaHora, fecha, casillero.Momento.Parte, numero));
                 }
             }
         }
@@ -183,7 +195,7 @@ public class Pastillero
     }
 
     // Crea un casillero por cada día y momento. En el diario hay un solo "día" (null = todos los días).
-    // Antes descarta los casilleros anteriores, porque se llama cada vez que cambia la forma.
+    // Antes descarta los casilleros anteriores, pordotnet test tests/Llero.Dominio.Testsque se llama cada vez que cambia la forma.
     private void ArmarCasilleros()
     {
         _casilleros.Clear();
