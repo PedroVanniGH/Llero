@@ -12,8 +12,7 @@ public static class ConfiguracionApi
 #if DEBUG
     public const string UrlBase = "http://10.0.2.2:5216/";
 #else
-    // Pendiente (Issue #8, PR 4 de infraestructura): reemplazar por la URL real cuando la API esté publicada en Azure.
-    // ".invalid" es un dominio reservado que nunca existe: si alguien compila en Release antes de tiempo, falla claro.
-    public const string UrlBase = "https://pendiente-url-de-azure.invalid/";
+    // Azure App Service (plan F1, Brazil South). Es el "Dominio predeterminado" que muestra Azure en Información general.
+    public const string UrlBase = "https://llero-api-ddc8hhgzfneqgkbz.brazilsouth-01.azurewebsites.net/";
 #endif
 }
