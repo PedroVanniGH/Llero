@@ -50,7 +50,7 @@ public class AlmacenDeTomas
     }
 
     // "with" crea una copia del record cambiando solo las propiedades indicadas: los records son inmutables.
-    private static Dtos.TomaDto ConRespuesta(TomaDelPerfil guardada, RespuestaPendiente respuesta)
+    private static Modelos.TomaInfo ConRespuesta(TomaDelPerfil guardada, RespuestaPendiente respuesta)
     {
         var toma = guardada.Toma;
         var momento = respuesta.Creada.UtcDateTime;

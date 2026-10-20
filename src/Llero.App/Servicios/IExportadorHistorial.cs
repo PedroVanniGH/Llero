@@ -1,4 +1,4 @@
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
 
 namespace Llero.App.Servicios;
 
@@ -9,5 +9,5 @@ namespace Llero.App.Servicios;
 public interface IExportadorHistorial
 {
     /// <summary>Crea el PDF en la ruta indicada (si ya existe, lo reemplaza).</summary>
-    void Generar(string rutaArchivo, string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaDto> tomas);
+    void Generar(string rutaArchivo, string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaInfo> tomas);
 }

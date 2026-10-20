@@ -1,5 +1,6 @@
 using System.Globalization;
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
+using Llero.App.Servicios.Api;
 
 namespace Llero.App.Servicios;
 
@@ -20,12 +21,12 @@ public class ServicioHistorial : IServicioHistorial
         _exportador = exportador;
     }
 
-    public async Task<IReadOnlyList<TomaDto>> ListarAsync(Guid perfilId, DateOnly? desde = null, DateOnly? hasta = null)
+    public async Task<IReadOnlyList<TomaInfo>> ListarAsync(Guid perfilId, DateOnly? desde = null, DateOnly? hasta = null)
     {
-        return await _api.GetAsync<List<TomaDto>>($"api/perfiles/{perfilId}/historial" + FiltroDeFechas.Armar(desde, hasta));
+        return await _api.GetAsync<List<TomaInfo>>($"api/perfiles/{perfilId}/historial" + FiltroDeFechas.Armar(desde, hasta));
     }
 
-    public async Task<IReadOnlyList<AvisoCuidadorDto>> ObtenerAvisosAsync()
+    public async Task<IReadOnlyList<AvisoCuidadorInfo>> ObtenerAvisosAsync()
     {
         // Sin fecha guardada (primera vez), la API usa las últimas 24 horas.
         var vistosHasta = Preferences.Default.Get(ClaveAvisosVistos, string.Empty);
@@ -33,7 +34,7 @@ public class ServicioHistorial : IServicioHistorial
             ? "api/avisos"
             : $"api/avisos?desde={Uri.EscapeDataString(vistosHasta)}";
 
-        return await _api.GetAsync<List<AvisoCuidadorDto>>(ruta);
+        return await _api.GetAsync<List<AvisoCuidadorInfo>>(ruta);
     }
 
     public void MarcarAvisosComoVistos()
@@ -42,7 +43,7 @@ public class ServicioHistorial : IServicioHistorial
         Preferences.Default.Set(ClaveAvisosVistos, DateTimeOffset.Now.ToString("o", CultureInfo.InvariantCulture));
     }
 
-    public async Task ExportarPdfAsync(string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaDto> tomas)
+    public async Task ExportarPdfAsync(string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaInfo> tomas)
     {
         // La carpeta de caché es privada de la App; Android la limpia sola si necesita espacio.
         var nombreArchivo = $"historial-{desde:yyyy-MM-dd}-a-{hasta:yyyy-MM-dd}.pdf";

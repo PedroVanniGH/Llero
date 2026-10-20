@@ -1,4 +1,5 @@
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
+using Llero.App.Servicios.Api;
 
 namespace Llero.App.Servicios;
 
@@ -12,10 +13,9 @@ public interface IServicioConfiguracionAlarmas
     /// La configuración de la cuenta. Si no hay conexión, la última guardada en el teléfono; si nunca se
     /// descargó, los valores de fábrica. No lanza excepciones por falta de conexión.
     /// </summary>
-    Task<ConfiguracionAlarmaDto> ObtenerAsync();
+    Task<ConfiguracionAlarmaInfo> ObtenerAsync();
 
     /// <summary>Cambia la configuración en la API y actualiza la copia del teléfono.</summary>
-    /// <exception cref="SinConexionException">Si no hay conexión.</exception>
-    /// <exception cref="ErrorDeApiException">Si algún valor está fuera de rango (400).</exception>
-    Task<ConfiguracionAlarmaDto> CambiarAsync(ConfiguracionAlarmaDto nueva);
+    /// <exception cref="ErrorDeApiException">Sin conexión (Estado null) o si algún valor está fuera de rango (400).</exception>
+    Task<ConfiguracionAlarmaInfo> CambiarAsync(ConfiguracionAlarmaInfo nueva);
 }

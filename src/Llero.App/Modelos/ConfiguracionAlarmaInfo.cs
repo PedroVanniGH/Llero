@@ -1,12 +1,12 @@
 using Llero.Dominio.Entidades;
 
-namespace Llero.App.Servicios.Dtos;
+namespace Llero.App.Modelos;
 
 /// <summary>Cómo suenan las alarmas de la cuenta, en minutos (mismo formato que en Llero.Api).</summary>
-public record ConfiguracionAlarmaDto(int MinutosQueSuena, int MinutosParaVolverASonar, int MinutosDeEsperaAlPosponer)
+public record ConfiguracionAlarmaInfo(int MinutosQueSuena, int MinutosParaVolverASonar, int MinutosDeEsperaAlPosponer)
 {
     /// <summary>Los valores de fábrica de la especificación (1, 5 y 5 minutos).</summary>
-    public static ConfiguracionAlarmaDto DeFabrica { get; } = new(1, 5, 5);
+    public static ConfiguracionAlarmaInfo DeFabrica { get; } = new(1, 5, 5);
 
     /// <summary>
     /// Arma la entidad del dominio para hacer las cuentas de las alarmas con las mismas reglas que la API.

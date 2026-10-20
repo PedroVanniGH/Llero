@@ -1,4 +1,5 @@
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
+using Llero.App.Servicios.Api;
 using Llero.Dominio.Entidades;
 using Llero.Dominio.Reglas;
 
@@ -12,8 +13,8 @@ namespace Llero.App.Servicios;
 /// </summary>
 public class SincronizadorDeAlarmas
 {
-    private readonly ClienteApi _api;
     private readonly IServicioAutenticacion _autenticacion;
+    private readonly IServicioPerfiles _perfiles;
     private readonly IServicioTomas _tomas;
     private readonly IServicioConfiguracionAlarmas _configuracion;
     private readonly ColaDeRespuestas _cola;
@@ -24,16 +25,16 @@ public class SincronizadorDeAlarmas
     private readonly SemaphoreSlim _candado = new(1, 1);
 
     public SincronizadorDeAlarmas(
-        ClienteApi api,
         IServicioAutenticacion autenticacion,
+        IServicioPerfiles perfiles,
         IServicioTomas tomas,
         IServicioConfiguracionAlarmas configuracion,
         ColaDeRespuestas cola,
         AlmacenDeTomas almacen,
         IProgramadorDeAlarmas programador)
     {
-        _api = api;
         _autenticacion = autenticacion;
+        _perfiles = perfiles;
         _tomas = tomas;
         _configuracion = configuracion;
         _cola = cola;
@@ -148,14 +149,14 @@ public class SincronizadorDeAlarmas
         if (_autenticacion.SesionActual is null)
             await _autenticacion.RecuperarSesionAsync();
 
-        return _api.HaySesion;
+        return _autenticacion.SesionActual is { EstaVencida: false };
     }
 
     private async Task DescargarAsync()
     {
         try
         {
-            var perfiles = await _api.GetAsync<List<PerfilDto>>("api/perfiles");
+            var perfiles = await _perfiles.ObtenerMisPerfilesAsync();
             var descargadas = new List<TomaDelPerfil>();
 
             // Solo los perfiles que administra (el propio y los a cargo): suenan en este teléfono.
@@ -167,7 +168,7 @@ public class SincronizadorDeAlarmas
 
             await _almacen.ReemplazarAsync(descargadas, await _cola.ObtenerPendientesAsync());
         }
-        catch (Exception ex) when (ex is SinConexionException or ErrorDeApiException)
+        catch (ErrorDeApiException)
         {
             // Sin red o con la API caída se sigue con lo guardado: las alarmas no dependen del servidor.
         }
@@ -175,8 +176,8 @@ public class SincronizadorDeAlarmas
 
     private async Task ReprogramarAsync()
     {
-        var configuracionDto = await _configuracion.ObtenerAsync();
-        var configuracion = configuracionDto.ADominio(_autenticacion.SesionActual?.Email ?? "telefono");
+        var configuracionInfo = await _configuracion.ObtenerAsync();
+        var configuracion = configuracionInfo.ADominio(_autenticacion.SesionActual?.Email ?? "telefono");
         var guardadas = await _almacen.LeerAsync();
 
         var tomasParaAlarma = guardadas.Select(g => new TomaParaAlarma(
@@ -189,13 +190,13 @@ public class SincronizadorDeAlarmas
         var porId = guardadas.ToDictionary(g => g.Toma.Id, g => g.Toma);
 
         var alarmas = agenda
-            .Select(a => CrearAlarmaLocal(a, porId, configuracionDto.MinutosQueSuena))
+            .Select(a => CrearAlarmaLocal(a, porId, configuracionInfo.MinutosQueSuena))
             .ToList();
 
         _programador.Programar(alarmas);
     }
 
-    private static AlarmaLocal CrearAlarmaLocal(AlarmaProgramada alarma, Dictionary<Guid, TomaDto> porId, int minutosQueSuena)
+    private static AlarmaLocal CrearAlarmaLocal(AlarmaProgramada alarma, Dictionary<Guid, TomaInfo> porId, int minutosQueSuena)
     {
         var tomas = alarma.TomaIds.Select(id => porId[id]).ToList();
 

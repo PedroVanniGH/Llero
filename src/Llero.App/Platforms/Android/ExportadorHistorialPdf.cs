@@ -1,7 +1,7 @@
 using Android.Graphics;
 using Android.Graphics.Pdf;
 using Llero.App.Servicios;
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
 using Llero.Dominio.Entidades;
 // MAUI también tiene clases Paint y Color: el alias deja claro que acá se usan las de Android.
 using Color = Android.Graphics.Color;
@@ -24,7 +24,7 @@ public class ExportadorHistorialPdf : IExportadorHistorial
     private static readonly float[] Columnas = [Margen, Margen + 70, Margen + 120, Margen + 340, Margen + 440];
     private static readonly string[] Titulos = ["Fecha", "Hora", "Medicamento", "Estado", "La tomó"];
 
-    public void Generar(string rutaArchivo, string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaDto> tomas)
+    public void Generar(string rutaArchivo, string nombrePerfil, DateOnly desde, DateOnly hasta, IReadOnlyList<TomaInfo> tomas)
     {
         using var documento = new PdfDocument();
         using var texto = new Paint { TextSize = 10, Color = Color.Black, AntiAlias = true };
@@ -86,7 +86,7 @@ public class ExportadorHistorialPdf : IExportadorHistorial
         return y + AltoDeFila + 4;
     }
 
-    private static void DibujarFila(Canvas lienzo, float y, TomaDto toma, Paint texto)
+    private static void DibujarFila(Canvas lienzo, float y, TomaInfo toma, Paint texto)
     {
         var programada = toma.ProgramadaLocal;
         var horaReal = toma.FechaHoraReal is { } real ? TextosDeToma.HoraLocal(real) : "";
@@ -99,7 +99,7 @@ public class ExportadorHistorialPdf : IExportadorHistorial
     }
 
     // Por ejemplo "Tomadas: 12 · No tomadas: 1 · Sin confirmar: 2 · Total: 15".
-    private static string Resumen(IReadOnlyCollection<TomaDto> tomas)
+    private static string Resumen(IReadOnlyCollection<TomaInfo> tomas)
     {
         int Contar(EstadoToma estado) => tomas.Count(t => t.Estado == estado);
 
