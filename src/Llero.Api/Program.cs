@@ -34,6 +34,8 @@ builder.Services.AddSingleton<ServicioToken>();
 
 // Scoped: usa el ContextoAplicacion, que vive lo que dura un request.
 builder.Services.AddScoped<GeneradorDeTomas>();
+builder.Services.AddScoped<ReacomodadorDeTomas>();
+builder.Services.AddScoped<RevisorDeTomas>();
 
 // Se crea acá (y no dentro del lambda, que se ejecuta recién en el primer request)
 // para que, si falta "Jwt:Clave", la API no llegue a arrancar y el error se vea enseguida.

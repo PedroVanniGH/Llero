@@ -25,11 +25,13 @@ public class TomasController : ControllerBase
 
     private readonly ContextoAplicacion _contexto;
     private readonly GeneradorDeTomas _generador;
+    private readonly ReacomodadorDeTomas _reacomodador;
 
-    public TomasController(ContextoAplicacion contexto, GeneradorDeTomas generador)
+    public TomasController(ContextoAplicacion contexto, GeneradorDeTomas generador, ReacomodadorDeTomas reacomodador)
     {
         _contexto = contexto;
         _generador = generador;
+        _reacomodador = reacomodador;
     }
 
     /// <summary>
@@ -220,23 +222,11 @@ public class TomasController : ControllerBase
             .FirstOrDefaultAsync(t => t.Id == tomaId && t.Medicamento.PerfilId == perfilId);
     }
 
-    // Opción (a) del diseño §4: al responder la última toma de una jornada cada X horas, se atrasan las tomas
-    // ya guardadas de las jornadas siguientes para que ninguna se tome antes de tiempo. Después guarda todo
-    // junto (la toma, el stock y las horas nuevas) en un solo SaveChanges.
+    // Reacomoda las jornadas siguientes si era la última toma de la jornada (opción a del diseño §4) y guarda
+    // todo junto (la toma, el stock y las horas nuevas) en un solo SaveChanges.
     private async Task<IActionResult> GuardarYResponderAsync(Toma toma, bool avisoReposicion)
     {
-        IReadOnlyList<Toma> reprogramadas = Array.Empty<Toma>();
-
-        // Pospuesta todavía no tiene respuesta definitiva: se reacomoda cuando la responda.
-        if (toma.EsUltimaDeLaJornada && toma.Estado != EstadoToma.Pospuesta)
-        {
-            var siguientes = await _contexto.Tomas
-                .Include(t => t.Medicamento)
-                .Where(t => t.MedicamentoId == toma.MedicamentoId && t.Jornada > toma.Jornada)
-                .ToListAsync();
-
-            reprogramadas = HorarioCadaXHoras.Reacomodar(toma, siguientes);
-        }
+        var reprogramadas = await _reacomodador.ReacomodarJornadasSiguientesAsync(toma);
 
         await _contexto.SaveChangesAsync();
 
