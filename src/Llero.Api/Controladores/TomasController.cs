@@ -52,13 +52,15 @@ public class TomasController : ControllerBase
 
         // ?? usa el valor de la izquierda si no es null; si es null, el de la derecha.
         var inicio = desde ?? HoraArgentina.Hoy(DateTime.UtcNow);
-        var fin = hasta ?? inicio.AddDays(DiasPorDefecto - 1);
+        // Si el rango es inválido o demasiado largo, el dominio lanza DatoInvalidoException (400)
+        // antes de generar nada: así nadie puede generar años de tomas con un solo pedido.
+        var rango = new RangoDeJornadas(inicio, hasta ?? inicio.AddDays(DiasPorDefecto - 1));
 
-        await _generador.GenerarAsync(perfilId, inicio, fin);
+        await _generador.GenerarAsync(perfilId, rango.Desde, rango.Hasta);
 
         var tomas = await _contexto.Tomas
             .Include(t => t.Medicamento)
-            .Where(t => t.Medicamento.PerfilId == perfilId && t.Jornada >= inicio && t.Jornada <= fin)
+            .Where(t => t.Medicamento.PerfilId == perfilId && t.Jornada >= rango.Desde && t.Jornada <= rango.Hasta)
             .OrderBy(t => t.FechaHoraProgramada)
             .ToListAsync();
 
