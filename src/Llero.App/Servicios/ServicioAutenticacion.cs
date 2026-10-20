@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Llero.App.Servicios.Api;
+using Llero.Dominio.Entidades;
 
 namespace Llero.App.Servicios;
 
@@ -12,8 +14,8 @@ public class ServicioAutenticacion : IServicioAutenticacion
 {
     private const string ClaveSesion = "sesion";
 
-    // JsonSerializerDefaults.Web: nombres en camelCase, igual que la API.
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+    // Las mismas opciones que ClienteApi: camelCase y enums como texto, igual que la API.
+    private static readonly JsonSerializerOptions OpcionesJson = ClienteApi.OpcionesJson;
 
     private readonly HttpClient _http;
 
@@ -29,9 +31,13 @@ public class ServicioAutenticacion : IServicioAutenticacion
         return EnviarAsync("api/autenticacion/ingresar", new { email, contrasena });
     }
 
-    public Task<SesionUsuario> RegistrarAsync(string nombreCompleto, string email, string contrasena)
+    public Task<SesionUsuario> RegistrarAsync(
+        string nombreCompleto,
+        string email,
+        string contrasena,
+        IReadOnlyList<TipoVinculo>? rolesAdicionales = null)
     {
-        return EnviarAsync("api/autenticacion/registrar", new { nombreCompleto, email, contrasena });
+        return EnviarAsync("api/autenticacion/registrar", new { nombreCompleto, email, contrasena, rolesAdicionales });
     }
 
     public async Task<SesionUsuario?> RecuperarSesionAsync()
@@ -72,11 +78,12 @@ public class ServicioAutenticacion : IServicioAutenticacion
         {
             // HttpRequestException: no hay red o la API no responde.
             // TaskCanceledException: se agotó el tiempo de espera.
-            throw new AutenticacionException("No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.", ex);
+            throw new AutenticacionException(LectorDeErrores.MensajeSinConexion, ex);
         }
 
+        // El mensaje lo arma LectorDeErrores, el mismo que usa ClienteApi para el resto de la API.
         if (!respuesta.IsSuccessStatusCode)
-            throw new AutenticacionException(await LeerMensajeDeErrorAsync(respuesta));
+            throw new AutenticacionException((await LectorDeErrores.CrearExcepcionAsync(respuesta)).Message);
 
         var sesion = await respuesta.Content.ReadFromJsonAsync<SesionUsuario>(OpcionesJson)
             ?? throw new AutenticacionException("El servidor respondió algo inesperado. Probá de nuevo en unos minutos.");
@@ -84,39 +91,5 @@ public class ServicioAutenticacion : IServicioAutenticacion
         await SecureStorage.Default.SetAsync(ClaveSesion, JsonSerializer.Serialize(sesion, OpcionesJson));
         SesionActual = sesion;
         return sesion;
-    }
-
-    // La API responde los errores con ProblemDetails: un 401 trae el mensaje en "detail" y un 400
-    // de validación trae la lista en "errors". Nunca se muestran detalles internos del servidor.
-    private static async Task<string> LeerMensajeDeErrorAsync(HttpResponseMessage respuesta)
-    {
-        const string MensajeGenerico = "No pudimos completar la operación. Probá de nuevo en unos minutos.";
-
-        try
-        {
-            using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
-            var raiz = documento.RootElement;
-
-            if (raiz.TryGetProperty("errors", out var errores) && errores.ValueKind == JsonValueKind.Object)
-            {
-                var mensajes = errores.EnumerateObject()
-                    .SelectMany(campo => campo.Value.EnumerateArray())
-                    .Select(mensaje => mensaje.GetString())
-                    .Where(mensaje => !string.IsNullOrWhiteSpace(mensaje));
-
-                var unidos = string.Join("\n", mensajes);
-                if (unidos.Length > 0)
-                    return unidos;
-            }
-
-            if (raiz.TryGetProperty("detail", out var detalle) && detalle.GetString() is { Length: > 0 } texto)
-                return texto;
-        }
-        catch (JsonException)
-        {
-            // La respuesta no era JSON (por ejemplo, una página de error del hosting).
-        }
-
-        return MensajeGenerico;
     }
 }
