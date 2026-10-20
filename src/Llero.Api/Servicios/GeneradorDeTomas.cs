@@ -1,4 +1,5 @@
 using Llero.Api.Datos;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -23,8 +24,11 @@ public class GeneradorDeTomas
     /// Si el perfil no tiene pastillero, no hace nada.
     /// </summary>
     /// <returns>Cuántas tomas nuevas se guardaron.</returns>
-    public async Task<int> GenerarAsync(Guid perfilId, DateOnly desde, DateOnly hasta)
+    public async Task<int> GenerarAsync(Guid perfilId, DateOnly desde, DateOnly hasta, DateTime? noAntesDe = null)
     {
+        // El borrado del pastillero usa el mismo aislamiento para detectar generación concurrente.
+        await using var transaccion = _contexto.Database.CurrentTransaction is null
+            ? await _contexto.Database.BeginTransactionAsync(IsolationLevel.Serializable) : null;
         var pastillero = await _contexto.Pastilleros
             .Include(p => p.Momentos)
             .Include(p => p.Casilleros).ThenInclude(c => c.Momento)
@@ -47,7 +51,8 @@ public class GeneradorDeTomas
             .Where(t => medicamentoIds.Contains(t.MedicamentoId) && t.Jornada >= desdeConMargen && t.Jornada <= hasta)
             .ToListAsync();
 
-        var nuevas = pastillero.GenerarTomasFaltantes(desde, hasta, existentes);
+        var nuevas = pastillero.GenerarTomasFaltantes(desde, hasta, existentes)
+            .Where(t => noAntesDe is null || t.FechaHoraProgramada >= noAntesDe.Value).ToList();
         if (nuevas.Count == 0)
             return 0;
 
@@ -56,8 +61,11 @@ public class GeneradorDeTomas
         try
         {
             await _contexto.SaveChangesAsync();
+            if (transaccion is not null)
+                await transaccion.CommitAsync();
         }
-        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException error) when (transaccion is not null
+            && error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // Otro pedido (por ejemplo, el cron) las guardó al mismo tiempo. El índice único evitó el duplicado;
             // se descartan las nuestras y el próximo pedido completa lo que haya faltado.
