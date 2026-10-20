@@ -72,7 +72,19 @@ public partial class AlarmaVistaModelo : ObservableObject, IQueryAttributable
         var guardadas = await _almacen.LeerAsync();
         foreach (var guardada in guardadas.Where(g => tomaIds.Contains(g.Toma.Id)).OrderBy(g => g.Toma.NombreMedicamento))
         {
-            var fila = new FilaAlarma(guardada, _tomas);
+            var toma = guardada.Toma;
+
+            // "Cada X horas" = el medicamento tiene alguna toma con número mayor a 1 (en hora fija siempre es 1).
+            bool esCadaXHoras = guardadas.Any(g => g.Toma.MedicamentoId == toma.MedicamentoId && g.Toma.NumeroDeToma > 1);
+
+            // Las que siguen en la misma jornada (mismo casillero) y todavía no tienen respuesta: las que se pueden reacomodar.
+            int siguientesPendientes = guardadas.Count(g => g.Toma.MedicamentoId == toma.MedicamentoId
+                && g.Toma.Jornada == toma.Jornada
+                && g.Toma.ParteDelDia == toma.ParteDelDia
+                && g.Toma.NumeroDeToma > toma.NumeroDeToma
+                && g.Toma.EsperaRespuesta);
+
+            var fila = new FilaAlarma(guardada, _tomas, esCadaXHoras, siguientesPendientes);
             fila.Respondida += AlResponderUnaFila;
             Filas.Add(fila);
         }

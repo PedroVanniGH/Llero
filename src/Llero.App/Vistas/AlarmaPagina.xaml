@@ -86,6 +86,31 @@
                                     <Button Text="Cancelar" Command="{Binding CancelarHoraRealCommand}" Style="{StaticResource BotonTexto}" />
                                 </VerticalStackLayout>
 
+                                <!-- Después de una toma tardía: reacomodar las que quedan de hoy (lo decide el usuario) -->
+                                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding OfreceReacomodar}">
+                                    <VerticalStackLayout Spacing="10">
+                                        <Label Text="{Binding TextoReacomodar}" />
+                                        <Button Text="Reacomodar" Command="{Binding ReacomodarCommand}" />
+                                        <Button Text="No, dejarlas como están" Command="{Binding NoReacomodarCommand}" Style="{StaticResource BotonTexto}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <!-- Volver al horario configurado: si el intervalo queda más corto, se confirma -->
+                                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding PideConfirmarHorario}">
+                                    <VerticalStackLayout Spacing="10">
+                                        <Label Text="Antes de volver al horario" FontFamily="NunitoExtraBold" />
+                                        <Label Text="{Binding AvisoHorario}" />
+                                        <Button Text="Confirmar" Command="{Binding ConfirmarHorarioCommand}" />
+                                        <Button Text="Cancelar" Command="{Binding CancelarHorarioCommand}" Style="{StaticResource BotonTexto}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <Button Text="Volver al horario configurado"
+                                        Command="{Binding VolverAlHorarioCommand}"
+                                        IsVisible="{Binding MuestraVolverAlHorario}"
+                                        Style="{StaticResource BotonTexto}"
+                                        SemanticProperties.Hint="Las próximas tomas de este medicamento vuelven a la hora del pastillero" />
+
                                 <HorizontalStackLayout Spacing="10" IsVisible="{Binding EstaEnviando}" HorizontalOptions="Center">
                                     <ActivityIndicator IsRunning="{Binding EstaEnviando}" VerticalOptions="Center" />
                                     <Label Text="Registrando…" VerticalOptions="Center" FontFamily="NunitoBold" />
