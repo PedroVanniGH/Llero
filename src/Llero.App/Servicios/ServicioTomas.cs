@@ -90,6 +90,8 @@ public class ServicioTomas : IServicioTomas
         catch (ErrorDeApiException error) when (ColaDeRespuestas.SePuedeReintentar(error))
         {
             await _cola.AgregarAsync(respuesta);
+            // Aunque no llegó a la API, la toma ya tiene respuesta: su alarma no tiene que sonar.
+            TomasCambiaron?.Invoke(this, EventArgs.Empty);
             return null;
         }
     }
