@@ -58,6 +58,27 @@ public class MedicamentoConfiguracionTests
         Assert.Equal(DeleteBehavior.Cascade, relacion.DeleteBehavior);
     }
 
+    [Fact]
+    public void Modelo_StockEsTokenDeConcurrenciaParaNoPerderCargasNiDescuentos()
+    {
+        using var contexto = CrearContexto();
+
+        var stock = contexto.Model.FindEntityType(typeof(Medicamento))!
+            .FindProperty(nameof(Medicamento.Stock))!;
+
+        Assert.True(stock.IsConcurrencyToken);
+    }
+
+    [Fact]
+    public void Modelo_BajaProtegeEscriturasPreviasYNoFiltraElHistorialGlobalmente()
+    {
+        using var contexto = CrearContexto();
+        var entidad = contexto.Model.FindEntityType(typeof(Medicamento))!;
+
+        Assert.True(entidad.FindProperty(nameof(Medicamento.EstaDeBaja))!.IsConcurrencyToken);
+        Assert.False(contexto.Database.HasPendingModelChanges());
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

@@ -607,6 +607,21 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void AgregarMedicamento_CadaXHorasConMismoIdEnOtraInstancia_RechazaOtraCajitaDelDia()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var original = CrearMedicamentoCadaXHoras();
+        var recargado = CrearMedicamentoCadaXHoras();
+        // Simula dos materializaciones del mismo registro, sin depender de EF en el dominio.
+        typeof(Medicamento).GetProperty(nameof(Medicamento.Id))!.SetValue(recargado, original.Id);
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Manana, original);
+
+        Assert.Throws<DatoInvalidoException>(() =>
+            pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, recargado));
+        Assert.Empty(Cajita(pastillero, DayOfWeek.Monday, ParteDelDia.Noche).Medicamentos);
+    }
+
+    [Fact]
     public void AgregarMedicamento_CadaXHorasEnCajitasDeDistintosDias_SePermite()
     {
         var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);

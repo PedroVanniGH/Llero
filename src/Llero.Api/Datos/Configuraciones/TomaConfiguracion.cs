@@ -28,6 +28,7 @@ public class TomaConfiguracion : IEntityTypeConfiguration<Toma>
             .IsRequired();
 
         builder.Property(toma => toma.Estado)
+            .IsConcurrencyToken()
             .HasConversion<string>()
             .HasMaxLength(20)
             .IsRequired();

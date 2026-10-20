@@ -35,7 +35,8 @@ public class RevisorDeTomas
         // Candidatas: esperan respuesta y ya sonaron. Si vencieron o no lo decide la configuración de cada titular.
         var candidatas = await _contexto.Tomas
             .Include(t => t.Medicamento)
-            .Where(t => (t.Estado == EstadoToma.Pendiente || t.Estado == EstadoToma.Pospuesta) && t.FechaHoraProgramada <= ahora)
+            .Where(t => !t.Medicamento.EstaDeBaja
+                && (t.Estado == EstadoToma.Pendiente || t.Estado == EstadoToma.Pospuesta) && t.FechaHoraProgramada <= ahora)
             .OrderBy(t => t.FechaHoraProgramada)
             .ToListAsync();
 

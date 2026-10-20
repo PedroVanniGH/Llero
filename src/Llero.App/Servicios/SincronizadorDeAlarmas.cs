@@ -11,7 +11,7 @@ namespace Llero.App.Servicios;
 /// calcula las alarmas con <see cref="AgendaDeAlarmas"/> y las programa. También responde desde la notificación.
 /// Las alarmas nunca dependen del servidor: si no hay red, se programan con lo último guardado.
 /// </summary>
-public class SincronizadorDeAlarmas
+public class SincronizadorDeAlarmas : IActualizadorAlarmasMedicamentos, IActualizadorAlarmasPastilleros
 {
     private readonly IServicioAutenticacion _autenticacion;
     private readonly IServicioPerfiles _perfiles;
@@ -125,6 +125,50 @@ public class SincronizadorDeAlarmas
 
         // Si hay red, la API las recibe ahora y TomasCambiaron dispara una sincronización completa.
         await _tomas.EnviarPendientesAsync();
+    }
+
+    /// <summary>Después de una baja confirmada, retira sus tomas locales sin depender de descargarlas de nuevo.</summary>
+    public async Task RetirarMedicamentoAsync(Guid perfilId, Guid medicamentoId)
+    {
+        await _candado.WaitAsync();
+        try
+        {
+            var guardadas = await _almacen.LeerAsync();
+            var restantes = guardadas.Where(g => g.PerfilId != perfilId || g.Toma.MedicamentoId != medicamentoId);
+            await _almacen.ReemplazarAsync(restantes, await _cola.ObtenerPendientesAsync());
+            // También quita notificaciones que ya estén sonando; luego reconstruye la agenda restante.
+            _programador.CancelarTodas();
+            await ReprogramarAsync();
+        }
+        finally
+        {
+            _candado.Release();
+        }
+    }
+
+    /// <summary>Retira la agenda del perfil borrado y recompone la de los demás perfiles.</summary>
+    public async Task RetirarPastilleroAsync(Guid perfilId)
+    {
+        await _candado.WaitAsync();
+        try
+        {
+            var guardadas = await _almacen.LeerAsync();
+            await _almacen.ReemplazarAsync(guardadas.Where(g => g.PerfilId != perfilId),
+                await _cola.ObtenerPendientesAsync());
+            _programador.CancelarTodas();
+            await ReprogramarAsync();
+        }
+        finally
+        {
+            _candado.Release();
+        }
+    }
+
+    /// <summary>Quita la agenda vieja antes de descargar la nueva; sin red no vuelve a programar datos obsoletos.</summary>
+    public async Task ActualizarTratamientoAsync(Guid perfilId)
+    {
+        await RetirarPastilleroAsync(perfilId);
+        await SincronizarAsync();
     }
 
     /// <summary>Al cerrar sesión: cancela las alarmas y borra las tomas y la cola de la cuenta anterior.</summary>
