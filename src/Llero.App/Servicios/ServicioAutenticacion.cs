@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Llero.App.Servicios.Api;
+using Llero.Dominio.Entidades;
 
 namespace Llero.App.Servicios;
 
@@ -12,8 +14,8 @@ public class ServicioAutenticacion : IServicioAutenticacion
 {
     private const string ClaveSesion = "sesion";
 
-    // JsonSerializerDefaults.Web: nombres en camelCase, igual que la API.
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+    // Las mismas opciones que ClienteApi: camelCase y enums como texto, igual que la API.
+    private static readonly JsonSerializerOptions OpcionesJson = ClienteApi.OpcionesJson;
 
     private readonly HttpClient _http;
 
@@ -29,9 +31,13 @@ public class ServicioAutenticacion : IServicioAutenticacion
         return EnviarAsync("api/autenticacion/ingresar", new { email, contrasena });
     }
 
-    public Task<SesionUsuario> RegistrarAsync(string nombreCompleto, string email, string contrasena)
+    public Task<SesionUsuario> RegistrarAsync(
+        string nombreCompleto,
+        string email,
+        string contrasena,
+        IReadOnlyList<TipoVinculo>? rolesAdicionales = null)
     {
-        return EnviarAsync("api/autenticacion/registrar", new { nombreCompleto, email, contrasena });
+        return EnviarAsync("api/autenticacion/registrar", new { nombreCompleto, email, contrasena, rolesAdicionales });
     }
 
     public async Task<SesionUsuario?> RecuperarSesionAsync()
@@ -72,11 +78,12 @@ public class ServicioAutenticacion : IServicioAutenticacion
         {
             // HttpRequestException: no hay red o la API no responde.
             // TaskCanceledException: se agotó el tiempo de espera.
-            throw new AutenticacionException("No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.", ex);
+            throw new AutenticacionException(LectorDeErrores.MensajeSinConexion, ex);
         }
 
+        // El mensaje lo arma LectorDeErrores, el mismo que usa ClienteApi para el resto de la API.
         if (!respuesta.IsSuccessStatusCode)
-            throw new AutenticacionException(await LectorDeErrores.LeerMensajeAsync(respuesta));
+            throw new AutenticacionException((await LectorDeErrores.CrearExcepcionAsync(respuesta)).Message);
 
         var sesion = await respuesta.Content.ReadFromJsonAsync<SesionUsuario>(OpcionesJson)
             ?? throw new AutenticacionException("El servidor respondió algo inesperado. Probá de nuevo en unos minutos.");

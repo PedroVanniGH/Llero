@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
+using Llero.App.Servicios.Api;
 
 namespace Llero.App.Servicios;
 
@@ -12,39 +13,46 @@ public class ServicioConfiguracionAlarmas : IServicioConfiguracionAlarmas
     private const string ClaveCopia = "configuracion-alarmas";
 
     private readonly ClienteApi _api;
+    private readonly IServicioAutenticacion _autenticacion;
 
-    public ServicioConfiguracionAlarmas(ClienteApi api)
+    public ServicioConfiguracionAlarmas(ClienteApi api, IServicioAutenticacion autenticacion)
     {
         _api = api;
+        _autenticacion = autenticacion;
     }
 
-    public async Task<ConfiguracionAlarmaDto> ObtenerAsync()
+    public async Task<ConfiguracionAlarmaInfo> ObtenerAsync()
     {
+        // Se usa al programar alarmas en segundo plano (por ejemplo, al reiniciar el celular): sin sesión
+        // no se llama a la API, porque ClienteApi la daría por vencida y llevaría a la pantalla de ingreso.
+        if (_autenticacion.SesionActual is not { EstaVencida: false })
+            return LeerCopia() ?? ConfiguracionAlarmaInfo.DeFabrica;
+
         try
         {
-            var configuracion = await _api.GetAsync<ConfiguracionAlarmaDto>(Ruta);
+            var configuracion = await _api.GetAsync<ConfiguracionAlarmaInfo>(Ruta);
             GuardarCopia(configuracion);
             return configuracion;
         }
-        catch (Exception ex) when (ex is SinConexionException or ErrorDeApiException)
+        catch (ErrorDeApiException)
         {
-            return LeerCopia() ?? ConfiguracionAlarmaDto.DeFabrica;
+            return LeerCopia() ?? ConfiguracionAlarmaInfo.DeFabrica;
         }
     }
 
-    public async Task<ConfiguracionAlarmaDto> CambiarAsync(ConfiguracionAlarmaDto nueva)
+    public async Task<ConfiguracionAlarmaInfo> CambiarAsync(ConfiguracionAlarmaInfo nueva)
     {
-        var guardada = await _api.PutAsync<ConfiguracionAlarmaDto>(Ruta, nueva);
+        var guardada = await _api.PutAsync<ConfiguracionAlarmaInfo>(Ruta, nueva);
         GuardarCopia(guardada);
         return guardada;
     }
 
-    private static void GuardarCopia(ConfiguracionAlarmaDto configuracion)
+    private static void GuardarCopia(ConfiguracionAlarmaInfo configuracion)
     {
         Preferences.Default.Set(ClaveCopia, JsonSerializer.Serialize(configuracion, ClienteApi.OpcionesJson));
     }
 
-    private static ConfiguracionAlarmaDto? LeerCopia()
+    private static ConfiguracionAlarmaInfo? LeerCopia()
     {
         var json = Preferences.Default.Get(ClaveCopia, string.Empty);
         if (json.Length == 0)
@@ -52,7 +60,7 @@ public class ServicioConfiguracionAlarmas : IServicioConfiguracionAlarmas
 
         try
         {
-            return JsonSerializer.Deserialize<ConfiguracionAlarmaDto>(json, ClienteApi.OpcionesJson);
+            return JsonSerializer.Deserialize<ConfiguracionAlarmaInfo>(json, ClienteApi.OpcionesJson);
         }
         catch (JsonException)
         {

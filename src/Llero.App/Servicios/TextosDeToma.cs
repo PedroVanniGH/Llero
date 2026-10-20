@@ -1,4 +1,4 @@
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
 using Llero.Dominio.Entidades;
 
 namespace Llero.App.Servicios;
@@ -20,7 +20,7 @@ public static class TextosDeToma
     };
 
     /// <summary>Por ejemplo "Enalapril 10 mg".</summary>
-    public static string Medicamento(TomaDto toma) => $"{toma.NombreMedicamento} {toma.Dosis}".Trim();
+    public static string Medicamento(TomaInfo toma) => $"{toma.NombreMedicamento} {toma.Dosis}".Trim();
 
     /// <summary>Una hora UTC de la API en la hora del celular, por ejemplo "08:30".</summary>
     public static string HoraLocal(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm");

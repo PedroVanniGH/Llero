@@ -1,12 +1,12 @@
 using Llero.Dominio.Entidades;
 
-namespace Llero.App.Servicios.Dtos;
+namespace Llero.App.Modelos;
 
 /// <summary>
 /// Una toma tal como la manda la API (mismo formato que TomaDto de Llero.Api). Las fechas vienen en UTC:
 /// para mostrarlas o programar alarmas se pasan a la hora del celular con <see cref="ProgramadaLocal"/>.
 /// </summary>
-public record TomaDto(
+public record TomaInfo(
     Guid Id,
     Guid MedicamentoId,
     string NombreMedicamento,

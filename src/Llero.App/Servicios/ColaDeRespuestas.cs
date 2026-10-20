@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Llero.App.Servicios.Api;
 
 namespace Llero.App.Servicios;
 
@@ -15,6 +16,15 @@ public class ColaDeRespuestas
     // SemaphoreSlim(1, 1) funciona como un candado que se puede esperar con await: evita que dos envíos
     // (por ejemplo, el de volver la red y el de abrir la App) lean y escriban el archivo al mismo tiempo.
     private readonly SemaphoreSlim _candado = new(1, 1);
+
+    /// <summary>
+    /// true si el error se puede arreglar reintentando más tarde: sin conexión (Estado null), sesión vencida (401)
+    /// o servidor caído (5xx). Cualquier otro rechazo (400, 404, 409) es definitivo: reintentar no cambia nada.
+    /// </summary>
+    public static bool SePuedeReintentar(ErrorDeApiException error)
+    {
+        return error.Estado is null or 401 or >= 500;
+    }
 
     /// <summary>Guarda una respuesta al final de la cola.</summary>
     public async Task AgregarAsync(RespuestaPendiente respuesta)
@@ -54,11 +64,7 @@ public class ColaDeRespuestas
                     await enviar(pendientes[0]);
                     enviadas++;
                 }
-                catch (SinConexionException)
-                {
-                    break;
-                }
-                catch (ErrorDeApiException error) when (error.EsTransitorio)
+                catch (ErrorDeApiException error) when (SePuedeReintentar(error))
                 {
                     break;
                 }

@@ -1,4 +1,5 @@
 using Llero.App.Servicios;
+using Llero.App.Servicios.Api;
 using Llero.App.Vistas;
 using Llero.App.VistasModelo;
 using Microsoft.Extensions.Logging;
@@ -32,9 +33,13 @@ public static class MauiProgram
 		});
 		builder.Services.AddSingleton<IServicioAutenticacion, ServicioAutenticacion>();
 
+		// Singleton: AppShell se suscribe a su evento SesionVencida una sola vez, para toda la app.
+		builder.Services.AddSingleton<ClienteApi>();
+		builder.Services.AddSingleton<IServicioPerfiles, ServicioPerfiles>();
+		builder.Services.AddSingleton<IServicioVinculos, ServicioVinculos>();
+
 		// Tomas, historial y configuración de alarmas (Tema 3, Issue #9). Singleton: la cola de respuestas
 		// y la suscripción al cambio de conexión tienen que ser una sola en toda la App.
-		builder.Services.AddSingleton<ClienteApi>();
 		builder.Services.AddSingleton<ColaDeRespuestas>();
 		builder.Services.AddSingleton<IServicioTomas, ServicioTomas>();
 		builder.Services.AddSingleton<IExportadorHistorial, Platforms.Android.ExportadorHistorialPdf>();

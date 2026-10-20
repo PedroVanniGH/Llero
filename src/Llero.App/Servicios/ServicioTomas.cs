@@ -1,5 +1,6 @@
-using Llero.App.Servicios.Dtos;
+using Llero.App.Modelos;
 using Llero.Dominio.Entidades;
+using Llero.App.Servicios.Api;
 
 namespace Llero.App.Servicios;
 
@@ -10,51 +11,53 @@ namespace Llero.App.Servicios;
 public class ServicioTomas : IServicioTomas
 {
     private readonly ClienteApi _api;
+    private readonly IServicioAutenticacion _autenticacion;
     private readonly ColaDeRespuestas _cola;
 
     public event EventHandler? TomasCambiaron;
 
-    public ServicioTomas(ClienteApi api, ColaDeRespuestas cola)
+    public ServicioTomas(ClienteApi api, IServicioAutenticacion autenticacion, ColaDeRespuestas cola)
     {
         _api = api;
+        _autenticacion = autenticacion;
         _cola = cola;
 
         // Es singleton: se suscribe una sola vez y queda escuchando mientras la App esté abierta.
         Connectivity.Current.ConnectivityChanged += AlCambiarLaConexion;
     }
 
-    public async Task<IReadOnlyList<TomaDto>> ListarAsync(Guid perfilId, DateOnly? desde = null, DateOnly? hasta = null)
+    public async Task<IReadOnlyList<TomaInfo>> ListarAsync(Guid perfilId, DateOnly? desde = null, DateOnly? hasta = null)
     {
-        return await _api.GetAsync<List<TomaDto>>(RutaTomas(perfilId) + FiltroDeFechas.Armar(desde, hasta));
+        return await _api.GetAsync<List<TomaInfo>>(RutaTomas(perfilId) + FiltroDeFechas.Armar(desde, hasta));
     }
 
-    public Task<RespuestaTomaDto?> ResponderAsync(Guid perfilId, Guid tomaId, EstadoToma estado)
+    public Task<RespuestaTomaInfo?> ResponderAsync(Guid perfilId, Guid tomaId, EstadoToma estado)
     {
         return MandarOGuardarAsync(RespuestaPendiente.ParaResponder(perfilId, tomaId, estado, DateTimeOffset.Now));
     }
 
-    public Task<RespuestaTomaDto?> RegistrarTomaTardiaAsync(Guid perfilId, Guid tomaId, DateTimeOffset horaReal)
+    public Task<RespuestaTomaInfo?> RegistrarTomaTardiaAsync(Guid perfilId, Guid tomaId, DateTimeOffset horaReal)
     {
         var respuesta = new RespuestaPendiente(perfilId, tomaId, TipoDeRespuesta.TomaTardia, EstadoToma.Tomada, horaReal, DateTimeOffset.Now);
         return MandarOGuardarAsync(respuesta);
     }
 
-    public Task<RespuestaTomaDto?> CorregirAsync(Guid perfilId, Guid tomaId, EstadoToma estado)
+    public Task<RespuestaTomaInfo?> CorregirAsync(Guid perfilId, Guid tomaId, EstadoToma estado)
     {
         var respuesta = new RespuestaPendiente(perfilId, tomaId, TipoDeRespuesta.Correccion, estado, null, DateTimeOffset.Now);
         return MandarOGuardarAsync(respuesta);
     }
 
-    public async Task<IReadOnlyList<TomaDto>> ReacomodarAsync(Guid perfilId, Guid tomaId)
+    public async Task<IReadOnlyList<TomaInfo>> ReacomodarAsync(Guid perfilId, Guid tomaId)
     {
-        var movidas = await _api.PostAsync<List<TomaDto>>($"{RutaTomas(perfilId)}/{tomaId}/reacomodar");
+        var movidas = await _api.PostAsync<List<TomaInfo>>($"{RutaTomas(perfilId)}/{tomaId}/reacomodar");
         TomasCambiaron?.Invoke(this, EventArgs.Empty);
         return movidas;
     }
 
-    public async Task<IReadOnlyList<TomaDto>> VolverAlHorarioAsync(Guid perfilId, Guid medicamentoId, bool confirmado)
+    public async Task<IReadOnlyList<TomaInfo>> VolverAlHorarioAsync(Guid perfilId, Guid medicamentoId, bool confirmado)
     {
-        var movidas = await _api.PostAsync<List<TomaDto>>(
+        var movidas = await _api.PostAsync<List<TomaInfo>>(
             $"api/perfiles/{perfilId}/medicamentos/{medicamentoId}/volver-al-horario",
             new { confirmado });
         TomasCambiaron?.Invoke(this, EventArgs.Empty);
@@ -63,7 +66,9 @@ public class ServicioTomas : IServicioTomas
 
     public async Task<int> EnviarPendientesAsync()
     {
-        if (!_api.HaySesion)
+        // Se manda en segundo plano (al volver la red o desde una alarma): sin sesión no se llama a la API,
+        // porque ClienteApi la daría por vencida y llevaría al usuario a la pantalla de ingreso.
+        if (_autenticacion.SesionActual is not { EstaVencida: false })
             return 0;
 
         int enviadas = await _cola.EnviarPendientesAsync(MandarAsync);
@@ -73,8 +78,8 @@ public class ServicioTomas : IServicioTomas
         return enviadas;
     }
 
-    // Intenta mandar ya; si no hay conexión, la guarda en la cola y devuelve null.
-    private async Task<RespuestaTomaDto?> MandarOGuardarAsync(RespuestaPendiente respuesta)
+    // Intenta mandar ya; si no hay conexión (o se puede reintentar más tarde), la guarda en la cola y devuelve null.
+    private async Task<RespuestaTomaInfo?> MandarOGuardarAsync(RespuestaPendiente respuesta)
     {
         try
         {
@@ -82,7 +87,7 @@ public class ServicioTomas : IServicioTomas
             TomasCambiaron?.Invoke(this, EventArgs.Empty);
             return resultado;
         }
-        catch (SinConexionException)
+        catch (ErrorDeApiException error) when (ColaDeRespuestas.SePuedeReintentar(error))
         {
             await _cola.AgregarAsync(respuesta);
             return null;
@@ -90,15 +95,15 @@ public class ServicioTomas : IServicioTomas
     }
 
     // Elige el endpoint según el tipo de respuesta. El switch con => devuelve un valor por cada caso.
-    private Task<RespuestaTomaDto> MandarAsync(RespuestaPendiente respuesta)
+    private Task<RespuestaTomaInfo> MandarAsync(RespuestaPendiente respuesta)
     {
         var ruta = $"{RutaTomas(respuesta.PerfilId)}/{respuesta.TomaId}";
 
         return respuesta.Tipo switch
         {
-            TipoDeRespuesta.TomaTardia => _api.PostAsync<RespuestaTomaDto>($"{ruta}/toma-tardia", new { horaReal = respuesta.HoraReal }),
-            TipoDeRespuesta.Correccion => _api.PostAsync<RespuestaTomaDto>($"{ruta}/correccion", new { estado = respuesta.Estado }),
-            _ => _api.PostAsync<RespuestaTomaDto>($"{ruta}/respuesta", new { estado = respuesta.Estado })
+            TipoDeRespuesta.TomaTardia => _api.PostAsync<RespuestaTomaInfo>($"{ruta}/toma-tardia", new { horaReal = respuesta.HoraReal }),
+            TipoDeRespuesta.Correccion => _api.PostAsync<RespuestaTomaInfo>($"{ruta}/correccion", new { estado = respuesta.Estado }),
+            _ => _api.PostAsync<RespuestaTomaInfo>($"{ruta}/respuesta", new { estado = respuesta.Estado })
         };
     }
 
