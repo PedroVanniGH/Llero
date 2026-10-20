@@ -40,6 +40,9 @@ public class MedicamentoConfiguracion : IEntityTypeConfiguration<Medicamento>
         builder.Property(medicamento => medicamento.Stock)
             .IsConcurrencyToken();
 
+        builder.Property(medicamento => medicamento.EstaDeBaja)
+            .IsConcurrencyToken();
+
         builder.Property(medicamento => medicamento.Tipo)
             .HasConversion<string>()
             .HasMaxLength(20)

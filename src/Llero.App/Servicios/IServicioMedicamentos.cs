@@ -18,4 +18,8 @@ public interface IServicioMedicamentos
     /// Un conflicto de concurrencia devuelve ErrorDeApiException con Estado 409; no reintenta la carga.
     /// </summary>
     Task<MedicamentoInfo> CargarStockAsync(Guid perfilId, Guid medicamentoId, int cantidad);
+
+    /// <summary>Da de baja en el servidor y después retira sus alarmas de este teléfono.</summary>
+    Task BorrarAsync(Guid perfilId, Guid medicamentoId);
+    Task<MedicamentoInfo> ModificarProgramacionAsync(Guid perfilId, Guid medicamentoId, DatosProgramacionMedicamento datos);
 }

@@ -27,13 +27,14 @@ public class ServicioPastillerosTests : IDisposable
         """;
 
     private readonly HttpSimulado _simulado = new();
+    private readonly ActualizadorAlarmasSimulado _alarmas = new();
     private readonly HttpClient _http;
     private readonly IServicioPastilleros _servicio;
 
     public ServicioPastillerosTests()
     {
         _http = new HttpClient(_simulado) { BaseAddress = new Uri("https://llero.test/") };
-        _servicio = new ServicioPastilleros(new ClienteApi(_http, new AutenticacionSimulada()));
+        _servicio = new ServicioPastilleros(new ClienteApi(_http, new AutenticacionSimulada()), _alarmas);
     }
 
     [Theory]
@@ -100,6 +101,8 @@ public class ServicioPastillerosTests : IDisposable
 
         Assert.Equal(Pastillero, resultado.Id);
         Assert.Equal(1, _simulado.Pedidos);
+        if (operacion is not ("listar" or "obtener" or "crear" or "diseno"))
+            Assert.Equal(Perfil, Assert.Single(_alarmas.Actualizaciones));
     }
 
     [Fact]
@@ -145,6 +148,39 @@ public class ServicioPastillerosTests : IDisposable
 
         Assert.Equal(estado, error.Estado);
         Assert.Equal("No se permite el cambio", error.Message);
+        Assert.Equal(1, _simulado.Pedidos);
+        Assert.Empty(_alarmas.Actualizaciones);
+    }
+
+    [Fact]
+    public async Task Borrar_Respuesta204_RetiraLaAgendaSoloDespuesDelExito()
+    {
+        _simulado.Responder = pedido =>
+        {
+            Assert.Equal(HttpMethod.Delete, pedido.Method);
+            Assert.Equal($"/api/perfiles/{Perfil}/pastilleros/{Pastillero}", pedido.RequestUri!.AbsolutePath);
+            Assert.Null(pedido.Content);
+            Assert.Empty(_alarmas.PerfilesRetirados);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        };
+
+        await _servicio.BorrarAsync(Perfil, Pastillero);
+
+        Assert.Equal(Perfil, Assert.Single(_alarmas.PerfilesRetirados));
+        Assert.Equal(1, _simulado.Pedidos);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    [InlineData(409)]
+    public async Task Borrar_Rechazado_NoRetiraAlarmasNiReintenta(int estado)
+    {
+        _simulado.Responder = _ => Task.FromResult(Respuesta("{}", (HttpStatusCode)estado));
+
+        await Assert.ThrowsAsync<ErrorDeApiException>(() => _servicio.BorrarAsync(Perfil, Pastillero));
+
+        Assert.Empty(_alarmas.PerfilesRetirados);
         Assert.Equal(1, _simulado.Pedidos);
     }
 

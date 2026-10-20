@@ -60,7 +60,9 @@ public class TomasController : ControllerBase
 
         var tomas = await _contexto.Tomas
             .Include(t => t.Medicamento)
-            .Where(t => t.Medicamento.PerfilId == perfilId && t.Jornada >= rango.Desde && t.Jornada <= rango.Hasta)
+            .Where(t => t.Medicamento.PerfilId == perfilId && t.Jornada >= rango.Desde && t.Jornada <= rango.Hasta
+                && (!t.Medicamento.EstaDeBaja
+                    || (t.Estado != EstadoToma.Pendiente && t.Estado != EstadoToma.Pospuesta)))
             .OrderBy(t => t.FechaHoraProgramada)
             .ToListAsync();
 

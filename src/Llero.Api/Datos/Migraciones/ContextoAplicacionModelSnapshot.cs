@@ -207,6 +207,10 @@ namespace Llero.Api.Datos.Migraciones
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("EstaDeBaja")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("FechaFin")
                         .HasColumnType("date");
 
@@ -346,12 +350,43 @@ namespace Llero.Api.Datos.Migraciones
                     b.ToTable("Perfiles", (string)null);
                 });
 
+            modelBuilder.Entity("Llero.Dominio.Entidades.PlantillaPastillero", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Diseno")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Modalidad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerfilId");
+
+                    b.ToTable("PlantillasPastilleros", (string)null);
+                });
+
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -663,6 +698,75 @@ namespace Llero.Api.Datos.Migraciones
                         .HasForeignKey("TitularUsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.PlantillaPastillero", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Llero.Dominio.Entidades.ColocacionPlantilla", "Colocaciones", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Dia")
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
+
+                            b1.Property<Guid>("MedicamentoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Parte")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<Guid>("PlantillaId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("PlantillaId");
+
+                            b1.ToTable("ColocacionesPlantilla", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlantillaId");
+                        });
+
+                    b.OwnsMany("Llero.Dominio.Entidades.MomentoPlantilla", "Momentos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<TimeOnly>("Hora")
+                                .HasColumnType("time without time zone");
+
+                            b1.Property<string>("Parte")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<Guid>("PlantillaId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("PlantillaId");
+
+                            b1.ToTable("MomentosPlantilla", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlantillaId");
+                        });
+
+                    b.Navigation("Colocaciones");
+
+                    b.Navigation("Momentos");
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>

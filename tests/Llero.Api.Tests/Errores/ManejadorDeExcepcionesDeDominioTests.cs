@@ -3,11 +3,49 @@ using Llero.Dominio.Entidades;
 using Llero.Dominio.Excepciones;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Llero.Api.Tests.Errores;
 
 public class ManejadorDeExcepcionesDeDominioTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task TryHandle_ConflictoSerializable_Devuelve409SinExponerSql(int envolturas)
+    {
+        var servicios = new ServiceCollection();
+        servicios.AddLogging();
+        servicios.AddProblemDetails();
+        using var proveedor = servicios.BuildServiceProvider();
+        var contexto = new DefaultHttpContext { RequestServices = proveedor };
+        contexto.Request.Headers.Accept = "application/problem+json";
+        using var cuerpo = new MemoryStream();
+        contexto.Response.Body = cuerpo;
+        var tecnico = new PostgresException("detalle SQL privado", "ERROR", "ERROR", PostgresErrorCodes.SerializationFailure);
+        Exception error = envolturas == 0 ? tecnico : new DbUpdateException("Error al guardar", tecnico);
+        if (envolturas == 2)
+            error = new InvalidOperationException("El proveedor lo considera transitorio", error);
+        var manejador = new ManejadorDeExcepcionesDeDominio(
+            proveedor.GetRequiredService<IProblemDetailsService>());
+
+        Assert.True(await manejador.TryHandleAsync(contexto, error, default));
+
+        Assert.Equal(StatusCodes.Status409Conflict, contexto.Response.StatusCode);
+        Assert.DoesNotContain("detalle SQL privado", System.Text.Encoding.UTF8.GetString(cuerpo.ToArray()));
+    }
+
+    [Fact]
+    public void CrearDetalle_MedicamentoDeBaja_EsConflicto409()
+    {
+        var detalle = ManejadorDeExcepcionesDeDominio.CrearDetalle(new MedicamentoDeBajaException());
+
+        Assert.Equal(StatusCodes.Status409Conflict, detalle.Status);
+        Assert.Equal(new MedicamentoDeBajaException().Message, detalle.Detail);
+    }
+
     [Fact]
     public void CrearDetalle_ConflictoDeConcurrencia_Es409SinExponerElErrorTecnico()
     {

@@ -69,6 +69,16 @@ public class MedicamentoConfiguracionTests
         Assert.True(stock.IsConcurrencyToken);
     }
 
+    [Fact]
+    public void Modelo_BajaProtegeEscriturasPreviasYNoFiltraElHistorialGlobalmente()
+    {
+        using var contexto = CrearContexto();
+        var entidad = contexto.Model.FindEntityType(typeof(Medicamento))!;
+
+        Assert.True(entidad.FindProperty(nameof(Medicamento.EstaDeBaja))!.IsConcurrencyToken);
+        Assert.False(contexto.Database.HasPendingModelChanges());
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

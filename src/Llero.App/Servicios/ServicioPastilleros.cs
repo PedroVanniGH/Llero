@@ -8,8 +8,19 @@ namespace Llero.App.Servicios;
 public class ServicioPastilleros : IServicioPastilleros
 {
     private readonly ClienteApi _api;
+    private readonly IActualizadorAlarmasPastilleros _alarmas;
 
-    public ServicioPastilleros(ClienteApi api) => _api = api;
+    public ServicioPastilleros(ClienteApi api, IActualizadorAlarmasPastilleros alarmas)
+    {
+        _api = api;
+        _alarmas = alarmas;
+    }
+
+    public async Task BorrarAsync(Guid perfilId, Guid pastilleroId)
+    {
+        await _api.DeleteAsync($"{Ruta(perfilId)}/{pastilleroId}");
+        await _alarmas.RetirarPastilleroAsync(perfilId);
+    }
 
     public async Task<IReadOnlyList<PastilleroInfo>> ListarAsync(Guid perfilId) =>
         await _api.GetAsync<List<PastilleroInfo>>(Ruta(perfilId));
@@ -24,22 +35,29 @@ public class ServicioPastilleros : IServicioPastilleros
         _api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/diseno", new { diseno });
 
     public Task<PastilleroInfo> CambiarModalidadAsync(Guid perfilId, Guid pastilleroId, ModalidadPastillero modalidad) =>
-        _api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/modalidad", new { modalidad });
+        ConAgendaAsync(_api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/modalidad", new { modalidad }), perfilId);
 
     public Task<PastilleroInfo> AgregarMomentoAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte, TimeOnly hora) =>
-        _api.PostAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}", new { hora });
+        ConAgendaAsync(_api.PostAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}", new { hora }), perfilId);
 
     public Task<PastilleroInfo> CambiarHoraAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte, TimeOnly hora) =>
-        _api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}/hora", new { hora });
+        ConAgendaAsync(_api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}/hora", new { hora }), perfilId);
 
     public Task<PastilleroInfo> QuitarMomentoAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte) =>
-        _api.DeleteAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}");
+        ConAgendaAsync(_api.DeleteAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/momentos/{parte}"), perfilId);
 
     public Task<PastilleroInfo> AgregarMedicamentoAsync(Guid perfilId, Guid pastilleroId, Guid casilleroId, Guid medicamentoId) =>
-        _api.PostAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/casilleros/{casilleroId}/medicamentos/{medicamentoId}");
+        ConAgendaAsync(_api.PostAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/casilleros/{casilleroId}/medicamentos/{medicamentoId}"), perfilId);
 
     public Task<PastilleroInfo> QuitarMedicamentoAsync(Guid perfilId, Guid pastilleroId, Guid casilleroId, Guid medicamentoId) =>
-        _api.DeleteAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/casilleros/{casilleroId}/medicamentos/{medicamentoId}");
+        ConAgendaAsync(_api.DeleteAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/casilleros/{casilleroId}/medicamentos/{medicamentoId}"), perfilId);
+
+    private async Task<PastilleroInfo> ConAgendaAsync(Task<PastilleroInfo> pedido, Guid perfilId)
+    {
+        var resultado = await pedido;
+        await _alarmas.ActualizarTratamientoAsync(perfilId);
+        return resultado;
+    }
 
     private static string Ruta(Guid perfilId) => $"api/perfiles/{perfilId}/pastilleros";
 }

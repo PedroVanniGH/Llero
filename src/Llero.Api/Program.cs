@@ -34,6 +34,7 @@ builder.Services.AddSingleton<ServicioToken>();
 
 // Scoped: usa el ContextoAplicacion, que vive lo que dura un request.
 builder.Services.AddScoped<GeneradorDeTomas>();
+builder.Services.AddScoped<ActualizadorTratamientos>();
 builder.Services.AddScoped<ReacomodadorDeTomas>();
 builder.Services.AddScoped<RevisorDeTomas>();
 

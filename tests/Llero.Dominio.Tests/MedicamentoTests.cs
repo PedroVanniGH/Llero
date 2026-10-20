@@ -193,6 +193,119 @@ public class MedicamentoTests
     }
 
     [Fact]
+    public void DarDeBaja_ConservaLosDatosYDejaDeEstarVigente()
+    {
+        var medicamento = Crear();
+        var id = medicamento.Id;
+
+        medicamento.DarDeBaja();
+        medicamento.DarDeBaja();
+
+        Assert.True(medicamento.EstaDeBaja);
+        Assert.Equal(id, medicamento.Id);
+        Assert.Equal("Ibuprofeno", medicamento.Nombre);
+        Assert.Equal(10, medicamento.Stock);
+        Assert.False(medicamento.EstaVigenteEl(new DateOnly(2026, 10, 5)));
+    }
+
+    [Fact]
+    public void Modificar_MedicamentoDeBaja_RechazaLaEdicion()
+    {
+        var medicamento = Crear();
+        medicamento.DarDeBaja();
+
+        Assert.Throws<MedicamentoDeBajaException>(() => medicamento.Modificar(
+            "Nuevo", "Dosis", "#AABBCC", FormaMedicamento.Redonda, 2, ""));
+
+        Assert.Equal("Ibuprofeno", medicamento.Nombre);
+    }
+
+    [Fact]
+    public void CargarStock_MedicamentoDeBaja_RechazaLaCarga()
+    {
+        var medicamento = Crear();
+        medicamento.DarDeBaja();
+
+        Assert.Throws<MedicamentoDeBajaException>(() => medicamento.CargarStock(5));
+
+        Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Fact]
+    public void AgregarMedicamento_DeBaja_NoSePuedeVolverAColocar()
+    {
+        var medicamento = Crear();
+        var pastillero = new Pastillero(medicamento.PerfilId, "Prueba", DisenoPastillero.Tiras,
+            ModalidadPastillero.Diario, new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new(8, 0) });
+        medicamento.DarDeBaja();
+
+        Assert.Throws<MedicamentoDeBajaException>(() => pastillero.AgregarMedicamento(null, ParteDelDia.Manana, medicamento));
+
+        Assert.Empty(Assert.Single(pastillero.Casilleros).Medicamentos);
+    }
+
+    [Fact]
+    public void GenerarTomas_MedicamentoDadoDeBaja_NoGeneraAunqueSigaReferenciado()
+    {
+        var medicamento = Crear();
+        var pastillero = new Pastillero(medicamento.PerfilId, "Prueba", DisenoPastillero.Tiras,
+            ModalidadPastillero.Diario, new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new(8, 0) });
+        pastillero.AgregarMedicamento(null, ParteDelDia.Manana, medicamento);
+        medicamento.DarDeBaja();
+
+        Assert.Empty(pastillero.GenerarTomas(new DateOnly(2026, 10, 5)));
+    }
+
+    [Fact]
+    public void CorregirHistorial_MedicamentoDeBaja_ConservaLaPosibilidadDeCorregirUnaRespuesta()
+    {
+        var medicamento = Crear();
+        var ahora = new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc);
+        var toma = new Toma(medicamento, ahora, new DateOnly(2026, 10, 20), ParteDelDia.Manana, 1);
+        toma.Confirmar(EstadoToma.Tomada, ahora);
+        medicamento.DarDeBaja();
+
+        toma.Corregir(EstadoToma.NoTomada, ahora.AddHours(1));
+
+        Assert.True(medicamento.EstaDeBaja);
+        Assert.Equal(10, medicamento.Stock);
+        Assert.Equal(EstadoToma.NoTomada, toma.Estado);
+    }
+
+    [Fact]
+    public void ModificarProgramacion_ValidaYCambiaProgramacionSinTocarStock()
+    {
+        var medicamento = Crear();
+        medicamento.ModificarProgramacion(8, 3, [DayOfWeek.Friday], new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 1));
+        Assert.Equal(8, medicamento.IntervaloHoras);
+        Assert.Equal(3, medicamento.TomasPorJornada);
+        Assert.Equal(DayOfWeek.Friday, Assert.Single(medicamento.DiasDeLaSemana));
+        Assert.Equal(new DateOnly(2026, 11, 1), medicamento.FechaInicio);
+        Assert.Equal(10, medicamento.Stock);
+    }
+
+    [Theory]
+    [InlineData(8, 4)]
+    [InlineData(24, int.MaxValue)]
+    [InlineData(0, 1)]
+    public void ModificarProgramacion_Invalida_NoCambiaNada(int intervalo, int cantidad)
+    {
+        var medicamento = Crear();
+        var antes = EstadoDe(medicamento);
+        Assert.Throws<DatoInvalidoException>(() => medicamento.ModificarProgramacion(intervalo, cantidad,
+            [DayOfWeek.Friday], new DateOnly(2026, 1, 1), null));
+        Assert.Equal(antes, EstadoDe(medicamento));
+    }
+
+    [Fact]
+    public void ModificarProgramacion_FinAnteriorAlInicio_Rechaza()
+    {
+        var medicamento = Crear();
+        Assert.Throws<DatoInvalidoException>(() => medicamento.ModificarProgramacion(null, null,
+            [DayOfWeek.Monday], new DateOnly(2026, 12, 1), new DateOnly(2026, 11, 1)));
+    }
+
+    [Fact]
     public void Constructor_SinPerfil_LanzaExcepcion()
     {
         Assert.Throws<DatoInvalidoException>(() => Crear(perfilId: Guid.Empty));

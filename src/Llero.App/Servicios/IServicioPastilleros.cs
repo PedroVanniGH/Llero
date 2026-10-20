@@ -12,6 +12,7 @@ public interface IServicioPastilleros
     Task<IReadOnlyList<PastilleroInfo>> ListarAsync(Guid perfilId);
     Task<PastilleroInfo> ObtenerAsync(Guid perfilId, Guid pastilleroId);
     Task<PastilleroInfo> CrearAsync(Guid perfilId, DatosCreacionPastillero datos);
+    Task BorrarAsync(Guid perfilId, Guid pastilleroId);
     Task<PastilleroInfo> CambiarDisenoAsync(Guid perfilId, Guid pastilleroId, DisenoPastillero diseno);
     Task<PastilleroInfo> CambiarModalidadAsync(Guid perfilId, Guid pastilleroId, ModalidadPastillero modalidad);
     Task<PastilleroInfo> AgregarMomentoAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte, TimeOnly hora);

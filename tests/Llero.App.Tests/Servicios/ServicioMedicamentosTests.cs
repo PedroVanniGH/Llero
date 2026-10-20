@@ -21,13 +21,14 @@ public class ServicioMedicamentosTests : IDisposable
 
     private readonly HttpSimulado _httpSimulado = new();
     private readonly AutenticacionSimulada _autenticacion = new();
+    private readonly ActualizadorAlarmasSimulado _alarmas = new();
     private readonly HttpClient _http;
     private readonly IServicioMedicamentos _servicio;
 
     public ServicioMedicamentosTests()
     {
         _http = new HttpClient(_httpSimulado) { BaseAddress = new Uri("https://llero.test/") };
-        _servicio = new ServicioMedicamentos(new ClienteApi(_http, _autenticacion));
+        _servicio = new ServicioMedicamentos(new ClienteApi(_http, _autenticacion), _alarmas);
     }
 
     [Fact]
@@ -179,6 +180,50 @@ public class ServicioMedicamentosTests : IDisposable
 
         Assert.Null(error.Estado);
         Assert.Equal(1, _httpSimulado.Pedidos);
+    }
+
+    [Fact]
+    public async Task Borrar_Respuesta204_RetiraAlarmasDespuesDeConfirmarLaBaja()
+    {
+        _httpSimulado.Responder = pedido =>
+        {
+            Assert.Equal(HttpMethod.Delete, pedido.Method);
+            Assert.Equal($"/api/perfiles/{PerfilId}/medicamentos/{MedicamentoId}", pedido.RequestUri!.AbsolutePath);
+            Assert.Empty(_alarmas.Retirados);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        };
+
+        await _servicio.BorrarAsync(PerfilId, MedicamentoId);
+
+        Assert.Equal((PerfilId, MedicamentoId), Assert.Single(_alarmas.Retirados));
+    }
+
+    [Fact]
+    public async Task Borrar_Rechazado_NoRetiraAlarmas()
+    {
+        _httpSimulado.Responder = _ => Task.FromResult(Respuesta("{}", HttpStatusCode.Forbidden));
+
+        await Assert.ThrowsAsync<ErrorDeApiException>(() => _servicio.BorrarAsync(PerfilId, MedicamentoId));
+
+        Assert.Empty(_alarmas.Retirados);
+    }
+
+    [Fact]
+    public async Task ModificarProgramacion_EnviaContratoYRefrescaAlarmasDespuesDeGuardar()
+    {
+        _httpSimulado.Responder = async pedido =>
+        {
+            Assert.Equal(HttpMethod.Put, pedido.Method);
+            Assert.Equal($"/api/perfiles/{PerfilId}/medicamentos/{MedicamentoId}/programacion", pedido.RequestUri!.AbsolutePath);
+            Assert.Empty(_alarmas.Actualizaciones);
+            using var json = JsonDocument.Parse(await pedido.Content!.ReadAsStringAsync());
+            Assert.Equal(8, json.RootElement.GetProperty("intervaloHoras").GetInt32());
+            Assert.Equal(3, json.RootElement.GetProperty("tomasPorJornada").GetInt32());
+            return Respuesta(JsonMedicamento);
+        };
+        await _servicio.ModificarProgramacionAsync(PerfilId, MedicamentoId,
+            new DatosProgramacionMedicamento(8, 3, [DayOfWeek.Monday], new DateOnly(2026, 10, 20), null));
+        Assert.Equal(PerfilId, Assert.Single(_alarmas.Actualizaciones));
     }
 
     private static HttpResponseMessage Respuesta(string json, HttpStatusCode estado = HttpStatusCode.OK) => new(estado)

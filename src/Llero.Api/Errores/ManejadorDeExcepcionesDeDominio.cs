@@ -2,6 +2,7 @@ using Llero.Dominio.Excepciones;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Llero.Api.Errores;
 
@@ -27,6 +28,8 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
         ProblemDetails detalle;
         if (excepcion is DbUpdateConcurrencyException conflicto)
             detalle = CrearDetalle(conflicto);
+        else if (EsConflictoDePersistencia(excepcion))
+            detalle = CrearDetalle(new DbUpdateConcurrencyException());
         else if (excepcion is DominioException excepcionDeDominio)
             detalle = CrearDetalle(excepcionDeDominio);
         else
@@ -43,12 +46,24 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
         });
     }
 
+    private static bool EsConflictoDePersistencia(Exception excepcion)
+    {
+        // El proveedor puede envolver 40001 en DbUpdateException y luego InvalidOperationException.
+        for (Exception? actual = excepcion; actual is not null; actual = actual.InnerException)
+            if (actual is PostgresException error && (error.SqlState == PostgresErrorCodes.SerializationFailure
+                || (error.SqlState == PostgresErrorCodes.UniqueViolation
+                    && error.ConstraintName?.StartsWith("IX_Tomas_", StringComparison.Ordinal) == true)))
+                return true;
+
+        return false;
+    }
+
     /// <summary>No expone el mensaje técnico de EF ni reintenta automáticamente una carga.</summary>
     public static ProblemDetails CrearDetalle(DbUpdateConcurrencyException excepcion) => new()
     {
         Status = StatusCodes.Status409Conflict,
         Title = "Los datos cambiaron",
-        Detail = "Otra operación modificó o eliminó el medicamento. Actualizá los datos antes de volver a intentarlo."
+        Detail = "Otra operación modificó los datos. Actualizá los datos antes de volver a intentarlo."
     };
 
     /// <summary>
@@ -60,6 +75,11 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
         // El orden importa: primero los casos particulares y al final la base (DominioException).
         var detalle = excepcion switch
         {
+            MedicamentoDeBajaException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Medicamento dado de baja"
+            },
             AccionNoPermitidaException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

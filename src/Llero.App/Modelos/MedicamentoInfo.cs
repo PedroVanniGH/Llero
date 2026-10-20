@@ -6,4 +6,4 @@ namespace Llero.App.Modelos;
 public record MedicamentoInfo(
     Guid Id, Guid PerfilId, string Nombre, string Dosis, string Color, FormaMedicamento Forma,
     int? IntervaloHoras, int? TomasPorJornada, IReadOnlyCollection<DayOfWeek> DiasDeLaSemana,
-    DateOnly FechaInicio, DateOnly? FechaFin, int Stock, int UmbralReposicion, string Indicaciones);
+    DateOnly FechaInicio, DateOnly? FechaFin, int Stock, int UmbralReposicion, string Indicaciones, bool EstaDeBaja = false);
