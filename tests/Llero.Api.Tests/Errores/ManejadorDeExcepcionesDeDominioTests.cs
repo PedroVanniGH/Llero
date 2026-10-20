@@ -2,11 +2,24 @@ using Llero.Api.Errores;
 using Llero.Dominio.Entidades;
 using Llero.Dominio.Excepciones;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Llero.Api.Tests.Errores;
 
 public class ManejadorDeExcepcionesDeDominioTests
 {
+    [Fact]
+    public void CrearDetalle_ConflictoDeConcurrencia_Es409SinExponerElErrorTecnico()
+    {
+        var excepcion = new DbUpdateConcurrencyException("Detalle interno de SQL que no debe publicarse.");
+
+        var detalle = ManejadorDeExcepcionesDeDominio.CrearDetalle(excepcion);
+
+        Assert.Equal(StatusCodes.Status409Conflict, detalle.Status);
+        Assert.Contains("Actualizá", detalle.Detail);
+        Assert.DoesNotContain(excepcion.Message, detalle.Detail!);
+    }
+
     [Fact]
     public void CrearDetalle_DatoInvalido_Es400ConElMensaje()
     {

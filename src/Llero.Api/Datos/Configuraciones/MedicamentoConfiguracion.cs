@@ -35,6 +35,11 @@ public class MedicamentoConfiguracion : IEntityTypeConfiguration<Medicamento>
         // Para listar rápido los medicamentos de un perfil y verificar permisos sin pasar por los casilleros.
         builder.HasIndex(medicamento => medicamento.PerfilId);
 
+        // EF comprueba el stock original al actualizar: un descuento y una carga simultáneos
+        // no pueden sobrescribirse silenciosamente. El conflicto se devuelve como HTTP 409.
+        builder.Property(medicamento => medicamento.Stock)
+            .IsConcurrencyToken();
+
         builder.Property(medicamento => medicamento.Tipo)
             .HasConversion<string>()
             .HasMaxLength(20)

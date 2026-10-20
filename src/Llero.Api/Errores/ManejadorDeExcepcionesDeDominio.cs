@@ -1,13 +1,14 @@
 using Llero.Dominio.Excepciones;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Llero.Api.Errores;
 
 /// <summary>
 /// Convierte las excepciones del dominio en respuestas HTTP con formato ProblemDetails, en un solo lugar
-/// para toda la API: ningún controlador necesita try/catch. Las excepciones que no son del dominio
-/// no se tocan y siguen siendo un 500 (error del servidor).
+/// para toda la API: ningún controlador necesita try/catch. También traduce conflictos
+/// de concurrencia de EF a 409. Las demás excepciones siguen siendo un 500.
 /// </summary>
 public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
 {
@@ -23,11 +24,15 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
         Exception excepcion,
         CancellationToken cancelacion)
     {
-        // false = "no es mía": ASP.NET sigue con el manejo por defecto (500).
-        if (excepcion is not DominioException excepcionDeDominio)
+        ProblemDetails detalle;
+        if (excepcion is DbUpdateConcurrencyException conflicto)
+            detalle = CrearDetalle(conflicto);
+        else if (excepcion is DominioException excepcionDeDominio)
+            detalle = CrearDetalle(excepcionDeDominio);
+        else
+            // false = "no es mía": ASP.NET sigue con el manejo por defecto (500).
             return false;
 
-        var detalle = CrearDetalle(excepcionDeDominio);
         contexto.Response.StatusCode = detalle.Status!.Value;
 
         return await _detallesDeProblema.TryWriteAsync(new ProblemDetailsContext
@@ -37,6 +42,14 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
             Exception = excepcion
         });
     }
+
+    /// <summary>No expone el mensaje técnico de EF ni reintenta automáticamente una carga.</summary>
+    public static ProblemDetails CrearDetalle(DbUpdateConcurrencyException excepcion) => new()
+    {
+        Status = StatusCodes.Status409Conflict,
+        Title = "Los datos cambiaron",
+        Detail = "Otra operación modificó o eliminó el medicamento. Actualizá los datos antes de volver a intentarlo."
+    };
 
     /// <summary>
     /// Decide el código HTTP y el contenido según el tipo de excepción. Es estático y no usa HTTP,

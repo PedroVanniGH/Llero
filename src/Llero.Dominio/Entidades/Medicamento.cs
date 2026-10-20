@@ -205,6 +205,19 @@ public class Medicamento
         return _diasDeLaSemana.Contains(dia);
     }
 
+    /// <summary>Agrega unidades al stock disponible. Una carga inválida no modifica el stock.</summary>
+    public void CargarStock(int cantidad)
+    {
+        if (cantidad <= 0)
+            throw new DatoInvalidoException("La cantidad a cargar tiene que ser mayor que cero.");
+
+        // Se comprueba antes de sumar para que int no desborde y produzca un stock negativo.
+        if (cantidad > int.MaxValue - Stock)
+            throw new DatoInvalidoException("La carga supera la cantidad máxima de unidades permitida.");
+
+        Stock += cantidad;
+    }
+
     /// <summary>
     /// Descuenta una unidad del stock. Es internal: solo lo usa <see cref="Toma"/> al confirmarse
     /// como tomada, así el stock no se puede tocar desde fuera del dominio.

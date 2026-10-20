@@ -235,6 +235,7 @@ namespace Llero.Api.Datos.Migraciones
                         .HasColumnType("uuid");
 
                     b.Property<int>("Stock")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("Tipo")

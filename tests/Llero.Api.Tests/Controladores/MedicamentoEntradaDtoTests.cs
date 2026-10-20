@@ -85,6 +85,24 @@ public class MedicamentoEntradaDtoTests
         Assert.False(EsValido(datos));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Validacion_CargarStockRechazaCantidadAusenteOCeroONegativa(int? cantidad)
+    {
+        Assert.False(EsValido(new CargarStockDto(cantidad)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(int.MaxValue)]
+    public void Validacion_CargarStockAceptaCantidadPositiva(int cantidad)
+    {
+        Assert.True(EsValido(new CargarStockDto(cantidad)));
+    }
+
     private static bool EsValido(object datos)
     {
         var servicios = new ServiceCollection();

@@ -141,6 +141,57 @@ public class MedicamentoTests
         Dias = string.Join(",", medicamento.DiasDeLaSemana.OrderBy(dia => dia))
     };
 
+    [Theory]
+    [InlineData(0, 5, 5)]
+    [InlineData(10, 5, 15)]
+    [InlineData(int.MaxValue - 1, 1, int.MaxValue)]
+    public void CargarStock_CantidadPositiva_SumaAlStockAnterior(int inicial, int cantidad, int esperado)
+    {
+        var medicamento = Crear(stock: inicial);
+
+        medicamento.CargarStock(cantidad);
+
+        Assert.Equal(esperado, medicamento.Stock);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void CargarStock_CantidadNoPositiva_RechazaSinCambiarElMedicamento(int cantidad)
+    {
+        var medicamento = Crear();
+        var anterior = EstadoDe(medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() => medicamento.CargarStock(cantidad));
+
+        Assert.Equal(anterior, EstadoDe(medicamento));
+    }
+
+    [Theory]
+    [InlineData(int.MaxValue, 1)]
+    [InlineData(10, int.MaxValue)]
+    public void CargarStock_SumaFueraDeRango_RechazaSinCambiarElMedicamento(int inicial, int cantidad)
+    {
+        var medicamento = Crear(stock: inicial);
+        var anterior = EstadoDe(medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() => medicamento.CargarStock(cantidad));
+
+        Assert.Equal(anterior, EstadoDe(medicamento));
+    }
+
+    [Fact]
+    public void CargarStock_CargasConsecutivas_AcumulaLasUnidades()
+    {
+        var medicamento = Crear(stock: 10);
+
+        medicamento.CargarStock(5);
+        medicamento.CargarStock(3);
+
+        Assert.Equal(18, medicamento.Stock);
+    }
+
     [Fact]
     public void Constructor_SinPerfil_LanzaExcepcion()
     {

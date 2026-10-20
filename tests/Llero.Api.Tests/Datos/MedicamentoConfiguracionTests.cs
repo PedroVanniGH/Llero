@@ -58,6 +58,17 @@ public class MedicamentoConfiguracionTests
         Assert.Equal(DeleteBehavior.Cascade, relacion.DeleteBehavior);
     }
 
+    [Fact]
+    public void Modelo_StockEsTokenDeConcurrenciaParaNoPerderCargasNiDescuentos()
+    {
+        using var contexto = CrearContexto();
+
+        var stock = contexto.Model.FindEntityType(typeof(Medicamento))!
+            .FindProperty(nameof(Medicamento.Stock))!;
+
+        Assert.True(stock.IsConcurrencyToken);
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

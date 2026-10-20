@@ -70,6 +70,34 @@ public class MedicamentosController : ControllerBase
         return Ok(MedicamentoDto.Desde(medicamento));
     }
 
+    /// <summary>Suma unidades al stock de una pastilla. Solo puede hacerlo el titular del perfil.</summary>
+    [HttpPost("{medicamentoId:guid}/stock")]
+    [ProducesResponseType<MedicamentoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CargarStock(Guid perfilId, Guid medicamentoId, CargarStockDto datos)
+    {
+        var usuarioId = User.ObtenerUsuarioId();
+        var perfil = await _contexto.BuscarPerfilVisibleAsync(perfilId, usuarioId);
+        if (perfil is null)
+            return Problem(detail: "No existe ese perfil.", statusCode: StatusCodes.Status404NotFound);
+
+        perfil.VerificarQueEsTitular(usuarioId);
+
+        var medicamento = await _contexto.Medicamentos
+            .FirstOrDefaultAsync(m => m.Id == medicamentoId && m.PerfilId == perfilId);
+        if (medicamento is null)
+            return Problem(detail: "No existe ese medicamento en el perfil.", statusCode: StatusCodes.Status404NotFound);
+
+        // ApiController ya comprobó que Cantidad tenga un valor positivo.
+        medicamento.CargarStock(datos.Cantidad!.Value);
+        await _contexto.SaveChangesAsync();
+
+        return Ok(MedicamentoDto.Desde(medicamento));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Crear(Guid perfilId, CrearMedicamentoDto datos)
     {
