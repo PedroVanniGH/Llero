@@ -37,6 +37,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<ClienteApi>();
 		builder.Services.AddSingleton<IServicioPerfiles, ServicioPerfiles>();
 		builder.Services.AddSingleton<IServicioVinculos, ServicioVinculos>();
+		builder.Services.AddSingleton<IServicioMedicamentos, ServicioMedicamentos>();
 
 		// Tomas, historial y configuración de alarmas (Tema 3, Issue #9). Singleton: la cola de respuestas
 		// y la suscripción al cambio de conexión tienen que ser una sola en toda la App.
