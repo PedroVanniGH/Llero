@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Llero.App.Servicios;
 
 /// <summary>
@@ -8,9 +6,7 @@ namespace Llero.App.Servicios;
 /// </summary>
 public class ColaDeRespuestas
 {
-    private const string NombreArchivo = "cola-respuestas.json";
-
-    private readonly string _ruta = Path.Combine(FileSystem.AppDataDirectory, NombreArchivo);
+    private readonly ArchivoJson<List<RespuestaPendiente>> _archivo = new("cola-respuestas.json");
 
     // SemaphoreSlim(1, 1) funciona como un candado que se puede esperar con await: evita que dos envíos
     // (por ejemplo, el de volver la red y el de abrir la App) lean y escriban el archivo al mismo tiempo.
@@ -24,7 +20,24 @@ public class ColaDeRespuestas
         {
             var pendientes = await LeerAsync();
             pendientes.Add(respuesta);
-            await GuardarAsync(pendientes);
+            await _archivo.GuardarAsync(pendientes);
+        }
+        finally
+        {
+            _candado.Release();
+        }
+    }
+
+    /// <summary>
+    /// Las respuestas que todavía no se mandaron. Sirve para que las tomas descargadas de la API (que todavía
+    /// no las conocen) se vean en el teléfono con la respuesta que dio el usuario y no vuelvan a sonar.
+    /// </summary>
+    public async Task<IReadOnlyList<RespuestaPendiente>> ObtenerPendientesAsync()
+    {
+        await _candado.WaitAsync();
+        try
+        {
+            return await LeerAsync();
         }
         finally
         {
@@ -68,7 +81,7 @@ public class ColaDeRespuestas
                 }
 
                 pendientes.RemoveAt(0);
-                await GuardarAsync(pendientes);
+                await _archivo.GuardarAsync(pendientes);
             }
 
             return enviadas;
@@ -79,27 +92,23 @@ public class ColaDeRespuestas
         }
     }
 
-    // Lee la cola del archivo. Si no existe o está dañado, la cola está vacía.
-    private async Task<List<RespuestaPendiente>> LeerAsync()
+    /// <summary>Vacía la cola (al cerrar sesión: las respuestas eran de la cuenta anterior).</summary>
+    public async Task VaciarAsync()
     {
-        if (!File.Exists(_ruta))
-            return new List<RespuestaPendiente>();
-
+        await _candado.WaitAsync();
         try
         {
-            await using var archivo = File.OpenRead(_ruta);
-            return await JsonSerializer.DeserializeAsync<List<RespuestaPendiente>>(archivo, ClienteApi.OpcionesJson)
-                ?? new List<RespuestaPendiente>();
+            _archivo.Borrar();
         }
-        catch (JsonException)
+        finally
         {
-            return new List<RespuestaPendiente>();
+            _candado.Release();
         }
     }
 
-    private async Task GuardarAsync(List<RespuestaPendiente> pendientes)
+    // ?? devuelve una lista vacía si todavía no hay archivo.
+    private async Task<List<RespuestaPendiente>> LeerAsync()
     {
-        await using var archivo = File.Create(_ruta);
-        await JsonSerializer.SerializeAsync(archivo, pendientes, ClienteApi.OpcionesJson);
+        return await _archivo.LeerAsync() ?? new List<RespuestaPendiente>();
     }
 }
