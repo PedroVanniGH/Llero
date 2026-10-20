@@ -59,6 +59,57 @@ public class ConfiguracionAlarma
         MinutosDeEsperaAlPosponer = minutosDeEsperaAlPosponer;
     }
 
+    /// <summary>
+    /// Cuándo vuelve a sonar si nadie respondió: después de sonar y de esperar.
+    /// </summary>
+    /// <param name="inicioDelSonido">Cuándo empezó a sonar, en UTC.</param>
+    public DateTime SegundoSonidoDesde(DateTime inicioDelSonido)
+    {
+        return inicioDelSonido.AddMinutes(MinutosQueSuena + MinutosParaVolverASonar);
+    }
+
+    /// <summary>
+    /// Cuándo pasa a "Sin confirmar" si nadie respondió: al terminar el segundo sonido.
+    /// La App programa las alarmas con la misma cuenta, así el teléfono y el servidor coinciden.
+    /// </summary>
+    /// <param name="inicioDelSonido">Cuándo empezó a sonar, en UTC.</param>
+    public DateTime VencimientoDesde(DateTime inicioDelSonido)
+    {
+        return SegundoSonidoDesde(inicioDelSonido).AddMinutes(MinutosQueSuena);
+    }
+
+    /// <summary>
+    /// Cuándo vence una toma que espera respuesta. Pendiente: el circuito arranca a la hora programada.
+    /// Pospuesta: arranca cuando vuelve a sonar, después de la espera de "Ahora la tomo".
+    /// </summary>
+    /// <returns>La hora de vencimiento en UTC, o null si la toma ya tiene respuesta (no vence).</returns>
+    /// <exception cref="DatoInvalidoException">Si falta la toma.</exception>
+    public DateTime? VencimientoDe(Toma toma)
+    {
+        if (toma is null)
+            throw new DatoInvalidoException("Falta la toma.");
+
+        var inicio = InicioDelSonido(toma.Estado, toma.FechaHoraProgramada, toma.FechaHoraRespuesta);
+        return inicio is null ? null : VencimientoDesde(inicio.Value);
+    }
+
+    /// <summary>
+    /// Cuándo empieza a sonar una toma que espera respuesta: a la hora programada si está Pendiente, o
+    /// después de la espera de "Ahora la tomo" si está Pospuesta. Recibe los datos sueltos (y no una
+    /// <see cref="Toma"/>) para que la App la pueda usar con las tomas que descarga de la API.
+    /// </summary>
+    /// <returns>La hora en UTC, o null si la toma ya tiene respuesta (no suena).</returns>
+    public DateTime? InicioDelSonido(EstadoToma estado, DateTime fechaHoraProgramada, DateTime? fechaHoraRespuesta)
+    {
+        return estado switch
+        {
+            EstadoToma.Pendiente => fechaHoraProgramada,
+            // Pospuesta siempre tiene respuesta (la registró Confirmar); ?? cubre un dato incompleto.
+            EstadoToma.Pospuesta => (fechaHoraRespuesta ?? fechaHoraProgramada).AddMinutes(MinutosDeEsperaAlPosponer),
+            _ => null
+        };
+    }
+
     private static void ValidarRango(int minutos, int maximo, string que)
     {
         if (minutos < 1 || minutos > maximo)

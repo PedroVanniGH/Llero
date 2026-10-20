@@ -76,6 +76,23 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
                     ["perfilesAfectados"] = confirmacion.PerfilesAfectados
                 }
             },
+            IntervaloMasCortoException intervaloMasCorto => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Hace falta confirmar",
+                // Si el usuario acepta, la App repite el pedido con confirmado = true.
+                Extensions = { ["intervaloHoras"] = intervaloMasCorto.IntervaloHoras }
+            },
+            TransicionDeEstadoInvalidaException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "La toma cambió de estado"
+            },
+            TomaYaRespondidaException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "La toma ya tiene respuesta"
+            },
             RolRequeridoException rolRequerido => new ProblemDetails
             {
                 Status = StatusCodes.Status400BadRequest,

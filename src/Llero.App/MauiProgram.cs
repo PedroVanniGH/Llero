@@ -38,6 +38,20 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IServicioPerfiles, ServicioPerfiles>();
 		builder.Services.AddSingleton<IServicioVinculos, ServicioVinculos>();
 
+		// Tomas, historial y configuración de alarmas (Tema 3, Issue #9). Singleton: la cola de respuestas
+		// y la suscripción al cambio de conexión tienen que ser una sola en toda la App.
+		builder.Services.AddSingleton<ColaDeRespuestas>();
+		builder.Services.AddSingleton<IServicioTomas, ServicioTomas>();
+		builder.Services.AddSingleton<IExportadorHistorial, Platforms.Android.ExportadorHistorialPdf>();
+		builder.Services.AddSingleton<IServicioHistorial, ServicioHistorial>();
+		builder.Services.AddSingleton<IServicioConfiguracionAlarmas, ServicioConfiguracionAlarmas>();
+
+		// Alarmas locales: suenan sin internet y sin servidor. Las implementaciones de Android están en Platforms/Android/Alarmas.
+		builder.Services.AddSingleton<AlmacenDeTomas>();
+		builder.Services.AddSingleton<IProgramadorDeAlarmas, Platforms.Android.Alarmas.ProgramadorDeAlarmasAndroid>();
+		builder.Services.AddSingleton<IPermisosDeAlarmas, Platforms.Android.Alarmas.PermisosDeAlarmasAndroid>();
+		builder.Services.AddSingleton<SincronizadorDeAlarmas>();
+
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
 

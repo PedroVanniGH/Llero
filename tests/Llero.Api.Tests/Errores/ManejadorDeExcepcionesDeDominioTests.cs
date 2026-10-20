@@ -65,6 +65,41 @@ public class ManejadorDeExcepcionesDeDominioTests
     }
 
     [Fact]
+    public void CrearDetalle_IntervaloMasCorto_Es409ConElIntervalo()
+    {
+        var excepcion = new IntervaloMasCortoException(8);
+
+        var detalle = ManejadorDeExcepcionesDeDominio.CrearDetalle(excepcion);
+
+        Assert.Equal(StatusCodes.Status409Conflict, detalle.Status);
+        Assert.Equal(excepcion.Message, detalle.Detail);
+        Assert.Equal(8, detalle.Extensions["intervaloHoras"]);
+    }
+
+    [Fact]
+    public void CrearDetalle_TransicionDeEstadoInvalida_Es409()
+    {
+        // La toma cambió de estado (por ejemplo, el cron la marcó Sin confirmar): es un conflicto, no un dato mal escrito.
+        var excepcion = new TransicionDeEstadoInvalidaException(EstadoToma.Tomada, EstadoToma.Pospuesta);
+
+        var detalle = ManejadorDeExcepcionesDeDominio.CrearDetalle(excepcion);
+
+        Assert.Equal(StatusCodes.Status409Conflict, detalle.Status);
+        Assert.Equal(excepcion.Message, detalle.Detail);
+    }
+
+    [Fact]
+    public void CrearDetalle_TomaYaRespondida_Es409()
+    {
+        var excepcion = new TomaYaRespondidaException();
+
+        var detalle = ManejadorDeExcepcionesDeDominio.CrearDetalle(excepcion);
+
+        Assert.Equal(StatusCodes.Status409Conflict, detalle.Status);
+        Assert.Equal(excepcion.Message, detalle.Detail);
+    }
+
+    [Fact]
     public void CrearDetalle_RolRequerido_Es400ConElRolQueFalta()
     {
         var excepcion = new RolRequeridoException(TipoVinculo.Profesional);

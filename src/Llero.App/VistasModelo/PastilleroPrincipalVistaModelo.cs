@@ -16,6 +16,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
 {
     private readonly IServicioAutenticacion _autenticacion;
     private readonly IServicioPastillero _servicioPastillero;
+    private readonly SincronizadorDeAlarmas _alarmas;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero), nameof(PastilleroVacio), nameof(SubtituloPastillero))]
@@ -68,10 +69,11 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         ? string.Empty
         : $"{(Pastillero.Modalidad == ModalidadPastillero.Semanal ? "Semanal" : "Diario")} · {Pastillero.Momentos.Count} momentos por día";
 
-    public PastilleroPrincipalVistaModelo(IServicioAutenticacion autenticacion, IServicioPastillero servicioPastillero)
+    public PastilleroPrincipalVistaModelo(IServicioAutenticacion autenticacion, IServicioPastillero servicioPastillero, SincronizadorDeAlarmas alarmas)
     {
         _autenticacion = autenticacion;
         _servicioPastillero = servicioPastillero;
+        _alarmas = alarmas;
     }
 
     [RelayCommand]
@@ -112,6 +114,8 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
 
     public async Task CerrarSesionAsync()
     {
+        // Cerrar sesión a propósito cancela las alarmas de esta cuenta (si solo vence el token, siguen sonando).
+        await _alarmas.DetenerAsync();
         _autenticacion.CerrarSesion();
         Pastillero = null;
         await Shell.Current.GoToAsync("//ingresar");
