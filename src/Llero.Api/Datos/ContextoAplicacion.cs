@@ -18,6 +18,7 @@ public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
     public DbSet<Medicamento> Medicamentos => Set<Medicamento>();
     public DbSet<Momento> Momentos => Set<Momento>();
     public DbSet<Pastillero> Pastilleros => Set<Pastillero>();
+    public DbSet<PlantillaPastillero> PlantillasPastilleros => Set<PlantillaPastillero>();
     public DbSet<Perfil> Perfiles => Set<Perfil>();
     public DbSet<Toma> Tomas => Set<Toma>();
     public DbSet<Vinculo> Vinculos => Set<Vinculo>();

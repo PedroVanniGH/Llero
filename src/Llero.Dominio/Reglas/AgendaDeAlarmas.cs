@@ -29,17 +29,21 @@ public static class AgendaDeAlarmas
         {
             var ids = grupo.Select(t => t.TomaId).ToList();
 
-            AgregarSiFalta(alarmas, new AlarmaProgramada(grupo.Key, ids, 1), ahora);
-            AgregarSiFalta(alarmas, new AlarmaProgramada(configuracion.SegundoSonidoDesde(grupo.Key), ids, 2), ahora);
+            AgregarSiFalta(alarmas, new AlarmaProgramada(grupo.Key, ids, 1), configuracion, ahora);
+            AgregarSiFalta(alarmas, new AlarmaProgramada(configuracion.SegundoSonidoDesde(grupo.Key), ids, 2), configuracion, ahora);
         }
 
         return alarmas.OrderBy(a => a.Hora).ThenBy(a => a.NumeroDeSonido).ToList();
     }
 
-    // Un sonido que ya pasó no se programa (Android lo haría sonar enseguida).
-    private static void AgregarSiFalta(List<AlarmaProgramada> alarmas, AlarmaProgramada alarma, DateTime ahora)
+    // Un sonido futuro se programa a su hora. Si ya empezó pero todavía debería estar sonando (por ejemplo, la App
+    // sincronizó 40 segundos tarde), suena ahora: si no, el usuario esperaría al próximo sonido sin enterarse.
+    // Un sonido que ya terminó no se programa.
+    private static void AgregarSiFalta(List<AlarmaProgramada> alarmas, AlarmaProgramada alarma, ConfiguracionAlarma configuracion, DateTime ahora)
     {
         if (alarma.Hora >= ahora)
             alarmas.Add(alarma);
+        else if (alarma.Hora.AddMinutes(configuracion.MinutosQueSuena) > ahora)
+            alarmas.Add(alarma with { Hora = ahora });
     }
 }

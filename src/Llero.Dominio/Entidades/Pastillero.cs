@@ -33,6 +33,22 @@ public class Pastillero
     /// <summary>Indica si algún casillero tiene medicamentos cargados.</summary>
     public bool TieneMedicamentos => _casilleros.Any(c => c.Medicamentos.Count > 0);
 
+    internal void AplicarConfiguracionValidada(Pastillero candidato)
+    {
+        ValidarQueNoTengaMedicamentos();
+        Diseno = candidato.Diseno;
+        Modalidad = candidato.Modalidad;
+        _casilleros.Clear();
+        _momentos.Clear();
+        foreach (var momento in candidato.Momentos)
+            _momentos.Add(new Momento(momento.Parte, momento.HoraConfigurada, Id));
+        OrdenarMomentos();
+        ArmarCasilleros();
+        foreach (var casillero in candidato.Casilleros)
+            foreach (var medicamento in casillero.Medicamentos)
+                AgregarMedicamento(casillero.Dia, casillero.Momento.Parte, medicamento);
+    }
+
     /// <param name="horas">
     /// La hora de cada parte del día que tiene el pastillero. Es un diccionario porque no admite
     /// claves repetidas: no se puede pasar dos veces la misma parte del día.
@@ -159,11 +175,14 @@ public class Pastillero
         if (medicamento is null)
             throw new DatoInvalidoException("No se puede agregar un medicamento vacío al pastillero.");
 
+        medicamento.VerificarQueEsteActivo();
+
         var casillero = _casilleros.FirstOrDefault(c => c.Dia == dia && c.Momento.Parte == parte)
             ?? throw new DatoInvalidoException("El pastillero no tiene esa cajita.");
 
         if (medicamento.EsCadaXHoras
-            && _casilleros.Any(c => c.Dia == dia && c != casillero && c.Medicamentos.Contains(medicamento)))
+            && _casilleros.Any(c => c.Dia == dia && c != casillero
+                && c.Medicamentos.Any(m => m.Id == medicamento.Id)))
             throw new DatoInvalidoException(
                 $"{medicamento.Nombre} se toma cada {medicamento.IntervaloHoras} horas: va en una sola cajita por día.");
 

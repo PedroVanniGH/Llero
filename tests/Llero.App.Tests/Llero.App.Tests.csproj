@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Llero.Dominio/Llero.Dominio.csproj" />
+  </ItemGroup>
+  <!-- Compila el código real independiente de Android, sin requerir MAUI para estas pruebas. -->
+  <ItemGroup>
+    <Compile Include="../../src/Llero.App/Modelos/DatosProgramacionMedicamento.cs" Link="App/DatosProgramacionMedicamento.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/PlantillaPastilleroInfo.cs" Link="App/PlantillaPastilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IServicioPlantillas.cs" Link="App/IServicioPlantillas.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/ServicioPlantillas.cs" Link="App/ServicioPlantillas.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/PastilleroInfo.cs" Link="App/PastilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/MomentoInfo.cs" Link="App/MomentoInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/CasilleroInfo.cs" Link="App/CasilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DatosCreacionPastillero.cs" Link="App/DatosCreacionPastillero.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IServicioPastilleros.cs" Link="App/IServicioPastilleros.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/ServicioPastilleros.cs" Link="App/ServicioPastilleros.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/MedicamentoInfo.cs" Link="App/MedicamentoInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DatosCreacionMedicamento.cs" Link="App/DatosCreacionMedicamento.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DatosModificacionMedicamento.cs" Link="App/DatosModificacionMedicamento.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IServicioMedicamentos.cs" Link="App/IServicioMedicamentos.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IActualizadorAlarmasMedicamentos.cs" Link="App/IActualizadorAlarmasMedicamentos.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IActualizadorAlarmasPastilleros.cs" Link="App/IActualizadorAlarmasPastilleros.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/ServicioMedicamentos.cs" Link="App/ServicioMedicamentos.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IServicioAutenticacion.cs" Link="App/IServicioAutenticacion.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/SesionUsuario.cs" Link="App/SesionUsuario.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/Api/*.cs" Link="App/Api/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
