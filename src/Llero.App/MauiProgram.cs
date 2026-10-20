@@ -46,6 +46,12 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IServicioHistorial, ServicioHistorial>();
 		builder.Services.AddSingleton<IServicioConfiguracionAlarmas, ServicioConfiguracionAlarmas>();
 
+		// Alarmas locales: suenan sin internet y sin servidor. Las implementaciones de Android están en Platforms/Android/Alarmas.
+		builder.Services.AddSingleton<AlmacenDeTomas>();
+		builder.Services.AddSingleton<IProgramadorDeAlarmas, Platforms.Android.Alarmas.ProgramadorDeAlarmasAndroid>();
+		builder.Services.AddSingleton<IPermisosDeAlarmas, Platforms.Android.Alarmas.PermisosDeAlarmasAndroid>();
+		builder.Services.AddSingleton<SincronizadorDeAlarmas>();
+
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
 
