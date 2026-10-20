@@ -29,3 +29,9 @@ Content-Type: application/json
 }
 
 ###
+
+### Revisar tomas (lo llama cron-job.org cada 5 minutos). Sin la clave o con otra, devuelve 401.
+POST {{Llero.Api_HostAddress}}/revisar-tomas
+X-Clave-Revision: tu-clave-cron
+
+###

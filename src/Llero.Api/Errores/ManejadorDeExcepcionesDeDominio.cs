@@ -70,6 +70,11 @@ public class ManejadorDeExcepcionesDeDominio : IExceptionHandler
                 // Si el usuario acepta, la App repite el pedido con confirmado = true.
                 Extensions = { ["intervaloHoras"] = intervaloMasCorto.IntervaloHoras }
             },
+            TransicionDeEstadoInvalidaException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "La toma cambió de estado"
+            },
             TomaYaRespondidaException => new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict,

@@ -59,6 +59,45 @@ public class ConfiguracionAlarma
         MinutosDeEsperaAlPosponer = minutosDeEsperaAlPosponer;
     }
 
+    /// <summary>
+    /// Cuándo vuelve a sonar si nadie respondió: después de sonar y de esperar.
+    /// </summary>
+    /// <param name="inicioDelSonido">Cuándo empezó a sonar, en UTC.</param>
+    public DateTime SegundoSonidoDesde(DateTime inicioDelSonido)
+    {
+        return inicioDelSonido.AddMinutes(MinutosQueSuena + MinutosParaVolverASonar);
+    }
+
+    /// <summary>
+    /// Cuándo pasa a "Sin confirmar" si nadie respondió: al terminar el segundo sonido.
+    /// La App programa las alarmas con la misma cuenta, así el teléfono y el servidor coinciden.
+    /// </summary>
+    /// <param name="inicioDelSonido">Cuándo empezó a sonar, en UTC.</param>
+    public DateTime VencimientoDesde(DateTime inicioDelSonido)
+    {
+        return SegundoSonidoDesde(inicioDelSonido).AddMinutes(MinutosQueSuena);
+    }
+
+    /// <summary>
+    /// Cuándo vence una toma que espera respuesta. Pendiente: el circuito arranca a la hora programada.
+    /// Pospuesta: arranca cuando vuelve a sonar, después de la espera de "Ahora la tomo".
+    /// </summary>
+    /// <returns>La hora de vencimiento en UTC, o null si la toma ya tiene respuesta (no vence).</returns>
+    /// <exception cref="DatoInvalidoException">Si falta la toma.</exception>
+    public DateTime? VencimientoDe(Toma toma)
+    {
+        if (toma is null)
+            throw new DatoInvalidoException("Falta la toma.");
+
+        // Pospuesta siempre tiene FechaHoraRespuesta: la registró Confirmar.
+        return toma.Estado switch
+        {
+            EstadoToma.Pendiente => VencimientoDesde(toma.FechaHoraProgramada),
+            EstadoToma.Pospuesta => VencimientoDesde(toma.FechaHoraRespuesta!.Value.AddMinutes(MinutosDeEsperaAlPosponer)),
+            _ => null
+        };
+    }
+
     private static void ValidarRango(int minutos, int maximo, string que)
     {
         if (minutos < 1 || minutos > maximo)
