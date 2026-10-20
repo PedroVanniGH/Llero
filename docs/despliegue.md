@@ -24,7 +24,22 @@ En Azure los `:` de la configuración se escriben `__` (doble guion bajo). Los v
 | Configuración de aplicación | `Cron__ClaveSecreta` | La misma clave que usa cron-job.org en `X-Clave-Revision` |
 | Cadenas de conexión | `BaseDeDatos` (tipo **Custom**) | Cadena .NET de `llero_produccion` |
 
+## Publicar una versión nueva (automático)
+
+Al mergear a main un cambio en `src/Llero.Api`, `src/Llero.Dominio` o `tests`, GitHub Actions
+(`.github/workflows/publicar-api.yml`) corre los tests y, si pasan, publica la API en Azure. Se ve en la pestaña
+**Actions** del repositorio. También se puede correr a mano con **Run workflow**.
+
+- **Las migraciones siguen siendo a mano:** si el cambio trae una migración nueva, aplicarla a producción
+  (paso 1 de abajo) **antes** de mergear, o la API publicada va a fallar al usar las tablas nuevas.
+- **Credencial:** el secreto `AZURE_WEBAPP_PUBLISH_PROFILE` del repositorio (Settings → Secrets and variables →
+  Actions) tiene el perfil de publicación de la Web App. Si se filtra o deja de funcionar: en Azure, Información
+  general → **Restablecer perfil de publicación**, descargarlo de nuevo y reemplazar el secreto.
+
 ## Publicar una versión nueva (manual)
+
+Sirve si GitHub Actions no anda o para publicar algo sin mergear.
+
 
 1. **Migraciones nuevas primero.** Si el cambio trae migraciones, aplicarlas a producción antes de subir la API:
 
@@ -45,8 +60,6 @@ En Azure los `:` de la configuración se escriben `__` (doble guion bajo). Los v
 4. **Probar:** `POST /revisar-tomas` sin clave tiene que responder **401**, e ingresar con una cuenta inexistente
    también **401** (si da **500**, la API no llega a la base: revisar la cadena de conexión).
 
-Pendiente: publicación automática con GitHub Actions al mergear a main (necesita una credencial de Azure cargada
-en el repositorio por su dueño).
 
 ## Planes gratuitos: qué esperar
 
