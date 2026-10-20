@@ -22,7 +22,7 @@ public static class NotificacionDeAlarma
 
         int id = IdDeNotificacion(alarma.TomaIds);
         bool varias = alarma.TomaIds.Count > 1;
-        var abrir = AbrirApp(contexto, id);
+        var abrir = AbrirApp(contexto, id, alarma.TomaIds);
 
         // Los métodos del Builder de Android devuelven el mismo Builder; se llaman uno por línea
         // (en vez de encadenarlos) porque el enlace con C# los marca como posiblemente null.
@@ -95,9 +95,11 @@ public static class NotificacionDeAlarma
         administrador.CreateNotificationChannel(canal);
     }
 
-    private static PendingIntent AbrirApp(Context contexto, int id)
+    // Abre la App en la pantalla de alarma: MainActivity lee las tomas del Intent.
+    private static PendingIntent AbrirApp(Context contexto, int id, IReadOnlyList<Guid> tomaIds)
     {
         var intent = new Intent(contexto, typeof(MainActivity)).AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
+        DatosDeAlarma.EscribirTomas(intent, tomaIds);
         return PendingIntent.GetActivity(contexto, id, intent, DatosDeAlarma.Banderas(PendingIntentFlags.UpdateCurrent))!;
     }
 

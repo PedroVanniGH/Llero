@@ -34,7 +34,7 @@ public class ProgramadorDeAlarmasAndroid : IProgramadorDeAlarmas
 
             if (PuedeUsarAlarmasExactas(administrador))
             {
-                var info = new AlarmManager.AlarmClockInfo(milisegundos, AbrirApp(contexto, numero));
+                var info = new AlarmManager.AlarmClockInfo(milisegundos, AbrirApp(contexto, numero, alarma.TomaIds));
                 administrador.SetAlarmClock(info, aviso);
             }
             else if (OperatingSystem.IsAndroidVersionAtLeast(23))
@@ -58,6 +58,12 @@ public class ProgramadorDeAlarmasAndroid : IProgramadorDeAlarmas
         Preferences.Default.Set(ClaveCantidad, 0);
 
         NotificationManagerCompat.From(contexto)!.CancelAll();
+    }
+
+    public void CerrarAviso(IReadOnlyList<Guid> tomaIds)
+    {
+        if (tomaIds.Count > 0)
+            NotificacionDeAlarma.Cerrar(global::Android.App.Application.Context, NotificacionDeAlarma.IdDeNotificacion(tomaIds));
     }
 
     /// <summary>
@@ -90,10 +96,11 @@ public class ProgramadorDeAlarmasAndroid : IProgramadorDeAlarmas
         }
     }
 
-    // Lo que se abre al tocar el ícono de alarma de la barra de estado: la App.
-    private static PendingIntent AbrirApp(Context contexto, int numero)
+    // Lo que se abre al tocar el ícono de alarma de la barra de estado: la App en la pantalla de esa alarma.
+    private static PendingIntent AbrirApp(Context contexto, int numero, IReadOnlyList<Guid> tomaIds)
     {
         var intent = new Intent(contexto, typeof(MainActivity)).AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
+        DatosDeAlarma.EscribirTomas(intent, tomaIds);
         return PendingIntent.GetActivity(contexto, numero, intent, DatosDeAlarma.Banderas(PendingIntentFlags.UpdateCurrent))!;
     }
 }

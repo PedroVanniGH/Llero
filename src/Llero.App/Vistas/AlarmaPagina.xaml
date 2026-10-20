@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             x:Class="Llero.App.Vistas.AlarmaPagina"
+             x:DataType="vm:AlarmaVistaModelo"
+             Title="Alarma"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,40,24,32" Spacing="20">
+
+            <!-- Encabezado: la hora va en texto grande, para leerla de lejos -->
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Es hora de tu medicación"
+                       Style="{StaticResource Titulo}"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="{Binding HoraDeLaAlarma, StringFormat='Toma de las {0}'}"
+                       Style="{StaticResource Subtitulo}" />
+            </VerticalStackLayout>
+
+            <!-- Atajo: solo con más de una pastilla pendiente -->
+            <Button Text="Tomé todas"
+                    Command="{Binding TomeTodasCommand}"
+                    IsVisible="{Binding HayVariasPendientes}"
+                    SemanticProperties.Hint="Marca como tomadas todas las pastillas de esta alarma" />
+
+            <!-- Una tarjeta por pastilla -->
+            <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Filas}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FilaAlarma">
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="12">
+
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                    <!-- El color de la pastilla ayuda a reconocerla; el nombre siempre va en texto -->
+                                    <Ellipse Fill="{Binding ColorPastilla}"
+                                             Stroke="{StaticResource Borde}"
+                                             StrokeThickness="1.5"
+                                             WidthRequest="40" HeightRequest="40"
+                                             VerticalOptions="Center"
+                                             SemanticProperties.Description="{Binding Nombre, StringFormat='Color de {0}'}" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="20" />
+                                        <Label Text="{Binding Dosis}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <!-- Estado en palabras -->
+                                <Border Style="{StaticResource ChipAviso}">
+                                    <Label Text="{Binding TextoEstado}" FontFamily="NunitoBold" FontSize="{StaticResource TamanoTextoChico}" />
+                                </Border>
+
+                                <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="No se pudo registrar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                                        <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding HayAviso}">
+                                    <Label Text="{Binding MensajeAviso}" FontSize="{StaticResource TamanoTextoChico}" />
+                                </Border>
+
+                                <!-- Botones grandes, uno por fila: fáciles de tocar y sin arrastrar -->
+                                <VerticalStackLayout Spacing="10" IsVisible="{Binding MuestraBotones}">
+                                    <Button Text="La tomé" Command="{Binding LaTomeCommand}" />
+                                    <Button Text="No la tomé" Command="{Binding NoLaTomeCommand}" Style="{StaticResource BotonSecundario}" />
+                                    <Button Text="Ahora la tomo"
+                                            Command="{Binding AhoraLaTomoCommand}"
+                                            IsVisible="{Binding PuedePosponer}"
+                                            Style="{StaticResource BotonSecundario}"
+                                            SemanticProperties.Hint="Vuelve a sonar en unos minutos" />
+                                </VerticalStackLayout>
+
+                                <!-- Fuera de los 15 minutos: se pide la hora real -->
+                                <VerticalStackLayout Spacing="10" IsVisible="{Binding PideHoraReal}">
+                                    <Label Text="¿A qué hora la tomaste?" FontFamily="NunitoBold" />
+                                    <Border Style="{StaticResource CajaCampo}">
+                                        <TimePicker Time="{Binding HoraReal}"
+                                                    Format="HH:mm"
+                                                    FontSize="20"
+                                                    SemanticProperties.Description="Hora en que la tomaste" />
+                                    </Border>
+                                    <Button Text="Registrar" Command="{Binding RegistrarHoraRealCommand}" />
+                                    <Button Text="Cancelar" Command="{Binding CancelarHoraRealCommand}" Style="{StaticResource BotonTexto}" />
+                                </VerticalStackLayout>
+
+                                <HorizontalStackLayout Spacing="10" IsVisible="{Binding EstaEnviando}" HorizontalOptions="Center">
+                                    <ActivityIndicator IsRunning="{Binding EstaEnviando}" VerticalOptions="Center" />
+                                    <Label Text="Registrando…" VerticalOptions="Center" FontFamily="NunitoBold" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding NoSeEncontraron}">
+                <Label Text="No encontramos las tomas de esta alarma en el teléfono. Abrí el pastillero para actualizarlas." />
+            </Border>
+
+            <!-- Cuando no queda ninguna pendiente -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding PuedeVolver}">
+                <Label Text="Listo, no quedan pastillas por responder en esta alarma."
+                       HorizontalTextAlignment="Center"
+                       FontFamily="NunitoBold"
+                       IsVisible="{Binding TodasAtendidas}" />
+                <Button Text="Volver al pastillero" Command="{Binding VolverCommand}" Style="{StaticResource BotonSecundario}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
