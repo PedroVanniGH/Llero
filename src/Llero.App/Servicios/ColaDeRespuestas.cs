@@ -1,0 +1,105 @@
+using System.Text.Json;
+
+namespace Llero.App.Servicios;
+
+/// <summary>
+/// Cola de respuestas sin conexión. Se guarda como JSON en la carpeta privada de la App, así sobrevive
+/// si se cierra la App o se apaga el teléfono, y se manda en orden (primero la más vieja) cuando vuelve la red.
+/// </summary>
+public class ColaDeRespuestas
+{
+    private const string NombreArchivo = "cola-respuestas.json";
+
+    private readonly string _ruta = Path.Combine(FileSystem.AppDataDirectory, NombreArchivo);
+
+    // SemaphoreSlim(1, 1) funciona como un candado que se puede esperar con await: evita que dos envíos
+    // (por ejemplo, el de volver la red y el de abrir la App) lean y escriban el archivo al mismo tiempo.
+    private readonly SemaphoreSlim _candado = new(1, 1);
+
+    /// <summary>Guarda una respuesta al final de la cola.</summary>
+    public async Task AgregarAsync(RespuestaPendiente respuesta)
+    {
+        await _candado.WaitAsync();
+        try
+        {
+            var pendientes = await LeerAsync();
+            pendientes.Add(respuesta);
+            await GuardarAsync(pendientes);
+        }
+        finally
+        {
+            _candado.Release();
+        }
+    }
+
+    /// <summary>
+    /// Manda las respuestas en orden con la función que recibe. Si no hay conexión o el error es transitorio
+    /// (sesión vencida, servidor caído), se detiene y deja el resto para la próxima. Si la API rechaza una
+    /// respuesta para siempre (por ejemplo, 409 porque la toma ya cambió), la descarta y sigue con la siguiente.
+    /// </summary>
+    /// <param name="enviar">Función que manda una respuesta a la API (la pone el servicio de tomas).</param>
+    /// <returns>Cuántas respuestas aceptó la API.</returns>
+    public async Task<int> EnviarPendientesAsync(Func<RespuestaPendiente, Task> enviar)
+    {
+        await _candado.WaitAsync();
+        try
+        {
+            var pendientes = await LeerAsync();
+            int enviadas = 0;
+
+            while (pendientes.Count > 0)
+            {
+                try
+                {
+                    await enviar(pendientes[0]);
+                    enviadas++;
+                }
+                catch (SinConexionException)
+                {
+                    break;
+                }
+                catch (ErrorDeApiException error) when (error.EsTransitorio)
+                {
+                    break;
+                }
+                catch (ErrorDeApiException)
+                {
+                    // Rechazo definitivo: reintentarla no sirve y bloquearía a las que vienen atrás.
+                }
+
+                pendientes.RemoveAt(0);
+                await GuardarAsync(pendientes);
+            }
+
+            return enviadas;
+        }
+        finally
+        {
+            _candado.Release();
+        }
+    }
+
+    // Lee la cola del archivo. Si no existe o está dañado, la cola está vacía.
+    private async Task<List<RespuestaPendiente>> LeerAsync()
+    {
+        if (!File.Exists(_ruta))
+            return new List<RespuestaPendiente>();
+
+        try
+        {
+            await using var archivo = File.OpenRead(_ruta);
+            return await JsonSerializer.DeserializeAsync<List<RespuestaPendiente>>(archivo, ClienteApi.OpcionesJson)
+                ?? new List<RespuestaPendiente>();
+        }
+        catch (JsonException)
+        {
+            return new List<RespuestaPendiente>();
+        }
+    }
+
+    private async Task GuardarAsync(List<RespuestaPendiente> pendientes)
+    {
+        await using var archivo = File.Create(_ruta);
+        await JsonSerializer.SerializeAsync(archivo, pendientes, ClienteApi.OpcionesJson);
+    }
+}

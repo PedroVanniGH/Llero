@@ -76,7 +76,7 @@ public class ServicioAutenticacion : IServicioAutenticacion
         }
 
         if (!respuesta.IsSuccessStatusCode)
-            throw new AutenticacionException(await LeerMensajeDeErrorAsync(respuesta));
+            throw new AutenticacionException(await LectorDeErrores.LeerMensajeAsync(respuesta));
 
         var sesion = await respuesta.Content.ReadFromJsonAsync<SesionUsuario>(OpcionesJson)
             ?? throw new AutenticacionException("El servidor respondió algo inesperado. Probá de nuevo en unos minutos.");
@@ -84,39 +84,5 @@ public class ServicioAutenticacion : IServicioAutenticacion
         await SecureStorage.Default.SetAsync(ClaveSesion, JsonSerializer.Serialize(sesion, OpcionesJson));
         SesionActual = sesion;
         return sesion;
-    }
-
-    // La API responde los errores con ProblemDetails: un 401 trae el mensaje en "detail" y un 400
-    // de validación trae la lista en "errors". Nunca se muestran detalles internos del servidor.
-    private static async Task<string> LeerMensajeDeErrorAsync(HttpResponseMessage respuesta)
-    {
-        const string MensajeGenerico = "No pudimos completar la operación. Probá de nuevo en unos minutos.";
-
-        try
-        {
-            using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
-            var raiz = documento.RootElement;
-
-            if (raiz.TryGetProperty("errors", out var errores) && errores.ValueKind == JsonValueKind.Object)
-            {
-                var mensajes = errores.EnumerateObject()
-                    .SelectMany(campo => campo.Value.EnumerateArray())
-                    .Select(mensaje => mensaje.GetString())
-                    .Where(mensaje => !string.IsNullOrWhiteSpace(mensaje));
-
-                var unidos = string.Join("\n", mensajes);
-                if (unidos.Length > 0)
-                    return unidos;
-            }
-
-            if (raiz.TryGetProperty("detail", out var detalle) && detalle.GetString() is { Length: > 0 } texto)
-                return texto;
-        }
-        catch (JsonException)
-        {
-            // La respuesta no era JSON (por ejemplo, una página de error del hosting).
-        }
-
-        return MensajeGenerico;
     }
 }

@@ -32,6 +32,15 @@ public static class MauiProgram
 		});
 		builder.Services.AddSingleton<IServicioAutenticacion, ServicioAutenticacion>();
 
+		// Tomas, historial y configuración de alarmas (Tema 3, Issue #9). Singleton: la cola de respuestas
+		// y la suscripción al cambio de conexión tienen que ser una sola en toda la App.
+		builder.Services.AddSingleton<ClienteApi>();
+		builder.Services.AddSingleton<ColaDeRespuestas>();
+		builder.Services.AddSingleton<IServicioTomas, ServicioTomas>();
+		builder.Services.AddSingleton<IExportadorHistorial, Platforms.Android.ExportadorHistorialPdf>();
+		builder.Services.AddSingleton<IServicioHistorial, ServicioHistorial>();
+		builder.Services.AddSingleton<IServicioConfiguracionAlarmas, ServicioConfiguracionAlarmas>();
+
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
 
