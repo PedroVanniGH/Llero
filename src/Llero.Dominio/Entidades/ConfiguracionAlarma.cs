@@ -89,11 +89,23 @@ public class ConfiguracionAlarma
         if (toma is null)
             throw new DatoInvalidoException("Falta la toma.");
 
-        // Pospuesta siempre tiene FechaHoraRespuesta: la registró Confirmar.
-        return toma.Estado switch
+        var inicio = InicioDelSonido(toma.Estado, toma.FechaHoraProgramada, toma.FechaHoraRespuesta);
+        return inicio is null ? null : VencimientoDesde(inicio.Value);
+    }
+
+    /// <summary>
+    /// Cuándo empieza a sonar una toma que espera respuesta: a la hora programada si está Pendiente, o
+    /// después de la espera de "Ahora la tomo" si está Pospuesta. Recibe los datos sueltos (y no una
+    /// <see cref="Toma"/>) para que la App la pueda usar con las tomas que descarga de la API.
+    /// </summary>
+    /// <returns>La hora en UTC, o null si la toma ya tiene respuesta (no suena).</returns>
+    public DateTime? InicioDelSonido(EstadoToma estado, DateTime fechaHoraProgramada, DateTime? fechaHoraRespuesta)
+    {
+        return estado switch
         {
-            EstadoToma.Pendiente => VencimientoDesde(toma.FechaHoraProgramada),
-            EstadoToma.Pospuesta => VencimientoDesde(toma.FechaHoraRespuesta!.Value.AddMinutes(MinutosDeEsperaAlPosponer)),
+            EstadoToma.Pendiente => fechaHoraProgramada,
+            // Pospuesta siempre tiene respuesta (la registró Confirmar); ?? cubre un dato incompleto.
+            EstadoToma.Pospuesta => (fechaHoraRespuesta ?? fechaHoraProgramada).AddMinutes(MinutosDeEsperaAlPosponer),
             _ => null
         };
     }
