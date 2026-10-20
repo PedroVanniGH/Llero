@@ -11,8 +11,9 @@ namespace Llero.App.Servicios;
 public interface IServicioTomas
 {
     /// <summary>
-    /// Se dispara cuando la API aceptó una respuesta (también las de la cola), para que quien programa
-    /// las alarmas vuelva a calcularlas.
+    /// Se dispara cuando cambia alguna toma: la API aceptó una respuesta (también las de la cola) o una respuesta
+    /// quedó guardada en la cola por falta de conexión. Quien programa las alarmas las vuelve a calcular, así
+    /// no suena una toma que el usuario ya respondió.
     /// </summary>
     event EventHandler? TomasCambiaron;
 
