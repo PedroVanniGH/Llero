@@ -85,6 +85,42 @@ public class AgendaDeAlarmasTests
     }
 
     [Fact]
+    public void Planificar_SonidoQueDeberiaEstarSonando_SuenaAhora()
+    {
+        // Suena 1 minuto desde las 8:00; la App sincroniza a las 8:00:40, mientras debería estar sonando.
+        var toma = Pendiente(Ocho);
+        var ahora = Ocho.AddSeconds(40);
+
+        var alarmas = AgendaDeAlarmas.Planificar([toma], DeFabrica, ahora);
+
+        Assert.Equal(2, alarmas.Count);
+        Assert.Equal(ahora, alarmas[0].Hora);
+        Assert.Equal(1, alarmas[0].NumeroDeSonido);
+        Assert.Equal(Ocho.AddMinutes(6), alarmas[1].Hora);
+    }
+
+    [Fact]
+    public void Planificar_SegundoSonidoQueDeberiaEstarSonando_SuenaAhora()
+    {
+        var toma = Pendiente(Ocho);
+        var ahora = Ocho.AddMinutes(6).AddSeconds(30);
+
+        var alarma = Assert.Single(AgendaDeAlarmas.Planificar([toma], DeFabrica, ahora));
+
+        Assert.Equal(ahora, alarma.Hora);
+        Assert.Equal(2, alarma.NumeroDeSonido);
+    }
+
+    [Fact]
+    public void Planificar_SonidoQueTerminoJusto_NoVuelveASonar()
+    {
+        // A las 8:01 el primer sonido (de 1 minuto) ya terminó: queda solo el segundo.
+        var alarma = Assert.Single(AgendaDeAlarmas.Planificar([Pendiente(Ocho)], DeFabrica, Ocho.AddMinutes(1)));
+
+        Assert.Equal(2, alarma.NumeroDeSonido);
+    }
+
+    [Fact]
     public void Planificar_UsaLaConfiguracionDelUsuario()
     {
         var configuracion = new ConfiguracionAlarma("usuario-1");
