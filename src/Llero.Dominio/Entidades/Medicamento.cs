@@ -69,14 +69,7 @@ public class Medicamento
         if (perfilId == Guid.Empty)
             throw new DatoInvalidoException("El medicamento tiene que pertenecer a un perfil.");
 
-        if (string.IsNullOrWhiteSpace(nombre))
-            throw new DatoInvalidoException("El nombre del medicamento es obligatorio.");
-
-        if (string.IsNullOrWhiteSpace(dosis))
-            throw new DatoInvalidoException("La dosis es obligatoria.");
-
-        if (color is null || !FormatoColor.IsMatch(color))
-            throw new DatoInvalidoException("El color tiene que tener el formato #RRGGBB (por ejemplo, #FF8800).");
+        ValidarDatosEditables(nombre, dosis, color, forma, umbralReposicion, indicaciones);
 
         // Sin intervalo (null) se toma a hora fija; con intervalo, tiene que ser razonable.
         if (intervaloHoras is < 1 or > 24)
@@ -105,9 +98,6 @@ public class Medicamento
         if (stock < 0)
             throw new DatoInvalidoException("El stock no puede ser negativo.");
 
-        if (umbralReposicion < 0)
-            throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
-
         Id = Guid.NewGuid();
         PerfilId = perfilId;
         Tipo = tipo;
@@ -131,6 +121,63 @@ public class Medicamento
         Dosis = null!;
         Color = null!;
         Indicaciones = null!;
+    }
+
+    /// <summary>
+    /// Edita los datos descriptivos y el umbral de aviso. Conserva la identidad, el dueño,
+    /// el stock y la programación del tratamiento. Primero valida todo: si falla algún dato,
+    /// ninguna propiedad cambia.
+    /// </summary>
+    public void Modificar(
+        string nombre,
+        string dosis,
+        string color,
+        FormaMedicamento forma,
+        int umbralReposicion,
+        string? indicaciones)
+    {
+        ValidarDatosEditables(nombre, dosis, color, forma, umbralReposicion, indicaciones);
+
+        Nombre = nombre.Trim();
+        Dosis = dosis.Trim();
+        Color = color.ToUpperInvariant();
+        Forma = forma;
+        UmbralReposicion = umbralReposicion;
+        Indicaciones = indicaciones?.Trim() ?? string.Empty;
+    }
+
+    // El constructor y Modificar comparten las mismas reglas para estos datos.
+    private static void ValidarDatosEditables(
+        string nombre,
+        string dosis,
+        string color,
+        FormaMedicamento forma,
+        int umbralReposicion,
+        string? indicaciones)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new DatoInvalidoException("El nombre del medicamento es obligatorio.");
+
+        if (nombre.Length > 200)
+            throw new DatoInvalidoException("El nombre no puede superar los 200 caracteres.");
+
+        if (string.IsNullOrWhiteSpace(dosis))
+            throw new DatoInvalidoException("La dosis es obligatoria.");
+
+        if (dosis.Length > 100)
+            throw new DatoInvalidoException("La dosis no puede superar los 100 caracteres.");
+
+        if (color is null || color.Length != 7 || !FormatoColor.IsMatch(color))
+            throw new DatoInvalidoException("El color tiene que tener el formato #RRGGBB (por ejemplo, #FF8800).");
+
+        if (!Enum.IsDefined(forma))
+            throw new DatoInvalidoException("La forma del medicamento no es válida.");
+
+        if (umbralReposicion < 0)
+            throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
+
+        if (indicaciones?.Length > 1000)
+            throw new DatoInvalidoException("Las indicaciones no pueden superar los 1000 caracteres.");
     }
 
     /// <summary>

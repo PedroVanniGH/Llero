@@ -61,6 +61,30 @@ public class MedicamentoEntradaDtoTests
         Assert.False(EsValido(Datos() with { IntervaloHoras = 24, TomasPorJornada = int.MaxValue }));
     }
 
+    [Fact]
+    public void Validacion_ModificarAceptaDatosDescriptivosSinStockNiProgramacion()
+    {
+        var datos = new ModificarMedicamentoDto("Nombre", "Dosis", "#AABBCC", FormaMedicamento.Redonda, 0, null);
+
+        Assert.True(EsValido(datos));
+    }
+
+    [Fact]
+    public void Validacion_ModificarRechazaNombreVacio()
+    {
+        var datos = new ModificarMedicamentoDto(" ", "Dosis", "#AABBCC", FormaMedicamento.Redonda, 3, null);
+
+        Assert.False(EsValido(datos));
+    }
+
+    [Fact]
+    public void Validacion_ModificarRechazaUmbralNegativo()
+    {
+        var datos = new ModificarMedicamentoDto("Nombre", "Dosis", "#AABBCC", FormaMedicamento.Redonda, -1, null);
+
+        Assert.False(EsValido(datos));
+    }
+
     private static bool EsValido(object datos)
     {
         var servicios = new ServiceCollection();

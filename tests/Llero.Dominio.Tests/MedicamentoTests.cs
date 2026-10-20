@@ -44,6 +44,104 @@ public class MedicamentoTests
     }
 
     [Fact]
+    public void Modificar_DatosValidos_ActualizaYNormalizaSinCambiarIdentidadStockNiProgramacion()
+    {
+        var medicamento = Crear(intervaloHoras: 8, tomasPorJornada: 3,
+            fechaFin: new DateOnly(2026, 12, 1));
+        var id = medicamento.Id;
+        var perfilId = medicamento.PerfilId;
+        var dias = medicamento.DiasDeLaSemana.ToArray();
+        var inicio = medicamento.FechaInicio;
+        var fin = medicamento.FechaFin;
+
+        medicamento.Modificar(" Nuevo nombre ", " 1 unidad ", "#aabbcc",
+            FormaMedicamento.Ovalada, 5, " Nuevas indicaciones ");
+
+        Assert.Equal("Nuevo nombre", medicamento.Nombre);
+        Assert.Equal("1 unidad", medicamento.Dosis);
+        Assert.Equal("#AABBCC", medicamento.Color);
+        Assert.Equal(FormaMedicamento.Ovalada, medicamento.Forma);
+        Assert.Equal(5, medicamento.UmbralReposicion);
+        Assert.Equal("Nuevas indicaciones", medicamento.Indicaciones);
+        Assert.Equal(id, medicamento.Id);
+        Assert.Equal(perfilId, medicamento.PerfilId);
+        Assert.Equal(TipoMedicamento.Pastilla, medicamento.Tipo);
+        Assert.Equal(10, medicamento.Stock);
+        Assert.Equal(8, medicamento.IntervaloHoras);
+        Assert.Equal(3, medicamento.TomasPorJornada);
+        Assert.Equal(dias, medicamento.DiasDeLaSemana);
+        Assert.Equal(inicio, medicamento.FechaInicio);
+        Assert.Equal(fin, medicamento.FechaFin);
+    }
+
+    [Fact]
+    public void Modificar_SinIndicacionesYUmbralCero_AdmiteAmbosValores()
+    {
+        var medicamento = Crear();
+
+        medicamento.Modificar("Nombre", "Dosis", "#AABBCC", FormaMedicamento.Redonda, 0, null);
+
+        Assert.Equal(string.Empty, medicamento.Indicaciones);
+        Assert.Equal(0, medicamento.UmbralReposicion);
+    }
+
+    [Theory]
+    [MemberData(nameof(DatosEditablesInvalidos))]
+    public void Modificar_DatoInvalido_NoCambiaNingunaPropiedad(
+        string? nombre, string? dosis, string? color, FormaMedicamento forma, int umbral, string? indicaciones)
+    {
+        var medicamento = Crear();
+        var anterior = EstadoDe(medicamento);
+
+        Assert.Throws<DatoInvalidoException>(() =>
+            medicamento.Modificar(nombre!, dosis!, color!, forma, umbral, indicaciones));
+
+        Assert.Equal(anterior, EstadoDe(medicamento));
+    }
+
+    [Theory]
+    [MemberData(nameof(DatosEditablesInvalidos))]
+    public void Constructor_DatosEditablesInvalidos_AplicaLasMismasReglasQueModificar(
+        string? nombre, string? dosis, string? color, FormaMedicamento forma, int umbral, string? indicaciones)
+    {
+        Assert.Throws<DatoInvalidoException>(() => new Medicamento(
+            Guid.NewGuid(), TipoMedicamento.Pastilla, nombre!, dosis!, color!, forma,
+            null, null, [DayOfWeek.Monday], new DateOnly(2026, 10, 1), null,
+            10, umbral, indicaciones!));
+    }
+
+    public static IEnumerable<object?[]> DatosEditablesInvalidos()
+    {
+        yield return Caso(nombre: null);
+        yield return Caso(nombre: "  ");
+        yield return Caso(nombre: new string('a', 201));
+        yield return Caso(dosis: null);
+        yield return Caso(dosis: "  ");
+        yield return Caso(dosis: new string('a', 101));
+        yield return Caso(color: null);
+        yield return Caso(color: "naranja");
+        yield return Caso(color: "#AABBCC\n");
+        yield return Caso(forma: (FormaMedicamento)99);
+        yield return Caso(umbral: -1);
+        yield return Caso(indicaciones: new string('a', 1001));
+    }
+
+    private static object?[] Caso(
+        string? nombre = "Nombre", string? dosis = "Dosis", string? color = "#AABBCC",
+        FormaMedicamento forma = FormaMedicamento.Redonda, int umbral = 3, string? indicaciones = "Indicaciones") =>
+        [nombre, dosis, color, forma, umbral, indicaciones];
+
+    private static object EstadoDe(Medicamento medicamento) => new
+    {
+        medicamento.Id, medicamento.PerfilId, medicamento.Tipo,
+        medicamento.Nombre, medicamento.Dosis, medicamento.Color, medicamento.Forma,
+        medicamento.Stock, medicamento.UmbralReposicion, medicamento.Indicaciones,
+        medicamento.IntervaloHoras, medicamento.TomasPorJornada,
+        medicamento.FechaInicio, medicamento.FechaFin,
+        Dias = string.Join(",", medicamento.DiasDeLaSemana.OrderBy(dia => dia))
+    };
+
+    [Fact]
     public void Constructor_SinPerfil_LanzaExcepcion()
     {
         Assert.Throws<DatoInvalidoException>(() => Crear(perfilId: Guid.Empty));
