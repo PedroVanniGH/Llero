@@ -181,7 +181,8 @@ public class Pastillero
             ?? throw new DatoInvalidoException("El pastillero no tiene esa cajita.");
 
         if (medicamento.EsCadaXHoras
-            && _casilleros.Any(c => c.Dia == dia && c != casillero && c.Medicamentos.Contains(medicamento)))
+            && _casilleros.Any(c => c.Dia == dia && c != casillero
+                && c.Medicamentos.Any(m => m.Id == medicamento.Id)))
             throw new DatoInvalidoException(
                 $"{medicamento.Nombre} se toma cada {medicamento.IntervaloHoras} horas: va en una sola cajita por día.");
 
