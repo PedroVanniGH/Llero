@@ -44,6 +44,12 @@ public class Toma
     /// </summary>
     public DateTime HoraDeReferencia => FechaHoraReal ?? FechaHoraProgramada;
 
+    /// <summary>
+    /// true si es la última toma de una jornada cada X horas. Al responderla, la API reacomoda las jornadas
+    /// siguientes para que no se tomen antes de tiempo (diseño §4). En hora fija siempre es false.
+    /// </summary>
+    public bool EsUltimaDeLaJornada => Medicamento.EsCadaXHoras && NumeroDeToma == Medicamento.TomasPorJornada;
+
     /// <summary>Cuántas veces volvió a sonar porque el paciente eligió "Ahora la tomo".</summary>
     public int VecesQueVolvioASonar { get; private set; }
 
@@ -142,11 +148,11 @@ public class Toma
     /// Cambia la hora en que va a sonar. Solo se usa al reacomodar una serie cada X horas
     /// (ver <see cref="HorarioCadaXHoras"/>), por eso es internal.
     /// </summary>
-    /// <exception cref="AccionNoPermitidaException">Si la toma ya tiene respuesta: lo que pasó no se mueve.</exception>
+    /// <exception cref="TomaYaRespondidaException">Si la toma ya tiene respuesta: lo que pasó no se mueve.</exception>
     internal void Reprogramar(DateTime nuevaFechaHora)
     {
         if (Estado != EstadoToma.Pendiente)
-            throw new AccionNoPermitidaException("Solo se puede cambiar la hora de una toma que todavía no tiene respuesta.");
+            throw new TomaYaRespondidaException();
 
         FechaHoraProgramada = nuevaFechaHora;
     }
