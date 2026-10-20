@@ -14,6 +14,12 @@
   </ItemGroup>
   <!-- Compila el código real independiente de Android, sin requerir MAUI para estas pruebas. -->
   <ItemGroup>
+    <Compile Include="../../src/Llero.App/Modelos/PastilleroInfo.cs" Link="App/PastilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/MomentoInfo.cs" Link="App/MomentoInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/CasilleroInfo.cs" Link="App/CasilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DatosCreacionPastillero.cs" Link="App/DatosCreacionPastillero.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/IServicioPastilleros.cs" Link="App/IServicioPastilleros.cs" />
+    <Compile Include="../../src/Llero.App/Servicios/ServicioPastilleros.cs" Link="App/ServicioPastilleros.cs" />
     <Compile Include="../../src/Llero.App/Modelos/MedicamentoInfo.cs" Link="App/MedicamentoInfo.cs" />
     <Compile Include="../../src/Llero.App/Modelos/DatosCreacionMedicamento.cs" Link="App/DatosCreacionMedicamento.cs" />
     <Compile Include="../../src/Llero.App/Modelos/DatosModificacionMedicamento.cs" Link="App/DatosModificacionMedicamento.cs" />
