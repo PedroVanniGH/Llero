@@ -1,3 +1,4 @@
+using Llero.App.Modelos;
 using Llero.Dominio.Entidades;
 
 namespace Llero.App.Servicios;
@@ -50,10 +51,15 @@ public class AlmacenDeTomas
     }
 
     // "with" crea una copia del record cambiando solo las propiedades indicadas: los records son inmutables.
-    private static Modelos.TomaInfo ConRespuesta(TomaDelPerfil guardada, RespuestaPendiente respuesta)
+    private static TomaInfo ConRespuesta(TomaDelPerfil guardada, RespuestaPendiente respuesta)
     {
         var toma = guardada.Toma;
         var momento = respuesta.Creada.UtcDateTime;
+
+        // Si esta respuesta ya se aplicó (misma hora y mismo estado), no se aplica de nuevo: así una postergación
+        // no se cuenta dos veces cuando las pendientes se vuelven a aplicar sobre lo guardado.
+        if (toma.Estado == respuesta.Estado && toma.FechaHoraRespuesta == momento)
+            return toma;
 
         return respuesta.Estado == EstadoToma.Pospuesta
             ? toma with { Estado = EstadoToma.Pospuesta, FechaHoraRespuesta = momento, VecesQueVolvioASonar = toma.VecesQueVolvioASonar + 1 }

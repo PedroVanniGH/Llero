@@ -171,6 +171,8 @@ public class SincronizadorDeAlarmas
         catch (ErrorDeApiException)
         {
             // Sin red o con la API caída se sigue con lo guardado: las alarmas no dependen del servidor.
+            // Las respuestas que quedaron en la cola se aplican igual, para que esas tomas no vuelvan a sonar.
+            await _almacen.AplicarAsync(await _cola.ObtenerPendientesAsync());
         }
     }
 
