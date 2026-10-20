@@ -69,6 +69,12 @@ public static class DatosDeAlarma
         intent.PutExtra(Tomas, tomaIds.Select(id => id.ToString()).ToArray());
     }
 
+    /// <summary>Saca las tomas del Intent, para que no se atiendan dos veces si Android vuelve a entregarlo.</summary>
+    public static void BorrarTomas(Intent intent)
+    {
+        intent.RemoveExtra(Tomas);
+    }
+
     /// <summary>Los Ids de las tomas; los que no se pueden leer se ignoran.</summary>
     public static IReadOnlyList<Guid> LeerTomas(Intent intent)
     {

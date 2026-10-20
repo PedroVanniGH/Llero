@@ -51,6 +51,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IProgramadorDeAlarmas, Platforms.Android.Alarmas.ProgramadorDeAlarmasAndroid>();
 		builder.Services.AddSingleton<IPermisosDeAlarmas, Platforms.Android.Alarmas.PermisosDeAlarmasAndroid>();
 		builder.Services.AddSingleton<SincronizadorDeAlarmas>();
+		builder.Services.AddSingleton<PedidoDeAlarma>();
 
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
@@ -62,6 +63,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<RegistrarVistaModelo>();
 		builder.Services.AddTransient<PastilleroPrincipalPagina>();
 		builder.Services.AddTransient<PastilleroPrincipalVistaModelo>();
+		builder.Services.AddTransient<AlarmaPagina>();
+		builder.Services.AddTransient<AlarmaVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).

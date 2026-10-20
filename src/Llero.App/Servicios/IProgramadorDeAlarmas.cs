@@ -12,4 +12,10 @@ public interface IProgramadorDeAlarmas
 
     /// <summary>Cancela todas las alarmas y las notificaciones que estén sonando.</summary>
     void CancelarTodas();
+
+    /// <summary>
+    /// Cierra la notificación de una alarma que ya se respondió desde la pantalla de alarma (si sigue sonando, se calla).
+    /// </summary>
+    /// <param name="tomaIds">Las tomas de esa alarma, las mismas con las que se mostró.</param>
+    void CerrarAviso(IReadOnlyList<Guid> tomaIds);
 }
