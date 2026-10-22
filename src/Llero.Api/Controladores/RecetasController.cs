@@ -151,7 +151,7 @@ public class RecetasController : ControllerBase
     }
 
     /// <summary>
-    /// El profesional que la emitió la anula (baja lógica): sus medicamentos se dan de baja y dejan de sonar,
+    /// El profesional que la emitió la anula (baja lógica): sus medicamentos salen de las cajitas, se dan de baja y dejan de sonar,
     /// pero la receta y el historial de tomas se conservan.
     /// </summary>
     [HttpDelete("{recetaId:guid}")]
@@ -172,9 +172,11 @@ public class RecetasController : ControllerBase
             return RecetaNoEncontrada();
 
         var medicamentos = await _contexto.Medicamentos.Where(m => m.RecetaId == recetaId).ToListAsync();
+        var pastillero = await BuscarPastilleroAsync(perfilId);
         var ahora = DateTime.UtcNow;
 
-        receta.Anular(usuarioId, medicamentos, ahora);
+        // La receta saca sus medicamentos de las cajitas y los da de baja.
+        receta.Anular(usuarioId, medicamentos, pastillero, ahora);
 
         // Guarda los cambios y saca de la agenda las tomas futuras de los medicamentos dados de baja.
         await _actualizador.ActualizarAsync(perfilId, ahora);

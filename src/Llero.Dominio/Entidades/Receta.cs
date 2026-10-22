@@ -168,14 +168,19 @@ public class Receta
     }
 
     /// <summary>
-    /// Anula la receta (baja lógica: queda en el historial) y da de baja los medicamentos que se crearon con ella.
-    /// Solo la puede anular el profesional que la emitió.
+    /// Anula la receta (baja lógica: queda en el historial): saca sus medicamentos de las cajitas y los da de baja,
+    /// igual que cuando el paciente da de baja un medicamento a mano. Solo la puede anular el profesional que la emitió.
     /// </summary>
     /// <param name="medicamentosDeLaReceta">Los medicamentos creados al aplicarla (vacío si no se aplicó).</param>
+    /// <param name="pastillero">El pastillero del perfil, para sacar los medicamentos de sus cajitas; null si no tiene.</param>
     /// <returns>Los medicamentos que se dieron de baja, para que la API los guarde.</returns>
     /// <exception cref="AccionNoPermitidaException">Si quien la anula no es quien la emitió.</exception>
     /// <exception cref="DatoInvalidoException">Si ya estaba anulada.</exception>
-    public IReadOnlyList<Medicamento> Anular(string solicitanteId, IEnumerable<Medicamento> medicamentosDeLaReceta, DateTime ahora)
+    public IReadOnlyList<Medicamento> Anular(
+        string solicitanteId,
+        IEnumerable<Medicamento> medicamentosDeLaReceta,
+        Pastillero? pastillero,
+        DateTime ahora)
     {
         if (solicitanteId != ProfesionalUsuarioId)
             throw new AccionNoPermitidaException("Solo el profesional que emitió la receta la puede anular.");
@@ -187,8 +192,12 @@ public class Receta
             .Where(medicamento => medicamento.RecetaId == Id && !medicamento.EstaDeBaja)
             .ToList();
 
+        // El pastillero acomoda sus cajitas: la receta solo le pide que saque cada medicamento.
         foreach (var medicamento in aDarDeBaja)
+        {
+            pastillero?.QuitarMedicamento(medicamento);
             medicamento.DarDeBaja();
+        }
 
         FechaHoraAnulacion = ahora;
         return aDarDeBaja;

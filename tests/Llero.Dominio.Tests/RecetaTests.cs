@@ -282,7 +282,7 @@ public class RecetaTests
         var receta = Emitir(perfil);
         var creados = receta.Aplicar(perfil, Titular, pastillero, Hoy, Ahora);
 
-        var dadosDeBaja = receta.Anular(Profesional, creados, Ahora.AddDays(1));
+        var dadosDeBaja = receta.Anular(Profesional, creados, pastillero, Ahora.AddDays(1));
 
         Assert.True(receta.EstaAnulada);
         Assert.Single(receta.Indicaciones);                     // la receta se conserva
@@ -291,12 +291,27 @@ public class RecetaTests
     }
 
     [Fact]
+    public void Anular_SacaLosMedicamentosDeLasCajitasYElPastilleroSePuedeVolverAModificar()
+    {
+        var perfil = PerfilConProfesional();
+        var pastillero = CrearPastillero(perfil, ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var receta = Emitir(perfil);
+        var creados = receta.Aplicar(perfil, Titular, pastillero, Hoy, Ahora);
+
+        receta.Anular(Profesional, creados, pastillero, Ahora);
+
+        Assert.False(pastillero.TieneMedicamentos);
+        // Con el pastillero vacío se puede cambiar su forma (antes de este arreglo quedaba bloqueado).
+        pastillero.CambiarModalidad(ModalidadPastillero.Diario);
+    }
+
+    [Fact]
     public void Anular_SinAplicar_NoDaDeBajaNada()
     {
         var perfil = PerfilConProfesional();
         var receta = Emitir(perfil);
 
-        Assert.Empty(receta.Anular(Profesional, [], Ahora));
+        Assert.Empty(receta.Anular(Profesional, [], null, Ahora));
         Assert.True(receta.EstaAnulada);
     }
 
@@ -307,7 +322,7 @@ public class RecetaTests
     {
         var receta = Emitir(PerfilConProfesional());
 
-        Assert.Throws<AccionNoPermitidaException>(() => receta.Anular(usuario, [], Ahora));
+        Assert.Throws<AccionNoPermitidaException>(() => receta.Anular(usuario, [], null, Ahora));
         Assert.False(receta.EstaAnulada);
     }
 
@@ -315,9 +330,9 @@ public class RecetaTests
     public void Anular_DosVeces_LanzaExcepcion()
     {
         var receta = Emitir(PerfilConProfesional());
-        receta.Anular(Profesional, [], Ahora);
+        receta.Anular(Profesional, [], null, Ahora);
 
-        Assert.Throws<DatoInvalidoException>(() => receta.Anular(Profesional, [], Ahora));
+        Assert.Throws<DatoInvalidoException>(() => receta.Anular(Profesional, [], null, Ahora));
     }
 
     [Fact]
@@ -329,7 +344,7 @@ public class RecetaTests
         var deLaPrimera = primera.Aplicar(perfil, Titular, pastillero, Hoy, Ahora);
         var segunda = Emitir(perfil);
 
-        segunda.Anular(Profesional, deLaPrimera, Ahora);
+        segunda.Anular(Profesional, deLaPrimera, pastillero, Ahora);
 
         Assert.False(deLaPrimera[0].EstaDeBaja);
     }
@@ -340,7 +355,7 @@ public class RecetaTests
         var perfil = PerfilConProfesional();
         var pastillero = CrearPastillero(perfil, ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
         var receta = Emitir(perfil);
-        receta.Anular(Profesional, [], Ahora);
+        receta.Anular(Profesional, [], null, Ahora);
 
         Assert.Throws<DatoInvalidoException>(() => receta.Aplicar(perfil, Titular, pastillero, Hoy, Ahora));
     }
