@@ -238,6 +238,9 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<Guid>("PerfilId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("RecetaId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Stock")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
@@ -256,6 +259,8 @@ namespace Llero.Api.Datos.Migraciones
                     b.HasKey("Id");
 
                     b.HasIndex("PerfilId");
+
+                    b.HasIndex("RecetaId");
 
                     b.ToTable("Medicamentos", null, t =>
                         {
@@ -378,6 +383,41 @@ namespace Llero.Api.Datos.Migraciones
                     b.HasIndex("PerfilId");
 
                     b.ToTable("PlantillasPastilleros", (string)null);
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Receta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FechaHoraAnulacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FechaHoraAplicacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FechaHoraEmision")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Observaciones")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProfesionalUsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerfilId");
+
+                    b.HasIndex("ProfesionalUsuarioId");
+
+                    b.ToTable("Recetas", (string)null);
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>
@@ -671,6 +711,11 @@ namespace Llero.Api.Datos.Migraciones
                         .HasForeignKey("PerfilId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Llero.Dominio.Entidades.Receta", null)
+                        .WithMany()
+                        .HasForeignKey("RecetaId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Momento", b =>
@@ -767,6 +812,81 @@ namespace Llero.Api.Datos.Migraciones
                     b.Navigation("Colocaciones");
 
                     b.Navigation("Momentos");
+                });
+
+            modelBuilder.Entity("Llero.Dominio.Entidades.Receta", b =>
+                {
+                    b.HasOne("Llero.Dominio.Entidades.Perfil", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Llero.Api.Datos.UsuarioAplicacion", null)
+                        .WithMany()
+                        .HasForeignKey("ProfesionalUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.OwnsMany("Llero.Dominio.Entidades.IndicacionDeReceta", "Indicaciones", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string[]>("Dias")
+                                .IsRequired()
+                                .HasColumnType("text[]");
+
+                            b1.Property<string>("Dosis")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<DateOnly?>("FechaFin")
+                                .HasColumnType("date");
+
+                            b1.Property<DateOnly>("FechaInicio")
+                                .HasColumnType("date");
+
+                            b1.Property<string>("Indicaciones")
+                                .IsRequired()
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)");
+
+                            b1.Property<int?>("IntervaloHoras")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("NombreMedicamento")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<string[]>("Partes")
+                                .IsRequired()
+                                .HasColumnType("text[]");
+
+                            b1.Property<Guid>("RecetaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Tipo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<int?>("TomasPorJornada")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RecetaId");
+
+                            b1.ToTable("IndicacionesDeReceta", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecetaId");
+                        });
+
+                    b.Navigation("Indicaciones");
                 });
 
             modelBuilder.Entity("Llero.Dominio.Entidades.Toma", b =>

@@ -20,6 +20,7 @@ public class ContextoAplicacion : IdentityDbContext<UsuarioAplicacion>
     public DbSet<Pastillero> Pastilleros => Set<Pastillero>();
     public DbSet<PlantillaPastillero> PlantillasPastilleros => Set<PlantillaPastillero>();
     public DbSet<Perfil> Perfiles => Set<Perfil>();
+    public DbSet<Receta> Recetas => Set<Receta>();
     public DbSet<Toma> Tomas => Set<Toma>();
     public DbSet<Vinculo> Vinculos => Set<Vinculo>();
 

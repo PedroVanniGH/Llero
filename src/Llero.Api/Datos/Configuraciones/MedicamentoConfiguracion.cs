@@ -35,6 +35,18 @@ public class MedicamentoConfiguracion : IEntityTypeConfiguration<Medicamento>
         // Para listar rápido los medicamentos de un perfil y verificar permisos sin pasar por los casilleros.
         builder.HasIndex(medicamento => medicamento.PerfilId);
 
+        // La receta de la que viene (opcional). NoAction: las recetas no se borran (se anulan), y si se borra
+        // un perfil entero, Postgres resuelve primero todas las cascadas y recién después verifica.
+        builder.HasOne<Receta>()
+            .WithMany()
+            .HasForeignKey(medicamento => medicamento.RecetaId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(medicamento => medicamento.RecetaId);
+
+        builder.Ignore(medicamento => medicamento.FueIndicadoPorProfesional);
+
         // EF comprueba el stock original al actualizar: un descuento y una carga simultáneos
         // no pueden sobrescribirse silenciosamente. El conflicto se devuelve como HTTP 409.
         builder.Property(medicamento => medicamento.Stock)
