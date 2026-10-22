@@ -12,7 +12,7 @@ public enum NivelDeAcceso
     /// <summary>Cuidador: ve el pastillero y el historial, sin modificar nada.</summary>
     Lectura,
 
-    /// <summary>Profesional: además de ver, carga y modifica tratamientos.</summary>
+    /// <summary>Profesional: además de ver, emite recetas (la única forma en que cambia los tratamientos del paciente).</summary>
     Tratamientos,
 
     /// <summary>Titular (perfil propio o a cargo): puede hacer todo.</summary>
