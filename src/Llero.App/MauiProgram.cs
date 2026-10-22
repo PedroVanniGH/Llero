@@ -38,6 +38,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IServicioPerfiles, ServicioPerfiles>();
 		builder.Services.AddSingleton<IServicioVinculos, ServicioVinculos>();
 		builder.Services.AddSingleton<IServicioMedicamentos, ServicioMedicamentos>();
+		builder.Services.AddSingleton<IServicioRecetas, ServicioRecetas>();
 		builder.Services.AddSingleton<IServicioPastilleros, ServicioPastilleros>();
 		builder.Services.AddSingleton<IServicioPlantillas, ServicioPlantillas>();
 
