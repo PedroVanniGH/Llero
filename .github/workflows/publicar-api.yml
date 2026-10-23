@@ -1,0 +1,57 @@
+# Publica la API en Azure (Web App "llero-api") cada vez que se mergea a main un cambio de la API o del Dominio.
+# Antes de publicar corre todos los tests: si alguno falla, no se publica nada.
+# Las migraciones NO se aplican acá: se aplican a mano a producción (ver docs/despliegue.md).
+
+name: Publicar API en Azure
+
+on:
+  push:
+    branches: [main]
+    # Solo cuando cambia algo que afecta a la API. Un cambio en la App o en la documentación no la republica.
+    paths:
+      - "src/Llero.Api/**"
+      - "src/Llero.Dominio/**"
+      - "tests/**"
+      - ".github/workflows/publicar-api.yml"
+  # Botón "Run workflow" en la pestaña Actions, para publicar a mano sin hacer un cambio.
+  workflow_dispatch:
+
+# Si se mergean dos cambios seguidos, no se publican en paralelo: el segundo espera al primero.
+concurrency:
+  group: publicar-api
+  cancel-in-progress: false
+
+# El workflow solo necesita leer el código; para publicar usa el perfil de Azure, no permisos de GitHub.
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Tests del dominio
+        run: dotnet test tests/Llero.Dominio.Tests --configuration Release
+
+      - name: Tests de la API
+        run: dotnet test tests/Llero.Api.Tests --configuration Release
+
+      - name: Compilar la API para publicar
+        run: dotnet publish src/Llero.Api --configuration Release --output ./publicacion
+
+      - name: Publicar en Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: llero-api
+          # El perfil de publicación lo carga el dueño del repo en Settings → Secrets and variables → Actions.
+          # Acá solo se nombra: el valor nunca aparece en el código ni en los registros.
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publicacion
