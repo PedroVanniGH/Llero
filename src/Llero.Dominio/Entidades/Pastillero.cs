@@ -162,6 +162,24 @@ public class Pastillero
     }
 
     /// <summary>
+    /// Saca el medicamento de todas las cajitas donde esté (por ejemplo, al anular la receta que lo indicó).
+    /// Si no está en ninguna, no hace nada.
+    /// </summary>
+    public void QuitarMedicamento(Medicamento medicamento)
+    {
+        if (medicamento is null)
+            throw new DatoInvalidoException("No se puede quitar un medicamento vacío del pastillero.");
+
+        foreach (var casillero in _casilleros)
+        {
+            // Se busca por Id: la instancia de la cajita puede no ser la misma que la recibida.
+            var enLaCajita = casillero.Medicamentos.FirstOrDefault(m => m.Id == medicamento.Id);
+            if (enLaCajita is not null)
+                casillero.QuitarMedicamento(enLaCajita);
+        }
+    }
+
+    /// <summary>
     /// Carga un medicamento en la cajita de ese día y momento.
     /// Un medicamento cada X horas va en una sola cajita por día: si estuviera en dos, se armarían
     /// dos jornadas superpuestas. Los de hora fija sí pueden repetirse (por ejemplo, mañana y noche).

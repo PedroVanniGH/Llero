@@ -12,6 +12,12 @@ public record PerfilResumen(Guid Id, string Nombre, bool EsACargo, NivelDeAcceso
     /// <summary>true si es el perfil de la propia cuenta (ni a cargo ni de otra persona).</summary>
     public bool EsPropio => !EsACargo && Vinculo is null;
 
-    /// <summary>true si solo se puede mirar (cuidador): la pantalla oculta los botones de edición.</summary>
-    public bool EsSoloLectura => Acceso == NivelDeAcceso.Lectura;
+    /// <summary>
+    /// Solo el titular (perfil propio o a cargo) edita el pastillero y los medicamentos. El cuidador y el
+    /// profesional solo los miran: la pantalla oculta esos botones.
+    /// </summary>
+    public bool PuedeEditarPastillero => Acceso == NivelDeAcceso.Total;
+
+    /// <summary>Solo un profesional vinculado emite recetas para este perfil (la API también lo controla).</summary>
+    public bool PuedeEmitirRecetas => Acceso == NivelDeAcceso.Tratamientos;
 }

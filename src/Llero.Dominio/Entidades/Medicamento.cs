@@ -51,6 +51,14 @@ public class Medicamento
     public int UmbralReposicion { get; private set; }
     public string Indicaciones { get; private set; }
 
+    /// <summary>
+    /// La receta de la que viene, si lo indicó un profesional; null si lo cargó el paciente.
+    /// Si viene de una receta, el paciente no puede cambiar el nombre, la dosis, las indicaciones ni el horario.
+    /// </summary>
+    public Guid? RecetaId { get; private set; }
+
+    public bool FueIndicadoPorProfesional => RecetaId is not null;
+
     public Medicamento(
         Guid perfilId,
         TipoMedicamento tipo,
@@ -107,6 +115,9 @@ public class Medicamento
     /// el stock y la programación del tratamiento. Primero valida todo: si falla algún dato,
     /// ninguna propiedad cambia.
     /// </summary>
+    /// <exception cref="AccionNoPermitidaException">
+    /// Si lo indicó un profesional y se intenta cambiar el nombre, la dosis o las indicaciones.
+    /// </exception>
     public void Modificar(
         string nombre,
         string dosis,
@@ -118,6 +129,11 @@ public class Medicamento
         VerificarQueEsteActivo();
         ValidarDatosEditables(nombre, dosis, color, forma, umbralReposicion, indicaciones);
 
+        // Lo que indicó el profesional queda fijo; el color, la forma y el umbral los sigue eligiendo el paciente.
+        if (FueIndicadoPorProfesional
+            && (nombre.Trim() != Nombre || dosis.Trim() != Dosis || (indicaciones?.Trim() ?? string.Empty) != Indicaciones))
+            throw new AccionNoPermitidaException(MensajeIndicadoPorProfesional);
+
         Nombre = nombre.Trim();
         Dosis = dosis.Trim();
         Color = color.ToUpperInvariant();
@@ -125,6 +141,9 @@ public class Medicamento
         UmbralReposicion = umbralReposicion;
         Indicaciones = indicaciones?.Trim() ?? string.Empty;
     }
+
+    private const string MensajeIndicadoPorProfesional =
+        "Este medicamento lo indicó un profesional: no podés cambiar su nombre, dosis, indicaciones ni horario. Pedile una receta nueva.";
 
     // El constructor y Modificar comparten las mismas reglas para estos datos.
     private static void ValidarDatosEditables(
@@ -134,6 +153,24 @@ public class Medicamento
         FormaMedicamento forma,
         int umbralReposicion,
         string? indicaciones)
+    {
+        ValidarDescripcion(nombre, dosis, indicaciones);
+
+        if (color is null || color.Length != 7 || !FormatoColor.IsMatch(color))
+            throw new DatoInvalidoException("El color tiene que tener el formato #RRGGBB (por ejemplo, #FF8800).");
+
+        if (!Enum.IsDefined(forma))
+            throw new DatoInvalidoException("La forma del medicamento no es válida.");
+
+        if (umbralReposicion < 0)
+            throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
+    }
+
+    /// <summary>
+    /// Reglas del nombre, la dosis y las indicaciones. Es internal para que IndicacionDeReceta
+    /// use exactamente las mismas, sin copiarlas.
+    /// </summary>
+    internal static void ValidarDescripcion(string nombre, string dosis, string? indicaciones)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new DatoInvalidoException("El nombre del medicamento es obligatorio.");
@@ -146,15 +183,6 @@ public class Medicamento
 
         if (dosis.Length > 100)
             throw new DatoInvalidoException("La dosis no puede superar los 100 caracteres.");
-
-        if (color is null || color.Length != 7 || !FormatoColor.IsMatch(color))
-            throw new DatoInvalidoException("El color tiene que tener el formato #RRGGBB (por ejemplo, #FF8800).");
-
-        if (!Enum.IsDefined(forma))
-            throw new DatoInvalidoException("La forma del medicamento no es válida.");
-
-        if (umbralReposicion < 0)
-            throw new DatoInvalidoException("El umbral de reposición no puede ser negativo.");
 
         if (indicaciones?.Length > 1000)
             throw new DatoInvalidoException("Las indicaciones no pueden superar los 1000 caracteres.");
@@ -206,10 +234,14 @@ public class Medicamento
     public void DarDeBaja() => EstaDeBaja = true;
 
     /// <summary>Cambia la programación tras validar todos los datos, sin tocar identidad ni stock.</summary>
+    /// <exception cref="AccionNoPermitidaException">Si lo indicó un profesional: el horario solo cambia con una receta nueva.</exception>
     public void ModificarProgramacion(int? intervaloHoras, int? tomasPorJornada,
         IEnumerable<DayOfWeek> diasDeLaSemana, DateOnly fechaInicio, DateOnly? fechaFin)
     {
         VerificarQueEsteActivo();
+        if (FueIndicadoPorProfesional)
+            throw new AccionNoPermitidaException(MensajeIndicadoPorProfesional);
+
         var dias = ValidarProgramacion(intervaloHoras, tomasPorJornada, diasDeLaSemana, fechaInicio, fechaFin);
         IntervaloHoras = intervaloHoras;
         TomasPorJornada = tomasPorJornada;
@@ -222,6 +254,14 @@ public class Medicamento
     {
         if (EstaDeBaja)
             throw new MedicamentoDeBajaException();
+    }
+
+    /// <summary>
+    /// Marca el medicamento como indicado en una receta. Es internal: solo lo usa <see cref="Receta"/> al aplicarse.
+    /// </summary>
+    internal void AsociarAReceta(Guid recetaId)
+    {
+        RecetaId = recetaId;
     }
 
     /// <summary>
@@ -246,7 +286,8 @@ public class Medicamento
         Stock++;
     }
 
-    private static HashSet<DayOfWeek> ValidarProgramacion(int? intervaloHoras, int? tomasPorJornada,
+    /// <summary>Reglas del horario. Es internal para que IndicacionDeReceta use las mismas, sin copiarlas.</summary>
+    internal static HashSet<DayOfWeek> ValidarProgramacion(int? intervaloHoras, int? tomasPorJornada,
         IEnumerable<DayOfWeek> diasDeLaSemana, DateOnly fechaInicio, DateOnly? fechaFin)
     {
         // Sin intervalo (null) se toma a hora fija; con intervalo, tiene que ser razonable.
