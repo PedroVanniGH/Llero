@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             x:Class="Llero.App.Vistas.VincularmePagina"
+             x:DataType="vm:VincularmeVistaModelo"
+             Title="Vincularme"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="Vincularme" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <Label Text="Pedile el código a la persona que vas a cuidar o atender." FontFamily="NunitoExtraBold" FontSize="20" />
+            <Label Text="Vas a poder ver su pastillero y su historial. Si sos profesional, también vas a poder emitirle recetas."
+                   Style="{StaticResource TextoSecundario}" FontSize="16" />
+
+            <VerticalStackLayout Spacing="6">
+                <Border Style="{StaticResource CajaCampo}" Padding="16,4">
+                    <Entry Text="{Binding Codigo}"
+                           Placeholder="K7PX-4QR2"
+                           MaxLength="12"
+                           FontFamily="Baloo2ExtraBold"
+                           FontSize="30"
+                           CharacterSpacing="3"
+                           HorizontalTextAlignment="Center"
+                           TextTransform="Uppercase"
+                           Keyboard="Text"
+                           IsSpellCheckEnabled="False"
+                           IsTextPredictionEnabled="False"
+                           ReturnType="Go"
+                           ReturnCommand="{Binding VincularCommand}"
+                           SemanticProperties.Description="Código de invitación de 8 caracteres" />
+                </Border>
+                <Label Text="{Binding TextoContador}" Style="{StaticResource TextoSecundario}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No pudimos vincularte" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Falta un rol: se ofrece agregarlo y reintentar -->
+            <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding FaltaRol}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Falta un rol" FontFamily="NunitoExtraBold" TextColor="{StaticResource Advertencia}" />
+                    <Label Text="{Binding TextoRolFaltante}" FontSize="{StaticResource TamanoTextoChico}" />
+                    <Button Text="{Binding TextoBotonRol}" Command="{Binding AgregarRolYReintentarCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="16,14"
+                    IsVisible="{Binding Vinculado}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding MensajeExito}" />
+                    <Button Text="Ver su pastillero" Command="{Binding VerPastilleroCommand}" Style="{StaticResource BotonSecundario}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+
+            <Button Text="Vincular" Command="{Binding VincularCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

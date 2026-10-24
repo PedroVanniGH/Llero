@@ -124,8 +124,14 @@
             </VerticalStackLayout>
 
             <!-- ===== Perfiles de otras personas que la cuenta cuida o atiende ===== -->
-            <VerticalStackLayout Spacing="10" IsVisible="{Binding CuidaAAlguien}">
+            <VerticalStackLayout Spacing="10">
                 <Label Text="Cuidás o atendés a" Style="{StaticResource Subtitulo}" />
+                <Label Text="Si alguien te pasó un código, ingresalo para ver su pastillero."
+                       Style="{StaticResource TextoSecundario}" />
+                <Button Text="Ingresar un código" Command="{Binding IngresarCodigoCommand}" Style="{StaticResource BotonSecundario}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding CuidaAAlguien}">
                 <Border Style="{StaticResource Tarjeta}" Padding="16,4">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding DeOtros}">
                         <BindableLayout.ItemTemplate>

@@ -201,6 +201,12 @@ public partial class PerfilesVinculosVistaModelo : ObservableObject
     }
 
     [RelayCommand]
+    private async Task IngresarCodigoAsync()
+    {
+        await Shell.Current.GoToAsync("vincularme");
+    }
+
+    [RelayCommand]
     private async Task AgregarACargoAsync()
     {
         await Shell.Current.GoToAsync("perfilacargo");

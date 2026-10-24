@@ -32,13 +32,17 @@ public partial class PastilleroPrincipalPagina : ContentPage
     private async void AlTocarCuenta(object? sender, TappedEventArgs e)
     {
         const string Vinculos = "Perfiles y vínculos";
+        const string Codigo = "Ingresar un código";
         const string CerrarSesion = "Cerrar sesión";
-        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, CerrarSesion);
+        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, Codigo, CerrarSesion);
 
         switch (eleccion)
         {
             case Vinculos:
                 await Shell.Current.GoToAsync("vinculos");
+                break;
+            case Codigo:
+                await Shell.Current.GoToAsync("vincularme");
                 break;
             case CerrarSesion:
                 await _vistaModelo.CerrarSesionAsync();
