@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.HistorialPagina"
+             x:DataType="vm:HistorialVistaModelo"
+             Title="Historial"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="20,44,20,32" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Exportar PDF"
+                            ImageSource="icono_pdf.png" ContentLayout="Left,8"
+                            Command="{Binding ExportarPdfCommand}"
+                            Style="{StaticResource BotonSecundario}"
+                            VerticalOptions="Center"
+                            SemanticProperties.Hint="Genera un PDF con las tomas del período elegido para compartir o guardar" />
+                </Grid>
+
+                <!-- Período -->
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Periodos}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+
+                <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding EligeFechas}">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <VerticalStackLayout>
+                                <Label Text="Desde" Style="{StaticResource EtiquetaCampo}" />
+                                <Border Style="{StaticResource CajaCampo}">
+                                    <DatePicker Date="{Binding FechaDesde}" Format="dd/MM/yyyy" SemanticProperties.Description="Desde" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="Hasta" Style="{StaticResource EtiquetaCampo}" />
+                                <Border Style="{StaticResource CajaCampo}">
+                                    <DatePicker Date="{Binding FechaHasta}" Format="dd/MM/yyyy" SemanticProperties.Description="Hasta" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Label Text="Hasta 93 días." Style="{StaticResource TextoSecundario}" />
+                        <Button Text="Ver" Command="{Binding CargarCommand}" Style="{StaticResource BotonSecundario}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Algo salió mal" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                        <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                        <Button Text="Reintentar" Command="{Binding CargarCommand}" Style="{StaticResource BotonSecundario}" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                        IsVisible="{Binding HayMensaje}">
+                    <Label Text="{Binding Mensaje}" FontSize="{StaticResource TamanoTextoChico}" />
+                </Border>
+
+                <HorizontalStackLayout IsVisible="{Binding EstaCargando}" HorizontalOptions="Center" Spacing="12" Padding="0,24">
+                    <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                    <Label Text="Cargando…" VerticalOptions="Center" FontFamily="NunitoBold" />
+                </HorizontalStackLayout>
+
+                <!-- Resumen: una fila por estado, con su ícono, su texto y la cantidad -->
+                <Border Style="{StaticResource Tarjeta}" Padding="16,8">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="40">
+                            <controles:InsigniaEstado Estado="Tomada" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding CantidadTomadas}" FontFamily="Baloo2ExtraBold" FontSize="24" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="40">
+                            <controles:InsigniaEstado Estado="NoTomada" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding CantidadNoTomadas}" FontFamily="Baloo2ExtraBold" FontSize="24" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="40">
+                            <controles:InsigniaEstado Estado="SinConfirmar" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding CantidadSinConfirmar}" FontFamily="Baloo2ExtraBold" FontSize="24" VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="No hay tomas en este período." IsVisible="{Binding EstaVacio}" Style="{StaticResource TextoSecundario}"
+                       HorizontalTextAlignment="Center" />
+
+                <!-- Las tomas agrupadas por día -->
+                <VerticalStackLayout Spacing="20" BindableLayout.ItemsSource="{Binding Grupos}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GrupoDeTomas">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="{Binding Titulo}" FontFamily="NunitoExtraBold" FontSize="16" TextColor="{StaticResource TextoSecundario}" />
+                                <Border Style="{StaticResource Tarjeta}" Padding="16,4">
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Tomas}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FilaToma">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="0,12" MinimumHeightRequest="60">
+                                                    <Grid.GestureRecognizers>
+                                                        <TapGestureRecognizer Tapped="AlTocarToma" />
+                                                    </Grid.GestureRecognizers>
+                                                    <Border Style="{StaticResource FondoPastilla}" WidthRequest="44" HeightRequest="44" VerticalOptions="Center">
+                                                        <controles:VistaPastilla Medicamento="{Binding Dibujo}" />
+                                                    </Border>
+                                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                        <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                                        <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                                        <controles:InsigniaEstado Estado="{Binding Estado}" />
+                                                    </VerticalStackLayout>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Tocá una toma para corregirla." IsVisible="{Binding PuedeCorregir}" Style="{StaticResource TextoSecundario}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- ===== Panel para corregir una toma: velo + hoja desde abajo ===== -->
+        <Grid IsVisible="{Binding HayCorreccion}" RowDefinitions="*,Auto">
+            <BoxView Grid.RowSpan="2" Color="{StaticResource Texto}" Opacity="0.45">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CerrarCorreccionCommand}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border Grid.Row="1" BackgroundColor="{StaticResource Superficie}" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 28,28,0,0" Padding="20,16,20,32">
+                <VerticalStackLayout Spacing="14" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+                    <Label Text="Corregir toma" Style="{StaticResource Titulo}" FontSize="26" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource FondoPastilla}" WidthRequest="44" HeightRequest="44">
+                            <controles:VistaPastilla Medicamento="{Binding EnCorreccion.Dibujo}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="{Binding EnCorreccion.Nombre}" FontFamily="NunitoExtraBold" FontSize="18" />
+                            <Label Text="{Binding EnCorreccion.Detalle}" Style="{StaticResource TextoSecundario}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <HorizontalStackLayout Spacing="10">
+                        <Label Text="Ahora figura como" Style="{StaticResource TextoSecundario}" VerticalOptions="Center" />
+                        <controles:InsigniaEstado Estado="{Binding EnCorreccion.Estado}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Label Text="¿Qué pasó?" Style="{StaticResource EtiquetaCampo}" />
+                    <Button Text="La tomé" Command="{Binding MarcarTomadaCommand}" IsEnabled="{Binding NoEstaEnviando}" />
+                    <Button Text="No la tomé" Command="{Binding MarcarNoTomadaCommand}" IsEnabled="{Binding NoEstaEnviando}"
+                            Style="{StaticResource BotonSecundario}" />
+                    <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayErrorCorreccion}">
+                        <Label Text="{Binding ErrorCorreccion}" FontSize="{StaticResource TamanoTextoChico}" />
+                    </Border>
+                    <Button Text="Cancelar" Command="{Binding CerrarCorreccionCommand}" Style="{StaticResource BotonTexto}" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

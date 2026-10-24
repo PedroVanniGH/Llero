@@ -100,6 +100,23 @@
                                Margin="4,0,0,0" />
                     </VerticalStackLayout>
 
+                    <!-- Roles: todos son pacientes; se puede sumar cuidador o profesional (también después, en Mi cuenta) -->
+                    <VerticalStackLayout Spacing="2">
+                        <Grid ColumnDefinitions="Auto,*" MinimumHeightRequest="44">
+                            <CheckBox IsChecked="{Binding TambienCuidador}" VerticalOptions="Center"
+                                      SemanticProperties.Description="También soy cuidador" />
+                            <Label Grid.Column="1" Text="También soy cuidador" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" MinimumHeightRequest="44">
+                            <CheckBox IsChecked="{Binding TambienProfesional}" VerticalOptions="Center"
+                                      SemanticProperties.Description="También soy profesional de la salud" />
+                            <Label Grid.Column="1" Text="También soy profesional de la salud" VerticalOptions="Center" />
+                        </Grid>
+                        <Label Text="Lo podés cambiar después en Mi cuenta."
+                               Style="{StaticResource TextoSecundario}"
+                               Margin="4,0,0,0" />
+                    </VerticalStackLayout>
+
                     <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="No pudimos crear la cuenta"

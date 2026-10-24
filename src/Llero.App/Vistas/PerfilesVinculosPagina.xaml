@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.PerfilesVinculosPagina"
+             x:DataType="vm:PerfilesVinculosVistaModelo"
+             Title="Perfiles y vínculos"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="Perfiles y vínculos" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Algo salió mal" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaCargando}" IsVisible="{Binding EstaCargando}" HorizontalOptions="Center" />
+
+            <!-- ===== Perfiles propios y a cargo ===== -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Perfiles" Style="{StaticResource Subtitulo}" />
+                <Border Style="{StaticResource Tarjeta}" Padding="16,4">
+                    <VerticalStackLayout>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Propios}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilaPerfil">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,10" MinimumHeightRequest="64">
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="AlTocarPerfil" />
+                                        </Grid.GestureRecognizers>
+                                        <Border Style="{StaticResource Avatar}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" StrokeThickness="0">
+                                            <Label Text="{Binding Iniciales}" FontFamily="Baloo2ExtraBold" FontSize="19" TextColor="{StaticResource Acento}"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                            <Label Text="{Binding Relacion}" Style="{StaticResource TextoSecundario}" />
+                                        </VerticalStackLayout>
+                                        <Image Grid.Column="2" Source="icono_siguiente.png" WidthRequest="22" HeightRequest="22" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Text="+ Agregar perfil a cargo" Command="{Binding AgregarACargoCommand}"
+                                Style="{StaticResource BotonTexto}" HorizontalOptions="Start" Margin="0,4,0,8"
+                                SemanticProperties.Hint="Para alguien sin cuenta propia, por ejemplo un hijo" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ===== Quiénes están vinculados a un perfil propio ===== -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="{Binding TituloVinculados}" Style="{StaticResource Subtitulo}" />
+                <FlexLayout Wrap="Wrap" IsVisible="{Binding HayVariosTitulares}" BindableLayout.ItemsSource="{Binding Titulares}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Label Text="Cuidadores y profesionales pueden ver el pastillero y el historial. El profesional, además, puede emitir recetas."
+                       Style="{StaticResource TextoSecundario}" />
+                <Label Text="Todavía no hay nadie vinculado." IsVisible="{Binding SinVinculados}" Style="{StaticResource TextoSecundario}" />
+
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Vinculados}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilaVinculo">
+                            <Border Style="{StaticResource Tarjeta}" Padding="14">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Style="{StaticResource Avatar}" BackgroundColor="{StaticResource SuperficieCalida}"
+                                            WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" StrokeThickness="0">
+                                        <Label Text="{Binding Iniciales}" FontFamily="Baloo2ExtraBold" FontSize="19" TextColor="{StaticResource TextoSecundario}"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                        <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Desvincular"
+                                            Style="{StaticResource BotonPeligro}" MinimumHeightRequest="44" VerticalOptions="Center"
+                                            Command="{Binding DesvincularCommand, Source={RelativeSource AncestorType={x:Type vm:PerfilesVinculosVistaModelo}}, x:DataType=vm:PerfilesVinculosVistaModelo}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{Binding Nombre, StringFormat='Desvincular a {0}'}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- ===== Invitar: se elige el tipo de vínculo ===== -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Invitar" Style="{StaticResource Subtitulo}" />
+                <Button Text="Invitar a un cuidador" Command="{Binding InvitarCuidadorCommand}" Style="{StaticResource BotonSecundario}" />
+                <Button Text="Invitar a un profesional" Command="{Binding InvitarProfesionalCommand}" Style="{StaticResource BotonSecundario}" />
+
+                <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayCodigo}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Pasale este código:" Style="{StaticResource TextoSecundario}" />
+                        <Border BackgroundColor="{StaticResource SuperficieCalida}" StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="16,14">
+                            <Label Text="{Binding CodigoTexto}" FontFamily="Baloo2ExtraBold" FontSize="36" CharacterSpacing="2"
+                                   HorizontalTextAlignment="Center"
+                                   SemanticProperties.Description="{Binding CodigoTexto, StringFormat='Código de invitación {0}'}" />
+                        </Border>
+                        <Label Text="{Binding CodigoDetalle}" Style="{StaticResource TextoSecundario}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Text="Copiar" Command="{Binding CopiarCodigoCommand}" Style="{StaticResource BotonSecundario}" />
+                            <Button Grid.Column="1" Text="Compartir" Command="{Binding CompartirCodigoCommand}" Style="{StaticResource BotonSecundario}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ===== Perfiles de otras personas que la cuenta cuida o atiende ===== -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Cuidás o atendés a" Style="{StaticResource Subtitulo}" />
+                <Label Text="Si alguien te pasó un código, ingresalo para ver su pastillero."
+                       Style="{StaticResource TextoSecundario}" />
+                <Button Text="Ingresar un código" Command="{Binding IngresarCodigoCommand}" Style="{StaticResource BotonSecundario}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding CuidaAAlguien}">
+                <Border Style="{StaticResource Tarjeta}" Padding="16,4">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding DeOtros}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilaPerfil">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,10" MinimumHeightRequest="64">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="AlTocarPerfil" />
+                                    </Grid.GestureRecognizers>
+                                    <Border Style="{StaticResource Avatar}" BackgroundColor="{StaticResource Durazno}"
+                                            WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" StrokeThickness="0">
+                                        <Label Text="{Binding Iniciales}" FontFamily="Baloo2ExtraBold" FontSize="19" TextColor="{StaticResource Advertencia}"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                        <Label Text="{Binding Relacion}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                    <Image Grid.Column="2" Source="icono_siguiente.png" WidthRequest="22" HeightRequest="22" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

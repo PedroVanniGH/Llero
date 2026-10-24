@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.MedicamentosPagina"
+             x:DataType="vm:MedicamentosVistaModelo"
+             Title="Medicamentos"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,44,20,32" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" />
+
+            <Button Text="Nueva pastilla" Command="{Binding NuevaCommand}" IsVisible="{Binding PuedeEditar}" />
+
+            <Label Text="Tocá una pastilla para editarla o cargar stock."
+                   IsVisible="{Binding PuedeEditar}"
+                   Style="{StaticResource TextoSecundario}" />
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="No pudimos cargar los medicamentos" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                    <Button Text="Reintentar" Command="{Binding CargarCommand}" Style="{StaticResource BotonSecundario}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <HorizontalStackLayout IsVisible="{Binding EstaCargando}" HorizontalOptions="Center" Spacing="12" Padding="0,24">
+                <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                <Label Text="Cargando…" VerticalOptions="Center" FontFamily="NunitoBold" />
+            </HorizontalStackLayout>
+
+            <Border Style="{StaticResource Tarjeta}" Padding="24" IsVisible="{Binding EstaVacio}">
+                <Label Text="Todavía no hay medicamentos cargados."
+                       Style="{StaticResource TextoSecundario}"
+                       FontSize="{StaticResource TamanoTextoBase}"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
+            <!-- Una tarjeta por medicamento: pastilla dibujada + nombre, dosis, horario y stock en texto -->
+            <VerticalStackLayout x:Name="ListaMedicamentos" Spacing="12" BindableLayout.ItemsSource="{Binding Medicamentos}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MedicamentoResumen">
+                        <Border Style="{StaticResource Tarjeta}" Padding="14">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="AlTocarMedicamento" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                <Border Style="{StaticResource FondoPastilla}" VerticalOptions="Start">
+                                    <controles:VistaPastilla Medicamento="{Binding Medicamento}" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                    <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="18" />
+                                    <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                    <Label Text="{Binding Horario}" Style="{StaticResource TextoSecundario}" />
+                                    <Label Text="{Binding TextoStock}" IsVisible="{Binding StockSuficiente}"
+                                           FontFamily="NunitoBold" FontSize="14" TextColor="{StaticResource TextoSecundario}" />
+                                    <Border Style="{StaticResource ChipAviso}" IsVisible="{Binding HayQueReponer}">
+                                        <Label Text="{Binding TextoStock}" FontFamily="NunitoExtraBold" FontSize="14" TextColor="{StaticResource Advertencia}" />
+                                    </Border>
+                                    <Border Style="{StaticResource ChipAviso}" BackgroundColor="{StaticResource AcentoSuave}"
+                                            IsVisible="{Binding FueIndicadoPorProfesional}">
+                                        <Label Text="Lo indicó un profesional" FontFamily="NunitoExtraBold" FontSize="14" TextColor="{StaticResource Acento}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

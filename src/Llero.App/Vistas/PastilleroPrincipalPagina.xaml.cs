@@ -3,8 +3,8 @@ using Llero.App.VistasModelo;
 namespace Llero.App.Vistas;
 
 /// <summary>
-/// Pantalla principal. El código de acá es solo de presentación: acomodar la pantalla según el ancho
-/// y abrir el menú del perfil. La lógica está en <see cref="PastilleroPrincipalVistaModelo"/>.
+/// Pantalla principal (Inicio). El código de acá es solo de presentación: acomodar la pantalla según el ancho
+/// y abrir los menús. La lógica está en <see cref="PastilleroPrincipalVistaModelo"/>.
 /// </summary>
 public partial class PastilleroPrincipalPagina : ContentPage
 {
@@ -29,14 +29,84 @@ public partial class PastilleroPrincipalPagina : ContentPage
         await _vistaModelo.CargarCommand.ExecuteAsync(null);
     }
 
-    private async void AlTocarPerfil(object? sender, TappedEventArgs e)
+    private async void AlTocarCuenta(object? sender, TappedEventArgs e)
     {
-        // Solo opciones que existen hoy. Las demás (vínculos, perfiles a cargo) se suman cuando estén.
+        const string Vinculos = "Perfiles y vínculos";
+        const string Codigo = "Ingresar un código";
+        const string Cuenta = "Mi cuenta y roles";
         const string CerrarSesion = "Cerrar sesión";
-        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, CerrarSesion);
+        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, Codigo, Cuenta, CerrarSesion);
 
-        if (eleccion == CerrarSesion)
-            await _vistaModelo.CerrarSesionAsync();
+        switch (eleccion)
+        {
+            case Cuenta:
+                await Shell.Current.GoToAsync("cuenta");
+                break;
+            case Vinculos:
+                await Shell.Current.GoToAsync("vinculos");
+                break;
+            case Codigo:
+                await Shell.Current.GoToAsync("vincularme");
+                break;
+            case CerrarSesion:
+                await _vistaModelo.CerrarSesionAsync();
+                break;
+        }
+    }
+
+    // El selector de perfil es un menú con botones grandes: fácil de usar y lo lee TalkBack.
+    private async void AlCambiarPerfil(object? sender, EventArgs e)
+    {
+        var perfiles = _vistaModelo.Perfiles;
+        var opciones = perfiles.Select(TextosDePerfil.ParaElegir).ToArray();
+        var eleccion = await DisplayActionSheetAsync("¿Qué perfil querés ver?", "Cancelar", null, opciones);
+
+        int indice = Array.IndexOf(opciones, eleccion);
+        if (indice >= 0)
+            await _vistaModelo.ElegirPerfilAsync(perfiles[indice]);
+    }
+
+    // El pastillero ocupa el ancho del ScrollView a zoom 100 %; con más zoom, más ancho (y se desplaza).
+    private void AlCambiarAnchoPastillero(object? sender, EventArgs e)
+    {
+        if (DesplazamientoPastillero.Width > 0)
+            DibujoPastillero.AnchoBase = DesplazamientoPastillero.Width;
+    }
+
+    // ===== Arrastrar y soltar =====
+    // Al empezar a arrastrar, el paquete del arrastre lleva la pastilla (su MedicamentoResumen).
+    // El sender es la tarjeta de la bandeja (la vista que tiene el DragGestureRecognizer).
+    private const string ClaveMedicamento = "medicamento";
+
+    private void AlEmpezarArrastre(object? sender, DragStartingEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: MedicamentoResumen medicamento })
+        {
+            e.Data.Properties[ClaveMedicamento] = medicamento;
+            e.Data.Text = medicamento.Nombre;
+        }
+        else
+        {
+            e.Cancel = true;
+        }
+    }
+
+    // Solo se acepta si lo que se arrastra es una pastilla de la bandeja.
+    private void AlArrastrarSobrePastillero(object? sender, DragEventArgs e)
+    {
+        e.AcceptedOperation = e.Data.Properties.ContainsKey(ClaveMedicamento) ? DataPackageOperation.Copy : DataPackageOperation.None;
+    }
+
+    // Se busca la cajita en el punto donde se soltó (el control corrige el zoom) y se agrega ahí.
+    private async void AlSoltarEnPastillero(object? sender, DropEventArgs e)
+    {
+        if (!e.Data.Properties.TryGetValue(ClaveMedicamento, out var valor) || valor is not MedicamentoResumen medicamento)
+            return;
+
+        var punto = e.GetPosition(DibujoPastillero);
+        var casillero = punto is { } p ? DibujoPastillero.CasilleroEn(p) : null;
+        if (casillero is not null)
+            await _vistaModelo.SoltarAsync(medicamento, casillero);
     }
 
     // Teléfono en vertical: todo en una columna.

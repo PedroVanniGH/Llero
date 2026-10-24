@@ -61,8 +61,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IActualizadorAlarmasPastilleros>(servicios =>
 			servicios.GetRequiredService<SincronizadorDeAlarmas>());
 
-		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
-		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
+		// El perfil que se está mirando: lo comparten todas las pestañas, por eso es uno solo.
+		builder.Services.AddSingleton<PerfilElegido>();
 
 		builder.Services.AddSingleton<AppShell>();
 		builder.Services.AddTransient<IngresarPagina>();
@@ -73,6 +73,32 @@ public static class MauiProgram
 		builder.Services.AddTransient<PastilleroPrincipalVistaModelo>();
 		builder.Services.AddTransient<AlarmaPagina>();
 		builder.Services.AddTransient<AlarmaVistaModelo>();
+		builder.Services.AddTransient<MedicamentosPagina>();
+		builder.Services.AddTransient<MedicamentosVistaModelo>();
+		builder.Services.AddTransient<MedicamentoPagina>();
+		builder.Services.AddTransient<MedicamentoVistaModelo>();
+		builder.Services.AddTransient<AsignarCasilleroPagina>();
+		builder.Services.AddTransient<AsignarCasilleroVistaModelo>();
+		builder.Services.AddTransient<ModeloPastilleroPagina>();
+		builder.Services.AddTransient<ModeloPastilleroVistaModelo>();
+		builder.Services.AddTransient<PastillerosPagina>();
+		builder.Services.AddTransient<PastillerosVistaModelo>();
+		builder.Services.AddTransient<HistorialPagina>();
+		builder.Services.AddTransient<HistorialVistaModelo>();
+		builder.Services.AddTransient<PerfilesVinculosPagina>();
+		builder.Services.AddTransient<PerfilesVinculosVistaModelo>();
+		builder.Services.AddTransient<PerfilACargoPagina>();
+		builder.Services.AddTransient<PerfilACargoVistaModelo>();
+		builder.Services.AddTransient<VincularmePagina>();
+		builder.Services.AddTransient<VincularmeVistaModelo>();
+		builder.Services.AddTransient<MiCuentaPagina>();
+		builder.Services.AddTransient<MiCuentaVistaModelo>();
+		builder.Services.AddTransient<RecetasPagina>();
+		builder.Services.AddTransient<RecetasVistaModelo>();
+		builder.Services.AddTransient<RecetaPagina>();
+		builder.Services.AddTransient<RecetaVistaModelo>();
+		builder.Services.AddTransient<NuevaRecetaPagina>();
+		builder.Services.AddTransient<NuevaRecetaVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).

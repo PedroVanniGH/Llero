@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             x:Class="Llero.App.Vistas.MiCuentaPagina"
+             x:DataType="vm:MiCuentaVistaModelo"
+             Title="Mi cuenta"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="Mi cuenta" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <Border Style="{StaticResource Tarjeta}">
+                <VerticalStackLayout>
+                    <Label Text="{Binding Nombre}" Style="{StaticResource ValorWidget}" />
+                    <Label Text="{Binding Email}" Style="{StaticResource TextoSecundario}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Roles" Style="{StaticResource Subtitulo}" />
+                <Label Text="Una cuenta puede tener varios roles a la vez." Style="{StaticResource TextoSecundario}" />
+
+                <Border Style="{StaticResource Tarjeta}" Padding="16,6">
+                    <VerticalStackLayout>
+                        <!-- Paciente: fijo, no se puede quitar -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="64" Padding="0,8">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Paciente" FontFamily="NunitoExtraBold" />
+                                <Label Text="Tu pastillero y tus perfiles a cargo." Style="{StaticResource TextoSecundario}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="Siempre" FontFamily="NunitoBold" TextColor="{StaticResource TextoSecundario}" VerticalOptions="Center" />
+                        </Grid>
+
+                        <BoxView HeightRequest="1.5" Color="{StaticResource Borde}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="64" Padding="0,8">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Cuidador" FontFamily="NunitoExtraBold" />
+                                <Label Text="Ver el pastillero y el historial de alguien que te pase un código." Style="{StaticResource TextoSecundario}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding EsCuidador}" IsEnabled="{Binding PuedeCambiar}" VerticalOptions="Center"
+                                    SemanticProperties.Description="Rol Cuidador" />
+                        </Grid>
+
+                        <BoxView HeightRequest="1.5" Color="{StaticResource Borde}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="64" Padding="0,8">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Profesional" FontFamily="NunitoExtraBold" />
+                                <Label Text="Además de ver, emitir recetas a tus pacientes." Style="{StaticResource TextoSecundario}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding EsProfesional}" IsEnabled="{Binding PuedeCambiar}" VerticalOptions="Center"
+                                    SemanticProperties.Description="Rol Profesional" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No se pudo cambiar el rol" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

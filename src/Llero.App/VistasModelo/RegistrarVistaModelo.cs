@@ -1,12 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Llero.App.Servicios;
+using Llero.Dominio.Entidades;
 
 namespace Llero.App.VistasModelo;
 
 /// <summary>
-/// Pantalla para crear una cuenta. Pide solo lo que pide la API (/api/autenticacion/registrar):
-/// nombre completo, email y contraseña. Si sale bien, la API ya devuelve la sesión iniciada.
+/// Pantalla para crear una cuenta. Pide lo que pide la API (/api/autenticacion/registrar):
+/// nombre completo, email, contraseña y, opcionalmente, si también es cuidador o profesional.
+/// Si sale bien, la API ya devuelve la sesión iniciada.
 /// </summary>
 public partial class RegistrarVistaModelo : ObservableObject
 {
@@ -24,6 +26,10 @@ public partial class RegistrarVistaModelo : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TextoBotonContrasena))]
     private bool _ocultarContrasena = true;
+
+    // Toda cuenta es Paciente; estos roles se suman si la persona también cuida a alguien o es profesional.
+    [ObservableProperty] private bool _tambienCuidador;
+    [ObservableProperty] private bool _tambienProfesional;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NoEstaCargando))]
@@ -63,7 +69,13 @@ public partial class RegistrarVistaModelo : ObservableObject
         EstaCargando = true;
         try
         {
-            await _autenticacion.RegistrarAsync(NombreCompleto.Trim(), Email.Trim(), Contrasena);
+            var rolesAdicionales = new List<TipoVinculo>();
+            if (TambienCuidador)
+                rolesAdicionales.Add(TipoVinculo.Cuidador);
+            if (TambienProfesional)
+                rolesAdicionales.Add(TipoVinculo.Profesional);
+
+            await _autenticacion.RegistrarAsync(NombreCompleto.Trim(), Email.Trim(), Contrasena, rolesAdicionales);
             Contrasena = string.Empty;
             await Shell.Current.GoToAsync("//pastillero");
         }
