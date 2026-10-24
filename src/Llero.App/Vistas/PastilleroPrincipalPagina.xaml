@@ -235,6 +235,12 @@
                                              SemanticProperties.Description="Cajita siguiente" />
                             </Grid>
 
+                            <Button Text="+ Asignar pastillas"
+                                    Command="{Binding AsignarCommand}"
+                                    IsVisible="{Binding PuedeAsignar}"
+                                    Style="{StaticResource BotonSecundario}"
+                                    SemanticProperties.Hint="Agregar o quitar pastillas de esta cajita" />
+
                             <Label Text="Esta cajita está vacía."
                                    IsVisible="{Binding CasilleroVacio}"
                                    Style="{StaticResource TextoSecundario}"

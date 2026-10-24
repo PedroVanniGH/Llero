@@ -186,6 +186,20 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         Avisos.Clear();
     }
 
+    /// <summary>"+ Asignar": abre la pantalla para poner o sacar pastillas de la cajita seleccionada (solo el titular).</summary>
+    [RelayCommand]
+    private async Task AsignarAsync()
+    {
+        if (!PuedeEditar || Dibujado is null || CasilleroSeleccionado is null)
+            return;
+
+        await Shell.Current.GoToAsync("asignar", new ShellNavigationQueryParameters
+        {
+            [AsignarCasilleroVistaModelo.ParametroPastillero] = Dibujado.Info,
+            [AsignarCasilleroVistaModelo.ParametroCasillero] = Dibujado.InfoDe(CasilleroSeleccionado).Id
+        });
+    }
+
     [RelayCommand]
     private void CasilleroAnterior() => MoverSeleccion(-1);
 

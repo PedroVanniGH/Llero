@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.AsignarCasilleroPagina"
+             x:DataType="vm:AsignarCasilleroVistaModelo"
+             Title="Asignar pastillas"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="18" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver al pastillero" />
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                    <Label Text="{Binding Titulo}" Style="{StaticResource EtiquetaWidget}" />
+                    <Label Text="Asignar pastillas" Style="{StaticResource Titulo}" FontSize="26" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No se pudo cambiar la cajita" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+
+            <!-- ===== Lo que ya tiene la cajita ===== -->
+            <Label Text="En esta cajita" Style="{StaticResource Subtitulo}" />
+            <Label Text="Todavía está vacía." IsVisible="{Binding CajitaVacia}" Style="{StaticResource TextoSecundario}" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding EnLaCajita}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FilaAsignacion">
+                        <Border Style="{StaticResource Tarjeta}" Padding="14">
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Style="{StaticResource FondoPastilla}" WidthRequest="44" HeightRequest="44">
+                                        <controles:VistaPastilla Medicamento="{Binding Medicamento.Medicamento}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Medicamento.Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                        <Label Text="{Binding Medicamento.Detalle}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Quitar"
+                                            Style="{StaticResource BotonPeligro}"
+                                            MinimumHeightRequest="44"
+                                            VerticalOptions="Center"
+                                            Command="{Binding QuitarCommand, Source={RelativeSource AncestorType={x:Type vm:AsignarCasilleroVistaModelo}}, x:DataType=vm:AsignarCasilleroVistaModelo}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{Binding Medicamento.Nombre, StringFormat='Quitar {0} de la cajita'}" />
+                                </Grid>
+                                <Label Text="{Binding Aviso}" IsVisible="{Binding HayAviso}" Style="{StaticResource TextoSecundario}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- ===== Los demás medicamentos del perfil ===== -->
+            <Label Text="Agregar" Style="{StaticResource Subtitulo}" Margin="0,8,0,0" />
+            <Label Text="No hay otros medicamentos para agregar. Cargalos en la pestaña Medicamentos."
+                   IsVisible="{Binding NoHayParaAgregar}" Style="{StaticResource TextoSecundario}" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding ParaAgregar}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FilaAsignacion">
+                        <Border Style="{StaticResource Tarjeta}" Padding="14">
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Style="{StaticResource FondoPastilla}" WidthRequest="44" HeightRequest="44">
+                                        <controles:VistaPastilla Medicamento="{Binding Medicamento.Medicamento}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Medicamento.Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                        <Label Text="{Binding Medicamento.Detalle}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="+ Agregar"
+                                            Style="{StaticResource BotonSecundario}"
+                                            VerticalOptions="Center"
+                                            Command="{Binding AgregarCommand, Source={RelativeSource AncestorType={x:Type vm:AsignarCasilleroVistaModelo}}, x:DataType=vm:AsignarCasilleroVistaModelo}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{Binding Medicamento.Nombre, StringFormat='Agregar {0} a la cajita'}" />
+                                </Grid>
+
+                                <!-- El día de la cajita no está entre los días del medicamento: se avisa, pero se puede cargar igual -->
+                                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding HayAviso}">
+                                    <VerticalStackLayout Spacing="6">
+                                        <Label Text="{Binding Aviso}" FontSize="{StaticResource TamanoTextoChico}" />
+                                        <Button Text="Cambiar los días"
+                                                Style="{StaticResource BotonTexto}"
+                                                HorizontalOptions="Start"
+                                                Command="{Binding CambiarDiasCommand, Source={RelativeSource AncestorType={x:Type vm:AsignarCasilleroVistaModelo}}, x:DataType=vm:AsignarCasilleroVistaModelo}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="Listo" Command="{Binding VolverCommand}" Margin="0,8,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
