@@ -66,6 +66,13 @@ public partial class PastilleroPrincipalPagina : ContentPage
             await _vistaModelo.ElegirPerfilAsync(perfiles[indice]);
     }
 
+    // El pastillero ocupa el ancho del ScrollView a zoom 100 %; con más zoom, más ancho (y se desplaza).
+    private void AlCambiarAnchoPastillero(object? sender, EventArgs e)
+    {
+        if (DesplazamientoPastillero.Width > 0)
+            DibujoPastillero.AnchoBase = DesplazamientoPastillero.Width;
+    }
+
     // Teléfono en vertical: todo en una columna.
     // Pantalla ancha (tablet o teléfono acostado): el pastillero a la izquierda y la cajita al costado.
     private void AcomodarSegunAncho(double ancho)

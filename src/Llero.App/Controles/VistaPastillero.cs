@@ -6,9 +6,9 @@ namespace Llero.App.Controles;
 /// Componente aislado del pastillero: recibe el modelo (<see cref="Pastillero"/>) por binding y lo dibuja
 /// con <see cref="DibujoPastillero"/>. Tocar un casillero lo selecciona (<see cref="CasilleroSeleccionado"/>
 /// es TwoWay, así la pantalla se entera). Como la apariencia se va a iterar, todo el dibujo está en
-/// DibujoPastillero y esta clase solo conecta propiedades, toques y accesibilidad.
+/// DibujoPastillero y esta clase solo conecta propiedades, toques, zoom y accesibilidad.
 /// </summary>
-public class VistaPastillero : GraphicsView
+public class VistaPastillero : GraphicsView, IDrawable
 {
     public static readonly BindableProperty PastilleroProperty = BindableProperty.Create(
         nameof(Pastillero), typeof(Pastillero), typeof(VistaPastillero), propertyChanged: AlCambiarPropiedad);
@@ -20,6 +20,12 @@ public class VistaPastillero : GraphicsView
     public static readonly BindableProperty OrientacionProperty = BindableProperty.Create(
         nameof(Orientacion), typeof(OrientacionPastillero), typeof(VistaPastillero),
         OrientacionPastillero.Horizontal, propertyChanged: AlCambiarPropiedad);
+
+    public static readonly BindableProperty ZoomProperty = BindableProperty.Create(
+        nameof(Zoom), typeof(double), typeof(VistaPastillero), 1.0, propertyChanged: AlCambiarPropiedad);
+
+    public static readonly BindableProperty AnchoBaseProperty = BindableProperty.Create(
+        nameof(AnchoBase), typeof(double), typeof(VistaPastillero), -1.0, propertyChanged: AlCambiarPropiedad);
 
     // Si el dedo se mueve más que esto (dp) entre que toca y levanta, se considera que desplazó la pantalla.
     private const float DistanciaMaximaToque = 12;
@@ -45,9 +51,26 @@ public class VistaPastillero : GraphicsView
         set => SetValue(OrientacionProperty, value);
     }
 
+    /// <summary>1 = tamaño normal; 1.5 = 50 % más grande. Con zoom, el pastillero queda más ancho que la pantalla y se desplaza.</summary>
+    public double Zoom
+    {
+        get => (double)GetValue(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
+    }
+
+    /// <summary>
+    /// El ancho disponible sin zoom (por ejemplo, el del ScrollView que lo contiene). Con zoom, el ancho del
+    /// control es AnchoBase × Zoom. Si no se indica (-1), ocupa el ancho que le den.
+    /// </summary>
+    public double AnchoBase
+    {
+        get => (double)GetValue(AnchoBaseProperty);
+        set => SetValue(AnchoBaseProperty, value);
+    }
+
     public VistaPastillero()
     {
-        Drawable = _dibujo;
+        Drawable = this;
         BackgroundColor = Colors.Transparent;
 
         // Eventos de GraphicsView: el dedo toca el dibujo (Start), lo suelta (End) o el toque
@@ -57,7 +80,24 @@ public class VistaPastillero : GraphicsView
         CancelInteraction += (_, _) => _puntoInicial = null;
     }
 
-    // Se llama cuando cambia cualquiera de las tres propiedades: se pasan al dibujo y se redibuja.
+    // El dibujo se hace a tamaño normal y se agranda con canvas.Scale: así DibujoPastillero no sabe nada del zoom.
+    public void Draw(ICanvas canvas, RectF area)
+    {
+        float zoom = (float)Zoom;
+        canvas.Scale(zoom, zoom);
+        _dibujo.Draw(canvas, new RectF(0, 0, area.Width / zoom, area.Height / zoom));
+    }
+
+    /// <summary>
+    /// La cajita que está en un punto del control (en sus coordenadas, con zoom), o null si no hay ninguna.
+    /// Lo usa la pantalla para saber dónde se soltó una pastilla arrastrada.
+    /// </summary>
+    public Casillero? CasilleroEn(Point punto)
+    {
+        return _dibujo.CasilleroEn(new PointF((float)(punto.X / Zoom), (float)(punto.Y / Zoom)));
+    }
+
+    // Se llama cuando cambia cualquiera de las propiedades: se pasan al dibujo, se ajusta el tamaño y se redibuja.
     private static void AlCambiarPropiedad(BindableObject objeto, object? valorAnterior, object? valorNuevo)
     {
         var vista = (VistaPastillero)objeto;
@@ -66,7 +106,8 @@ public class VistaPastillero : GraphicsView
         vista._dibujo.Orientacion = vista.Orientacion;
         vista._dibujo.Hoy = DateTime.Today;
 
-        vista.HeightRequest = DibujoPastillero.CalcularAlto(vista.Pastillero, vista.Orientacion);
+        vista.HeightRequest = DibujoPastillero.CalcularAlto(vista.Pastillero, vista.Orientacion) * vista.Zoom;
+        vista.WidthRequest = vista.AnchoBase > 0 ? vista.AnchoBase * vista.Zoom : -1;
         SemanticProperties.SetDescription(vista, vista.Describir());
         vista.Invalidate();
     }
@@ -88,7 +129,7 @@ public class VistaPastillero : GraphicsView
         if (inicio.Distance(fin) > DistanciaMaximaToque)
             return;
 
-        var casillero = _dibujo.CasilleroEn(fin);
+        var casillero = CasilleroEn(fin);
         if (casillero is not null)
             CasilleroSeleccionado = casillero;
     }

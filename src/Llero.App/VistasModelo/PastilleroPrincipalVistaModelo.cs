@@ -71,6 +71,25 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     [ObservableProperty] private string _momentoCasillero = string.Empty;
     [ObservableProperty] private bool _casilleroVacio;
 
+    // Zoom y orientación del dibujo (con botones: la especificación pide no depender de gestos como pellizcar)
+    private static readonly double[] NivelesDeZoom = { 1.0, 1.25, 1.5, 1.75, 2.0 };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoZoom))]
+    [NotifyCanExecuteChangedFor(nameof(AcercarCommand), nameof(AlejarCommand))]
+    private double _zoom = 1.0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoGirar))]
+    private OrientacionPastillero _orientacion = OrientacionPastillero.Horizontal;
+
+    public string TextoZoom => $"{Zoom * 100:0} %";
+
+    /// <summary>Qué hace el botón Girar, en palabras (para TalkBack).</summary>
+    public string TextoGirar => Orientacion == OrientacionPastillero.Horizontal
+        ? "Mostrar los días uno debajo del otro"
+        : "Mostrar los días uno al lado del otro";
+
     // Avisos al cuidador (tomas No tomada o Sin confirmar de los perfiles que cuida)
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayAvisos))]
@@ -224,6 +243,24 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         {
             [ModeloPastilleroVistaModelo.ParametroPerfil] = perfil.Id
         });
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeAcercar))]
+    private void Acercar() => Zoom = NivelesDeZoom.First(n => n > Zoom);
+
+    [RelayCommand(CanExecute = nameof(PuedeAlejar))]
+    private void Alejar() => Zoom = NivelesDeZoom.Last(n => n < Zoom);
+
+    private bool PuedeAcercar() => Zoom < NivelesDeZoom[^1];
+    private bool PuedeAlejar() => Zoom > NivelesDeZoom[0];
+
+    /// <summary>Cambia entre los días uno al lado del otro (como el pastillero del diseño) y uno debajo del otro.</summary>
+    [RelayCommand]
+    private void Girar()
+    {
+        Orientacion = Orientacion == OrientacionPastillero.Horizontal
+            ? OrientacionPastillero.Vertical
+            : OrientacionPastillero.Horizontal;
     }
 
     [RelayCommand]

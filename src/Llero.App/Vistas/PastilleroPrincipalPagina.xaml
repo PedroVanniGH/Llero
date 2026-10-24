@@ -209,10 +209,32 @@
                             <Label Text="{Binding SubtituloPastillero}" Style="{StaticResource TextoSecundario}" FontFamily="NunitoBold" />
                         </VerticalStackLayout>
 
-                        <!-- El dibujo deja 4 dp de margen para la sombra: se compensa para alinear con lo demás -->
-                        <controles:VistaPastillero Pastillero="{Binding Pastillero}"
-                                                   CasilleroSeleccionado="{Binding CasilleroSeleccionado}"
-                                                   Margin="-4,0" />
+                        <!-- Zoom y girar, con botones de 44 dp (sin depender de pellizcar) -->
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
+                            <Button Text="−" Command="{Binding AlejarCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22"
+                                    SemanticProperties.Description="Alejar el pastillero" />
+                            <Label Grid.Column="1" Text="{Binding TextoZoom}" FontFamily="NunitoExtraBold" WidthRequest="64"
+                                   HorizontalTextAlignment="Center" VerticalOptions="Center"
+                                   SemanticProperties.Description="{Binding TextoZoom, StringFormat='Zoom {0}'}" />
+                            <Button Grid.Column="2" Text="+" Command="{Binding AcercarCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22"
+                                    SemanticProperties.Description="Acercar el pastillero" />
+                            <Button Grid.Column="4" Text="Girar" Command="{Binding GirarCommand}" Style="{StaticResource BotonSecundario}"
+                                    SemanticProperties.Description="{Binding TextoGirar}" />
+                        </Grid>
+
+                        <!-- Con zoom el dibujo queda más ancho que la pantalla: se desplaza de costado.
+                             El dibujo deja 4 dp de margen para la sombra: se compensa para alinear con lo demás. -->
+                        <ScrollView x:Name="DesplazamientoPastillero" Orientation="Horizontal" Margin="-4,0"
+                                    SizeChanged="AlCambiarAnchoPastillero">
+                            <controles:VistaPastillero x:Name="DibujoPastillero"
+                                                       Pastillero="{Binding Pastillero}"
+                                                       CasilleroSeleccionado="{Binding CasilleroSeleccionado}"
+                                                       Zoom="{Binding Zoom}"
+                                                       Orientacion="{Binding Orientacion}"
+                                                       HorizontalOptions="Start" />
+                        </ScrollView>
 
                         <Label Text="Todavía no hay medicamentos cargados en este pastillero."
                                IsVisible="{Binding PastilleroVacio}"
