@@ -64,6 +64,9 @@ public static class MauiProgram
 		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
 		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
 
+		// El perfil que se está mirando: lo comparten todas las pestañas, por eso es uno solo.
+		builder.Services.AddSingleton<PerfilElegido>();
+
 		builder.Services.AddSingleton<AppShell>();
 		builder.Services.AddTransient<IngresarPagina>();
 		builder.Services.AddTransient<IngresarVistaModelo>();
