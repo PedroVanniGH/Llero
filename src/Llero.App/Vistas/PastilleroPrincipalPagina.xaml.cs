@@ -31,11 +31,19 @@ public partial class PastilleroPrincipalPagina : ContentPage
 
     private async void AlTocarCuenta(object? sender, TappedEventArgs e)
     {
+        const string Vinculos = "Perfiles y vínculos";
         const string CerrarSesion = "Cerrar sesión";
-        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, CerrarSesion);
+        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, CerrarSesion);
 
-        if (eleccion == CerrarSesion)
-            await _vistaModelo.CerrarSesionAsync();
+        switch (eleccion)
+        {
+            case Vinculos:
+                await Shell.Current.GoToAsync("vinculos");
+                break;
+            case CerrarSesion:
+                await _vistaModelo.CerrarSesionAsync();
+                break;
+        }
     }
 
     // El selector de perfil es un menú con botones grandes: fácil de usar y lo lee TalkBack.
