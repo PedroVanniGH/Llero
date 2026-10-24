@@ -152,6 +152,32 @@
         </Setter>
     </Style>
 
+    <!-- Botón de peligro: blanco con borde y texto rojos, para quitar, borrar o desvincular -->
+    <Style x:Key="BotonPeligro" TargetType="Button" BasedOn="{StaticResource BotonSecundario}">
+        <Setter Property="TextColor" Value="{StaticResource Error}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
+        <Setter Property="BorderColor" Value="{StaticResource Error}" />
+        <Setter Property="MinimumHeightRequest" Value="52"/>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{StaticResource ErrorSuave}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="TextColor" Value="{StaticResource BordeCampo}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="PointerOver" />
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+    </Style>
+
     <!-- Botón de texto: sin fondo, para acciones de menor peso ("Creá una") -->
     <Style x:Key="BotonTexto" TargetType="Button">
         <Setter Property="TextColor" Value="{StaticResource Acento}" />

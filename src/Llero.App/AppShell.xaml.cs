@@ -25,6 +25,7 @@ public partial class AppShell : Shell
 
         Routing.RegisterRoute("registrar", typeof(RegistrarPagina));
         Routing.RegisterRoute("alarma", typeof(AlarmaPagina));
+        Routing.RegisterRoute("medicamento", typeof(MedicamentoPagina));
 
         // Al tocar la notificación de una alarma con la App abierta, se muestra la pantalla de alarma.
         _pedidoDeAlarma.AlarmaPedida += AlPedirAlarma;

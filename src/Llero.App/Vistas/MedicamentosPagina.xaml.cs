@@ -18,4 +18,11 @@ public partial class MedicamentosPagina : ContentPage
         base.OnAppearing();
         await _vistaModelo.CargarCommand.ExecuteAsync(null);
     }
+
+    // El BindingContext de la tarjeta tocada es su MedicamentoResumen.
+    private async void AlTocarMedicamento(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: MedicamentoResumen medicamento })
+            await _vistaModelo.AbrirAsync(medicamento);
+    }
 }

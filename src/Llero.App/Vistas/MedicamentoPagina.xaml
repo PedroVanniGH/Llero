@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.MedicamentoPagina"
+             x:DataType="vm:MedicamentoVistaModelo"
+             Title="Pastilla"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="22" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <!-- Encabezado: volver + título -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="28" VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Vista previa: la pastilla con la forma y el color elegidos -->
+            <Border Style="{StaticResource Tarjeta}" Padding="18">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+                    <Border Style="{StaticResource FondoPastilla}" WidthRequest="84" HeightRequest="84" StrokeShape="RoundRectangle 22">
+                        <controles:VistaPastilla Medicamento="{Binding VistaPrevia}" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                        <Label Text="{Binding Nombre, TargetNullValue='Nombre', FallbackValue='Nombre'}" FontFamily="NunitoExtraBold" FontSize="20" />
+                        <Label Text="{Binding Dosis}" Style="{StaticResource TextoSecundario}" FontSize="16" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Lo indicó un profesional: qué no se puede cambiar y por qué -->
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding BloqueadoPorProfesional}">
+                <Label Text="Lo indicó un profesional: para cambiarlo pedile una receta nueva. El color, la forma, el aviso de reposición y el stock sí los podés cambiar."
+                       FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <VerticalStackLayout>
+                <Label Text="Nombre" Style="{StaticResource EtiquetaCampo}" />
+                <Border Style="{StaticResource CajaCampo}">
+                    <Entry Text="{Binding Nombre}" Placeholder="Por ejemplo: Omega 3" IsEnabled="{Binding PuedeCambiarIndicacion}"
+                           MaxLength="200" SemanticProperties.Description="Nombre del medicamento" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Dosis" Style="{StaticResource EtiquetaCampo}" />
+                <Border Style="{StaticResource CajaCampo}">
+                    <Entry Text="{Binding Dosis}" Placeholder="Por ejemplo: 1 perla" IsEnabled="{Binding PuedeCambiarIndicacion}"
+                           MaxLength="100" SemanticProperties.Description="Dosis" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Forma" Style="{StaticResource EtiquetaCampo}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Formas}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionForma">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Pastilla="{Binding Dibujo}"
+                                                  WidthRequest="96" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Color" Style="{StaticResource EtiquetaCampo}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Colores}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionColor">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Muestra="{Binding Muestra}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
+            <!-- Stock: al crear se escribe el inicial; al editar solo se suma con "Cargar stock" -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <VerticalStackLayout IsVisible="{Binding EsNuevo}">
+                    <Label Text="Stock" Style="{StaticResource EtiquetaCampo}" />
+                    <Border Style="{StaticResource CajaCampo}">
+                        <Entry Text="{Binding StockInicial}" Keyboard="Numeric" SemanticProperties.Description="Stock inicial" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Avisarme con" Style="{StaticResource EtiquetaCampo}" />
+                    <Border Style="{StaticResource CajaCampo}">
+                        <Entry Text="{Binding Umbral}" Keyboard="Numeric"
+                               SemanticProperties.Description="Avisarme para reponer cuando queden estas unidades" />
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+
+            <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding EsEdicion}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding TextoStock}" Style="{StaticResource ValorWidget}" />
+                    <Label Text="¿Compraste más? Sumalas acá." Style="{StaticResource TextoSecundario}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding CantidadACargar}" Keyboard="Numeric" Placeholder="Cantidad"
+                                   SemanticProperties.Description="Unidades para sumar al stock" />
+                        </Border>
+                        <Button Grid.Column="1" Text="Cargar stock" Command="{Binding CargarStockCommand}" Style="{StaticResource BotonSecundario}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout>
+                <Label Style="{StaticResource EtiquetaCampo}">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Indicaciones " />
+                            <Span Text="(opcional)" FontFamily="Nunito" TextColor="{StaticResource TextoSecundario}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Border Style="{StaticResource CajaCampo}" Padding="14,4">
+                    <Editor Text="{Binding Indicaciones}" Placeholder="Por ejemplo: después de cenar" AutoSize="TextChanges"
+                            MinimumHeightRequest="84" MaxLength="1000" IsEnabled="{Binding PuedeCambiarIndicacion}"
+                            SemanticProperties.Description="Indicaciones" />
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ===== Horario ===== -->
+            <Label Text="Horario" Style="{StaticResource Subtitulo}" />
+
+            <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding BloqueadoPorProfesional}">
+                <Label Text="{Binding TextoHorarioBloqueado}" />
+            </Border>
+
+            <VerticalStackLayout Spacing="18" IsVisible="{Binding PuedeCambiarIndicacion}">
+                <VerticalStackLayout>
+                    <Label Text="¿Cómo se toma?" Style="{StaticResource EtiquetaCampo}" />
+                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding TiposDeHorario}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcionElegible">
+                                <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding EsCadaXHoras}">
+                    <VerticalStackLayout>
+                        <Label Text="Cada (horas)" Style="{StaticResource EtiquetaCampo}" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding IntervaloHoras}" Keyboard="Numeric" SemanticProperties.Description="Cada cuántas horas" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1">
+                        <Label Text="Veces por día" Style="{StaticResource EtiquetaCampo}" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding TomasPorJornada}" Keyboard="Numeric" SemanticProperties.Description="Cuántas veces por día" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12">
+                    <Label Text="{Binding NotaHorario}" FontSize="{StaticResource TamanoTextoChico}" />
+                </Border>
+
+                <VerticalStackLayout>
+                    <Label Text="Días" Style="{StaticResource EtiquetaCampo}" />
+                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Dias}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcionElegible">
+                                <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout>
+                    <Label Text="Empieza" Style="{StaticResource EtiquetaCampo}" />
+                    <Border Style="{StaticResource CajaCampo}">
+                        <DatePicker Date="{Binding FechaInicio}" Format="dd/MM/yyyy" SemanticProperties.Description="Fecha de inicio" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="Auto,*" MinimumHeightRequest="44">
+                    <CheckBox IsChecked="{Binding TieneFechaFin}" VerticalOptions="Center" SemanticProperties.Description="Tiene fecha de fin" />
+                    <Label Grid.Column="1" Text="Tiene fecha de fin" VerticalOptions="Center" />
+                </Grid>
+
+                <Border Style="{StaticResource CajaCampo}" IsVisible="{Binding TieneFechaFin}">
+                    <DatePicker Date="{Binding FechaFin}" Format="dd/MM/yyyy" SemanticProperties.Description="Fecha de fin" />
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ===== Mensajes y acciones ===== -->
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No se pudo guardar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding HayMensaje}">
+                <Label Text="{Binding Mensaje}" FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+
+            <Button Text="Guardar pastilla" Command="{Binding GuardarCommand}" IsVisible="{Binding EsNuevo}" />
+            <Button Text="Guardar cambios" Command="{Binding GuardarCommand}" IsVisible="{Binding EsEdicion}" />
+
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding EsEdicion}">
+                <Button Text="Dejar de tomarla" Command="{Binding DejarDeTomarlaCommand}" Style="{StaticResource BotonPeligro}" />
+                <Label Text="Deja de sonar y sale del pastillero. Su historial se conserva."
+                       Style="{StaticResource TextoSecundario}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -67,4 +67,29 @@ public partial class MedicamentosVistaModelo : ObservableObject
             OnPropertyChanged(nameof(EstaVacio));
         }
     }
+
+    [RelayCommand]
+    private async Task NuevaAsync()
+    {
+        if (_perfilElegido.Actual is not { } perfil)
+            return;
+
+        await Shell.Current.GoToAsync("medicamento", new ShellNavigationQueryParameters
+        {
+            [MedicamentoVistaModelo.ParametroPerfil] = perfil.Id
+        });
+    }
+
+    /// <summary>Abre el medicamento para editarlo. Solo el titular: el cuidador y el profesional solo lo ven en la lista.</summary>
+    public async Task AbrirAsync(MedicamentoResumen medicamento)
+    {
+        if (!PuedeEditar || medicamento.Info is null || _perfilElegido.Actual is not { } perfil)
+            return;
+
+        await Shell.Current.GoToAsync("medicamento", new ShellNavigationQueryParameters
+        {
+            [MedicamentoVistaModelo.ParametroPerfil] = perfil.Id,
+            [MedicamentoVistaModelo.ParametroMedicamento] = medicamento.Info.Id
+        });
+    }
 }

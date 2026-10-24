@@ -13,6 +13,12 @@
 
             <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" />
 
+            <Button Text="Nueva pastilla" Command="{Binding NuevaCommand}" IsVisible="{Binding PuedeEditar}" />
+
+            <Label Text="Tocá una pastilla para editarla o cargar stock."
+                   IsVisible="{Binding PuedeEditar}"
+                   Style="{StaticResource TextoSecundario}" />
+
             <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="No pudimos cargar los medicamentos" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
@@ -38,6 +44,9 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:MedicamentoResumen">
                         <Border Style="{StaticResource Tarjeta}" Padding="14">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="AlTocarMedicamento" />
+                            </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                                 <Border Style="{StaticResource FondoPastilla}" VerticalOptions="Start">
                                     <controles:VistaPastilla Medicamento="{Binding Medicamento}" />
