@@ -75,11 +75,12 @@ public partial class PastilleroPrincipalPagina : ContentPage
 
     // ===== Arrastrar y soltar =====
     // Al empezar a arrastrar, el paquete del arrastre lleva la pastilla (su MedicamentoResumen).
+    // El sender es la tarjeta de la bandeja (la vista que tiene el DragGestureRecognizer).
     private const string ClaveMedicamento = "medicamento";
 
     private void AlEmpezarArrastre(object? sender, DragStartingEventArgs e)
     {
-        if (sender is GestureRecognizer { Parent: BindableObject { BindingContext: MedicamentoResumen medicamento } })
+        if (sender is BindableObject { BindingContext: MedicamentoResumen medicamento })
         {
             e.Data.Properties[ClaveMedicamento] = medicamento;
             e.Data.Text = medicamento.Nombre;
