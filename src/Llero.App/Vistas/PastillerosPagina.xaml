@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.PastillerosPagina"
+             x:DataType="vm:PastillerosVistaModelo"
+             Title="Pastilleros"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,44,20,32" Spacing="20" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" />
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Algo salió mal" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                    <Button Text="Reintentar" Command="{Binding CargarCommand}" Style="{StaticResource BotonSecundario}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding HayMensaje}">
+                <Label Text="{Binding Mensaje}" FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <HorizontalStackLayout IsVisible="{Binding EstaCargando}" HorizontalOptions="Center" Spacing="12" Padding="0,24">
+                <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
+                <Label Text="Cargando…" VerticalOptions="Center" FontFamily="NunitoBold" />
+            </HorizontalStackLayout>
+
+            <!-- ===== Sin pastillero ===== -->
+            <Border Style="{StaticResource Tarjeta}" Padding="24" IsVisible="{Binding NoHayPastillero}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Todavía no hay un pastillero" Style="{StaticResource Subtitulo}" HorizontalTextAlignment="Center" />
+                    <Button Text="Armar el pastillero" Command="{Binding EditarModeloCommand}" IsVisible="{Binding PuedeEditar}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== El modelo ===== -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding HayPastillero}">
+                <Label Text="Tu modelo" Style="{StaticResource Subtitulo}" />
+                <Border Style="{StaticResource Tarjeta}">
+                    <VerticalStackLayout Spacing="12">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dibujado.Info.Nombre}" Style="{StaticResource ValorWidget}" />
+                            <Label Text="{Binding Resumen}" Style="{StaticResource TextoSecundario}" />
+                            <Label Text="{Binding Horas}" Style="{StaticResource TextoSecundario}" />
+                        </VerticalStackLayout>
+                        <controles:VistaPastillero Pastillero="{Binding Pastillero}" InputTransparent="True" Margin="-4,0" />
+                        <Button Text="Editar modelo" Command="{Binding EditarModeloCommand}" IsVisible="{Binding PuedeEditar}"
+                                Style="{StaticResource BotonSecundario}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ===== Plantillas ===== -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding HayPastillero}">
+                <Label Text="Plantillas" Style="{StaticResource Subtitulo}" />
+                <Label Text="Guardá cómo cargaste la semana y volvé a llenar el pastillero vacío con un solo botón."
+                       Style="{StaticResource TextoSecundario}" />
+                <Label Text="Todavía no guardaste ninguna." IsVisible="{Binding SinPlantillas}" Style="{StaticResource TextoSecundario}" />
+
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Plantillas}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ResumenPlantilla">
+                            <Border Style="{StaticResource Tarjeta}" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="17" />
+                                        <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Text="Reponer"
+                                            Style="{StaticResource BotonSecundario}"
+                                            VerticalOptions="Center"
+                                            IsVisible="{Binding PuedeEditar, Source={RelativeSource AncestorType={x:Type vm:PastillerosVistaModelo}}, x:DataType=vm:PastillerosVistaModelo}"
+                                            Command="{Binding ReponerCommand, Source={RelativeSource AncestorType={x:Type vm:PastillerosVistaModelo}}, x:DataType=vm:PastillerosVistaModelo}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{Binding Nombre, StringFormat='Reponer con la plantilla {0}'}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Button Text="Guardar la carga actual" Command="{Binding GuardarPlantillaCommand}" IsVisible="{Binding PuedeEditar}"
+                        Style="{StaticResource BotonSecundario}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

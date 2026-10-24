@@ -30,6 +30,13 @@
             Icon="icono_pastilla.png"
             ContentTemplate="{DataTemplate vistas:MedicamentosPagina}"
             Route="medicamentos" />
+
+        <!-- La ruta no puede contener "pastillero": AppShell la usa para reconocer el Inicio -->
+        <ShellContent
+            Title="Pastilleros"
+            Icon="icono_pastilleros.png"
+            ContentTemplate="{DataTemplate vistas:PastillerosPagina}"
+            Route="modelos" />
     </TabBar>
 
 </Shell>

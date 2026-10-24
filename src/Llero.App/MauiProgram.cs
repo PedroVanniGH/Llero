@@ -81,6 +81,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<AsignarCasilleroVistaModelo>();
 		builder.Services.AddTransient<ModeloPastilleroPagina>();
 		builder.Services.AddTransient<ModeloPastilleroVistaModelo>();
+		builder.Services.AddTransient<PastillerosPagina>();
+		builder.Services.AddTransient<PastillerosVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).
