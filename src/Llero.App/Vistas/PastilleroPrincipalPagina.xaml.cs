@@ -73,6 +73,41 @@ public partial class PastilleroPrincipalPagina : ContentPage
             DibujoPastillero.AnchoBase = DesplazamientoPastillero.Width;
     }
 
+    // ===== Arrastrar y soltar =====
+    // Al empezar a arrastrar, el paquete del arrastre lleva la pastilla (su MedicamentoResumen).
+    private const string ClaveMedicamento = "medicamento";
+
+    private void AlEmpezarArrastre(object? sender, DragStartingEventArgs e)
+    {
+        if (sender is GestureRecognizer { Parent: BindableObject { BindingContext: MedicamentoResumen medicamento } })
+        {
+            e.Data.Properties[ClaveMedicamento] = medicamento;
+            e.Data.Text = medicamento.Nombre;
+        }
+        else
+        {
+            e.Cancel = true;
+        }
+    }
+
+    // Solo se acepta si lo que se arrastra es una pastilla de la bandeja.
+    private void AlArrastrarSobrePastillero(object? sender, DragEventArgs e)
+    {
+        e.AcceptedOperation = e.Data.Properties.ContainsKey(ClaveMedicamento) ? DataPackageOperation.Copy : DataPackageOperation.None;
+    }
+
+    // Se busca la cajita en el punto donde se soltó (el control corrige el zoom) y se agrega ahí.
+    private async void AlSoltarEnPastillero(object? sender, DropEventArgs e)
+    {
+        if (!e.Data.Properties.TryGetValue(ClaveMedicamento, out var valor) || valor is not MedicamentoResumen medicamento)
+            return;
+
+        var punto = e.GetPosition(DibujoPastillero);
+        var casillero = punto is { } p ? DibujoPastillero.CasilleroEn(p) : null;
+        if (casillero is not null)
+            await _vistaModelo.SoltarAsync(medicamento, casillero);
+    }
+
     // Teléfono en vertical: todo en una columna.
     // Pantalla ancha (tablet o teléfono acostado): el pastillero a la izquierda y la cajita al costado.
     private void AcomodarSegunAncho(double ancho)

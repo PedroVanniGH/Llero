@@ -39,7 +39,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     private string _iniciales = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero), nameof(HayPastillas))]
+    [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero), nameof(HayPastillas), nameof(MuestraBandeja))]
     private bool _estaCargando;
 
     [ObservableProperty]
@@ -82,6 +82,28 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TextoGirar))]
     private OrientacionPastillero _orientacion = OrientacionPastillero.Horizontal;
+
+    // Modo de carga: con botones (+ Asignar) o arrastrando pastillas a las cajitas. Se recuerda en el teléfono.
+    private const string ClaveModoArrastrar = "pastillero.cargar_arrastrando";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MuestraBandeja))]
+    private bool _modoArrastrar;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayAvisoArrastre))]
+    private string _avisoArrastre = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorArrastre))]
+    private string _errorArrastre = string.Empty;
+
+    public ListaDeOpciones<bool> ModosDeCarga { get; }
+
+    /// <summary>La bandeja de pastillas para arrastrar: solo el titular, en modo arrastrar y con pastillero.</summary>
+    public bool MuestraBandeja => ModoArrastrar && PuedeEditar && HayPastillero && HayPastillas;
+    public bool HayAvisoArrastre => AvisoArrastre.Length > 0;
+    public bool HayErrorArrastre => ErrorArrastre.Length > 0;
 
     public string TextoZoom => $"{Zoom * 100:0} %";
 
@@ -147,6 +169,47 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         _medicamentos = medicamentos;
         _historial = historial;
         _alarmas = alarmas;
+
+        _modoArrastrar = Preferences.Default.Get(ClaveModoArrastrar, false);
+        ModosDeCarga = new ListaDeOpciones<bool>(unaSola: true, new[]
+        {
+            new OpcionDe<bool>(false, "Botones", seleccionada: !_modoArrastrar),
+            new OpcionDe<bool>(true, "Arrastrar", seleccionada: _modoArrastrar)
+        });
+        ModosDeCarga.SeleccionCambiada += (_, _) =>
+        {
+            ModoArrastrar = ModosDeCarga.Elegida?.Valor == true;
+            Preferences.Default.Set(ClaveModoArrastrar, ModoArrastrar);
+        };
+    }
+
+    /// <summary>
+    /// Se soltó una pastilla arrastrada sobre una cajita: se agrega con la API (con los Ids reales) y se redibuja.
+    /// Si el día de la cajita no está entre los días del medicamento, se avisa pero queda cargada (como en Asignar).
+    /// </summary>
+    public async Task SoltarAsync(MedicamentoResumen medicamento, Casillero casillero)
+    {
+        if (!PuedeEditar || Dibujado is null || medicamento.Info is null || _perfilElegido.Actual is not { } perfil)
+            return;
+
+        AvisoArrastre = ErrorArrastre = string.Empty;
+        var casilleroId = Dibujado.InfoDe(casillero).Id;
+        try
+        {
+            var pastillero = await _pastilleros.AgregarMedicamentoAsync(perfil.Id, Dibujado.Info.Id, casilleroId, medicamento.Info.Id);
+            Dibujado = new PastilleroDibujado(pastillero);
+            ActualizarProximaToma();
+            CasilleroSeleccionado = Dibujado.CasilleroDe(casilleroId);
+
+            var fila = new FilaAsignacion(medicamento.Info, casillero.Dia);
+            AvisoArrastre = fila.HayAviso
+                ? fila.Aviso
+                : $"Listo: {medicamento.Nombre} quedó en {TextosPastillero.DescribirCasillero(CasilleroSeleccionado!)}.";
+        }
+        catch (ErrorDeApiException ex)
+        {
+            ErrorArrastre = ex.Message;
+        }
     }
 
     /// <summary>Los perfiles para el selector, ya con el texto de la relación ("Rosa · Lo cuidás").</summary>
@@ -309,6 +372,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         CasilleroSeleccionado = ElegirCasilleroInicial();
         OnPropertyChanged(nameof(HayPastillas));
         OnPropertyChanged(nameof(TituloSinPastillero));
+        OnPropertyChanged(nameof(MuestraBandeja));
     }
 
     // Los avisos son para quien cuida a alguien: si la cuenta no es cuidadora de ningún perfil, no se piden.

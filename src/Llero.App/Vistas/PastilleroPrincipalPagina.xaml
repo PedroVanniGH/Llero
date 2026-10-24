@@ -233,8 +233,61 @@
                                                        CasilleroSeleccionado="{Binding CasilleroSeleccionado}"
                                                        Zoom="{Binding Zoom}"
                                                        Orientacion="{Binding Orientacion}"
-                                                       HorizontalOptions="Start" />
+                                                       HorizontalOptions="Start">
+                                <!-- Recibe las pastillas arrastradas desde la bandeja -->
+                                <controles:VistaPastillero.GestureRecognizers>
+                                    <DropGestureRecognizer AllowDrop="True" DragOver="AlArrastrarSobrePastillero" Drop="AlSoltarEnPastillero" />
+                                </controles:VistaPastillero.GestureRecognizers>
+                            </controles:VistaPastillero>
                         </ScrollView>
+
+                        <!-- Modo de carga (solo el titular): con botones o arrastrando. Arrastrar es opcional. -->
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding PuedeEditar}">
+                            <Label Text="Cargar con" Style="{StaticResource EtiquetaCampo}" Margin="2,4,0,0" />
+                            <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding ModosDeCarga}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OpcionElegible">
+                                        <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
+                        </VerticalStackLayout>
+
+                        <!-- Bandeja: mantené apretada una pastilla y soltala sobre una cajita -->
+                        <VerticalStackLayout Spacing="8" IsVisible="{Binding MuestraBandeja}">
+                            <Label Text="Mantené apretada una pastilla y soltala en una cajita. También podés tocar la cajita y usar + Asignar pastillas."
+                                   Style="{StaticResource TextoSecundario}" />
+                            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                                <HorizontalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Pastillas}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MedicamentoResumen">
+                                            <Border Style="{StaticResource Tarjeta}" Padding="10,6" MinimumHeightRequest="56">
+                                                <Border.GestureRecognizers>
+                                                    <DragGestureRecognizer CanDrag="True" DragStarting="AlEmpezarArrastre" />
+                                                </Border.GestureRecognizers>
+                                                <HorizontalStackLayout Spacing="8">
+                                                    <Border Style="{StaticResource FondoPastilla}" WidthRequest="40" HeightRequest="40">
+                                                        <controles:VistaPastilla Medicamento="{Binding Medicamento}" />
+                                                    </Border>
+                                                    <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="15" VerticalOptions="Center" />
+                                                </HorizontalStackLayout>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </HorizontalStackLayout>
+                            </ScrollView>
+                        </VerticalStackLayout>
+
+                        <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                                IsVisible="{Binding HayAvisoArrastre}">
+                            <Label Text="{Binding AvisoArrastre}" FontSize="{StaticResource TamanoTextoChico}" />
+                        </Border>
+                        <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayErrorArrastre}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="No se pudo cargar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                                <Label Text="{Binding ErrorArrastre}" FontSize="{StaticResource TamanoTextoChico}" />
+                            </VerticalStackLayout>
+                        </Border>
 
                         <Label Text="Todavía no hay medicamentos cargados en este pastillero."
                                IsVisible="{Binding PastilleroVacio}"
