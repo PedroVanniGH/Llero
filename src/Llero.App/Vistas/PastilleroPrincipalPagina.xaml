@@ -84,6 +84,9 @@
                 </Border>
 
                 <!-- ===== Recetas: el titular las aplica y el profesional las emite ===== -->
+                <Button Text="Nueva receta"
+                        Command="{Binding NuevaRecetaCommand}"
+                        IsVisible="{Binding EsProfesional}" />
                 <Button Text="Recetas"
                         Command="{Binding VerRecetasCommand}"
                         IsVisible="{Binding MuestraRecetas}"

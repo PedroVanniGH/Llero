@@ -97,6 +97,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<RecetasVistaModelo>();
 		builder.Services.AddTransient<RecetaPagina>();
 		builder.Services.AddTransient<RecetaVistaModelo>();
+		builder.Services.AddTransient<NuevaRecetaPagina>();
+		builder.Services.AddTransient<NuevaRecetaVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).
