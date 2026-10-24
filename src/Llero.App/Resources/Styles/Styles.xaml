@@ -31,6 +31,11 @@
         <Setter Property="Shell.TitleColor" Value="{StaticResource Texto}" />
         <Setter Property="Shell.UnselectedColor" Value="{StaticResource TextoSecundario}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
+        <!-- Barra de pestañas: la elegida en verde y con su texto en negrita; las demás en gris -->
+        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource Superficie}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Acento}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource Acento}" />
+        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource TextoSecundario}" />
     </Style>
 
     <!-- ===== Texto ===== -->
