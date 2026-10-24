@@ -19,9 +19,24 @@ public partial class PerfilesVinculosPagina : ContentPage
         await _vistaModelo.CargarCommand.ExecuteAsync(null);
     }
 
+    // Un perfil a cargo se puede ver o editar; los demás, solo ver.
     private async void AlTocarPerfil(object? sender, TappedEventArgs e)
     {
-        if (sender is BindableObject { BindingContext: FilaPerfil fila })
+        if (sender is not BindableObject { BindingContext: FilaPerfil fila })
+            return;
+
+        if (!fila.Perfil.EsACargo)
+        {
             await _vistaModelo.VerPerfilAsync(fila);
+            return;
+        }
+
+        const string Ver = "Ver su pastillero";
+        const string Editar = "Cambiar el nombre o borrar";
+        var eleccion = await DisplayActionSheetAsync(fila.Nombre, "Cancelar", null, Ver, Editar);
+        if (eleccion == Ver)
+            await _vistaModelo.VerPerfilAsync(fila);
+        else if (eleccion == Editar)
+            await _vistaModelo.EditarACargoAsync(fila);
     }
 }

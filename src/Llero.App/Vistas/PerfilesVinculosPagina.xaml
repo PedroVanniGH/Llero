@@ -53,6 +53,9 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
+                        <Button Text="+ Agregar perfil a cargo" Command="{Binding AgregarACargoCommand}"
+                                Style="{StaticResource BotonTexto}" HorizontalOptions="Start" Margin="0,4,0,8"
+                                SemanticProperties.Hint="Para alguien sin cuenta propia, por ejemplo un hijo" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>

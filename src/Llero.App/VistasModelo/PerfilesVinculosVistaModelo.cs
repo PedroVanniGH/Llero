@@ -201,6 +201,20 @@ public partial class PerfilesVinculosVistaModelo : ObservableObject
     }
 
     [RelayCommand]
+    private async Task AgregarACargoAsync()
+    {
+        await Shell.Current.GoToAsync("perfilacargo");
+    }
+
+    public async Task EditarACargoAsync(FilaPerfil fila)
+    {
+        await Shell.Current.GoToAsync("perfilacargo", new ShellNavigationQueryParameters
+        {
+            [PerfilACargoVistaModelo.ParametroPerfil] = fila.Perfil
+        });
+    }
+
+    [RelayCommand]
     private async Task VolverAsync()
     {
         await Shell.Current.GoToAsync("..");

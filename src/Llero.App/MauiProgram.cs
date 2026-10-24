@@ -87,6 +87,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<HistorialVistaModelo>();
 		builder.Services.AddTransient<PerfilesVinculosPagina>();
 		builder.Services.AddTransient<PerfilesVinculosVistaModelo>();
+		builder.Services.AddTransient<PerfilACargoPagina>();
+		builder.Services.AddTransient<PerfilACargoVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).
