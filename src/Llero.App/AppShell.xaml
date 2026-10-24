@@ -37,6 +37,12 @@
             Icon="icono_pastilleros.png"
             ContentTemplate="{DataTemplate vistas:PastillerosPagina}"
             Route="modelos" />
+
+        <ShellContent
+            Title="Historial"
+            Icon="icono_historial.png"
+            ContentTemplate="{DataTemplate vistas:HistorialPagina}"
+            Route="historial" />
     </TabBar>
 
 </Shell>
