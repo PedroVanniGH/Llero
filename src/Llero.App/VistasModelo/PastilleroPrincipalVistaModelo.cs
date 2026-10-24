@@ -200,6 +200,19 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         });
     }
 
+    /// <summary>Sin pastillero: el titular lo arma eligiendo días y momentos.</summary>
+    [RelayCommand]
+    private async Task ArmarPastilleroAsync()
+    {
+        if (!PuedeEditar || _perfilElegido.Actual is not { } perfil)
+            return;
+
+        await Shell.Current.GoToAsync("modelo", new ShellNavigationQueryParameters
+        {
+            [ModeloPastilleroVistaModelo.ParametroPerfil] = perfil.Id
+        });
+    }
+
     [RelayCommand]
     private void CasilleroAnterior() => MoverSeleccion(-1);
 

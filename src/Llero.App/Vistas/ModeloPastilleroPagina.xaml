@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             xmlns:controles="clr-namespace:Llero.App.Controles"
+             x:Class="Llero.App.Vistas.ModeloPastilleroPagina"
+             x:DataType="vm:ModeloPastilleroVistaModelo"
+             Title="Modelo del pastillero"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="22" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <!-- El nombre solo se elige al armarlo (la API no tiene cómo cambiarlo después) -->
+            <VerticalStackLayout IsVisible="{Binding EsNuevo}">
+                <Label Text="Nombre" Style="{StaticResource EtiquetaCampo}" />
+                <Border Style="{StaticResource CajaCampo}">
+                    <Entry Text="{Binding Nombre}" MaxLength="100" SemanticProperties.Description="Nombre del pastillero" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Días" Style="{StaticResource EtiquetaCampo}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Modalidades}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Momentos del día" Style="{StaticResource EtiquetaCampo}" Margin="2,0,0,0" />
+                <Label Text="Prendé de 1 a 4. Cada momento es una fila de cajitas y suena a la hora que elijas."
+                       Style="{StaticResource TextoSecundario}" />
+                <Border Style="{StaticResource Tarjeta}" Padding="16,4">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Momentos}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilaMomento">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinimumHeightRequest="60">
+                                    <Switch IsToggled="{Binding Activo}" VerticalOptions="Center"
+                                            SemanticProperties.Description="{Binding Nombre, StringFormat='Usar el momento {0}'}" />
+                                    <Label Grid.Column="1" Text="{Binding Nombre}" FontFamily="NunitoExtraBold" VerticalOptions="Center" />
+                                    <Border Grid.Column="2" Style="{StaticResource CajaCampo}" Padding="12,0" MinimumHeightRequest="48"
+                                            IsVisible="{Binding Activo}" VerticalOptions="Center">
+                                        <TimePicker Time="{Binding Hora}" Format="HH:mm"
+                                                    SemanticProperties.Description="{Binding Nombre, StringFormat='Hora del momento {0}'}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Diseño" Style="{StaticResource EtiquetaCampo}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Disenos}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding EsEdicion}">
+                <Label Text="Para cambiar los días o sacar un momento, el pastillero tiene que estar vacío. Las horas y el diseño se cambian siempre."
+                       FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Vista previa" Style="{StaticResource Subtitulo}" />
+                <controles:VistaPastillero Pastillero="{Binding VistaPrevia}" Margin="-4,0" InputTransparent="True" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No se pudo guardar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+
+            <Button Text="Guardar" Command="{Binding GuardarCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

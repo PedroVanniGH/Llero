@@ -135,6 +135,7 @@
                                Style="{StaticResource TextoSecundario}"
                                FontSize="{StaticResource TamanoTextoBase}"
                                HorizontalTextAlignment="Center" />
+                        <Button Text="Armar el pastillero" Command="{Binding ArmarPastilleroCommand}" IsVisible="{Binding PuedeEditar}" />
                     </VerticalStackLayout>
                 </Border>
 
