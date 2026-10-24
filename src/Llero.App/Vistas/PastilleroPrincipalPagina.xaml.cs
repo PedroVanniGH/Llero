@@ -3,8 +3,8 @@ using Llero.App.VistasModelo;
 namespace Llero.App.Vistas;
 
 /// <summary>
-/// Pantalla principal. El código de acá es solo de presentación: acomodar la pantalla según el ancho
-/// y abrir el menú del perfil. La lógica está en <see cref="PastilleroPrincipalVistaModelo"/>.
+/// Pantalla principal (Inicio). El código de acá es solo de presentación: acomodar la pantalla según el ancho
+/// y abrir los menús. La lógica está en <see cref="PastilleroPrincipalVistaModelo"/>.
 /// </summary>
 public partial class PastilleroPrincipalPagina : ContentPage
 {
@@ -29,14 +29,25 @@ public partial class PastilleroPrincipalPagina : ContentPage
         await _vistaModelo.CargarCommand.ExecuteAsync(null);
     }
 
-    private async void AlTocarPerfil(object? sender, TappedEventArgs e)
+    private async void AlTocarCuenta(object? sender, TappedEventArgs e)
     {
-        // Solo opciones que existen hoy. Las demás (vínculos, perfiles a cargo) se suman cuando estén.
         const string CerrarSesion = "Cerrar sesión";
         var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, CerrarSesion);
 
         if (eleccion == CerrarSesion)
             await _vistaModelo.CerrarSesionAsync();
+    }
+
+    // El selector de perfil es un menú con botones grandes: fácil de usar y lo lee TalkBack.
+    private async void AlCambiarPerfil(object? sender, EventArgs e)
+    {
+        var perfiles = _vistaModelo.Perfiles;
+        var opciones = perfiles.Select(TextosDePerfil.ParaElegir).ToArray();
+        var eleccion = await DisplayActionSheetAsync("¿Qué perfil querés ver?", "Cancelar", null, opciones);
+
+        int indice = Array.IndexOf(opciones, eleccion);
+        if (indice >= 0)
+            await _vistaModelo.ElegirPerfilAsync(perfiles[indice]);
     }
 
     // Teléfono en vertical: todo en una columna.

@@ -5,7 +5,7 @@
              xmlns:controles="clr-namespace:Llero.App.Controles"
              x:Class="Llero.App.Vistas.PastilleroPrincipalPagina"
              x:DataType="vm:PastilleroPrincipalVistaModelo"
-             Title="Mi pastillero"
+             Title="Inicio"
              Shell.NavBarIsVisible="False">
 
     <Grid>
@@ -22,10 +22,10 @@
                       ColumnSpacing="14"
                       HorizontalOptions="Start"
                       MinimumHeightRequest="56"
-                      SemanticProperties.Description="Perfil y opciones"
-                      SemanticProperties.Hint="Abre el menú de tu perfil">
+                      SemanticProperties.Description="Tu cuenta y opciones"
+                      SemanticProperties.Hint="Abre el menú de tu cuenta">
                     <Grid.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="AlTocarPerfil" />
+                        <TapGestureRecognizer Tapped="AlTocarCuenta" />
                     </Grid.GestureRecognizers>
 
                     <Border Style="{StaticResource Avatar}">
@@ -49,14 +49,58 @@
                     </VerticalStackLayout>
                 </Grid>
 
-                <!-- ===== Avisos ===== -->
-                <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding UsaDatosDeEjemplo}">
-                    <VerticalStackLayout Spacing="2">
-                        <Label Text="Datos de ejemplo"
+                <!-- ===== Selector de perfil: solo si hay más de uno (a cargo, vinculados) ===== -->
+                <Border Style="{StaticResource Tarjeta}" Padding="16,12" IsVisible="{Binding HayVariosPerfiles}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout VerticalOptions="Center">
+                            <Label Text="Estás viendo" Style="{StaticResource EtiquetaWidget}" />
+                            <Label Style="{StaticResource ValorWidget}" LineBreakMode="TailTruncation">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding NombrePerfil}" />
+                                        <Span Text=" · " />
+                                        <Span Text="{Binding RelacionPerfil}" FontFamily="NunitoSemiBold" TextColor="{StaticResource TextoSecundario}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="Cambiar"
+                                Clicked="AlCambiarPerfil"
+                                Style="{StaticResource BotonSecundario}"
+                                VerticalOptions="Center"
+                                SemanticProperties.Hint="Elegir otro perfil para ver" />
+                    </Grid>
+                </Border>
+
+                <!-- ===== Cuidador o profesional: lo que puede hacer, en texto ===== -->
+                <Border BackgroundColor="{StaticResource SuperficieCalida}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 16" Padding="14,12"
+                        IsVisible="{Binding EsSoloLectura}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Image Source="icono_ojo.png" WidthRequest="22" HeightRequest="22" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding TextoSoloLectura}" Style="{StaticResource TextoSecundario}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- ===== Avisos al cuidador: resaltados al abrir la App ===== -->
+                <Border Style="{StaticResource MensajeAdvertencia}" StrokeThickness="2" IsVisible="{Binding HayAvisos}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding TituloAvisos}"
                                FontFamily="NunitoExtraBold"
-                               TextColor="{StaticResource Advertencia}" />
-                        <Label Text="No es un tratamiento real: todavía no está conectado con tus pastilleros."
-                               FontSize="{StaticResource TamanoTextoChico}" />
+                               TextColor="{StaticResource Advertencia}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Avisos}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Label Text="{Binding .}" FontSize="{StaticResource TamanoTextoChico}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Text="Entendido"
+                                Command="{Binding CerrarAvisosCommand}"
+                                Style="{StaticResource BotonSecundario}"
+                                HorizontalOptions="Start" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -78,16 +122,16 @@
                                        Spacing="12"
                                        Padding="0,24">
                     <ActivityIndicator IsRunning="{Binding EstaCargando}" VerticalOptions="Center" />
-                    <Label Text="Cargando tu pastillero…" VerticalOptions="Center" FontFamily="NunitoBold" />
+                    <Label Text="Cargando el pastillero…" VerticalOptions="Center" FontFamily="NunitoBold" />
                 </HorizontalStackLayout>
 
-                <!-- ===== Estado vacío: el usuario todavía no tiene pastillero ===== -->
-                <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding NoHayPastillero}" Padding="24">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Todavía no tenés un pastillero"
+                <!-- ===== Estado vacío: el perfil todavía no tiene pastillero ===== -->
+                <Border x:Name="TarjetaSinPastillero" Style="{StaticResource Tarjeta}" IsVisible="{Binding NoHayPastillero}" Padding="24">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{Binding TituloSinPastillero}"
                                Style="{StaticResource Subtitulo}"
                                HorizontalTextAlignment="Center" />
-                        <Label Text="Cuando lo armes, lo vas a ver acá."
+                        <Label Text="{Binding TextoSinPastillero}"
                                Style="{StaticResource TextoSecundario}"
                                FontSize="{StaticResource TamanoTextoBase}"
                                HorizontalTextAlignment="Center" />
@@ -95,8 +139,8 @@
                 </Border>
 
                 <!-- ===== Widgets: tus pastillas (arriba del pastillero) ===== -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding HayPastillero}">
-                    <Label Text="Tus pastillas" Style="{StaticResource Subtitulo}" />
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding HayPastillas}">
+                    <Label Text="Pastillas" Style="{StaticResource Subtitulo}" />
                     <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,0,-20,0">
                         <HorizontalStackLayout Spacing="12" Padding="0,0,20,4" BindableLayout.ItemsSource="{Binding Pastillas}">
                             <BindableLayout.ItemTemplate>

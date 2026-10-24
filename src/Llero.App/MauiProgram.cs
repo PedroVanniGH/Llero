@@ -61,9 +61,6 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IActualizadorAlarmasPastilleros>(servicios =>
 			servicios.GetRequiredService<SincronizadorDeAlarmas>());
 
-		// Pendiente (Tema 1, Issue #7): reemplazar por el servicio que llama a la API.
-		builder.Services.AddSingleton<IServicioPastillero, ServicioPastilleroEjemplo>();
-
 		// El perfil que se está mirando: lo comparten todas las pestañas, por eso es uno solo.
 		builder.Services.AddSingleton<PerfilElegido>();
 

@@ -2,27 +2,34 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Llero.App.Controles;
+using Llero.App.Modelos;
 using Llero.App.Servicios;
+using Llero.App.Servicios.Api;
 using Llero.Dominio.Entidades;
 
 namespace Llero.App.VistasModelo;
 
 /// <summary>
-/// Pantalla principal: el pastillero del usuario y, arriba, los widgets que salen del modelo
-/// (una tarjeta por pastilla cargada, con su stock, y la próxima toma). No muestra estados de tomas
-/// porque todavía no hay servicio de tomas (Tema 3).
+/// Pantalla principal (Inicio): el pastillero del perfil elegido y, arriba, los widgets (tus pastillas y la
+/// próxima toma). Lo que se puede hacer depende del perfil (<see cref="PerfilResumen"/>): el titular asigna
+/// pastillas, el profesional emite recetas y el cuidador solo mira. Las reglas las controla la API; acá solo
+/// se ocultan los botones que no corresponden.
 /// </summary>
 public partial class PastilleroPrincipalVistaModelo : ObservableObject
 {
     private readonly IServicioAutenticacion _autenticacion;
-    private readonly IServicioPastillero _servicioPastillero;
+    private readonly PerfilElegido _perfilElegido;
+    private readonly IServicioPastilleros _pastilleros;
+    private readonly IServicioMedicamentos _medicamentos;
+    private readonly IServicioHistorial _historial;
     private readonly SincronizadorDeAlarmas _alarmas;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero), nameof(PastilleroVacio), nameof(SubtituloPastillero))]
-    private Pastillero? _pastillero;
+    [NotifyPropertyChangedFor(nameof(Pastillero), nameof(HayPastillero), nameof(NoHayPastillero), nameof(PastilleroVacio), nameof(SubtituloPastillero))]
+    private PastilleroDibujado? _dibujado;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeAsignar))]
     private Casillero? _casilleroSeleccionado;
 
     [ObservableProperty]
@@ -32,18 +39,27 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     private string _iniciales = string.Empty;
 
     [ObservableProperty]
-    private bool _usaDatosDeEjemplo;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero))]
+    [NotifyPropertyChangedFor(nameof(HayPastillero), nameof(NoHayPastillero), nameof(HayPastillas))]
     private bool _estaCargando;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayError), nameof(NoHayPastillero))]
     private string _mensajeError = string.Empty;
 
-    // Encabezado
     [ObservableProperty] private string _fechaHoy = string.Empty;
+
+    // Perfil elegido
+    [ObservableProperty] private string _nombrePerfil = string.Empty;
+    [ObservableProperty] private string _relacionPerfil = string.Empty;
+    [ObservableProperty] private bool _hayVariosPerfiles;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeAsignar), nameof(EsSoloLectura), nameof(MuestraRecetas), nameof(TextoSinPastillero))]
+    private bool _puedeEditar;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EsSoloLectura), nameof(MuestraRecetas), nameof(TextoSoloLectura))]
+    private bool _esProfesional;
 
     // Widget de la próxima toma
     [ObservableProperty] private string _proximaTomaEtiqueta = "Próxima toma";
@@ -55,55 +71,119 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     [ObservableProperty] private string _momentoCasillero = string.Empty;
     [ObservableProperty] private bool _casilleroVacio;
 
-    /// <summary>Widgets de "Tus pastillas": una tarjeta por cada medicamento cargado en el pastillero.</summary>
+    // Avisos al cuidador (tomas No tomada o Sin confirmar de los perfiles que cuida)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayAvisos))]
+    private int _cantidadAvisos;
+
+    [ObservableProperty] private string _tituloAvisos = string.Empty;
+
+    /// <summary>Widgets de "Tus pastillas": una tarjeta por medicamento activo del perfil.</summary>
     public ObservableCollection<MedicamentoResumen> Pastillas { get; } = new();
 
     public ObservableCollection<MedicamentoResumen> MedicamentosDelCasillero { get; } = new();
 
+    /// <summary>Una línea por aviso, con el estado escrito (la información nunca va solo por color).</summary>
+    public ObservableCollection<string> Avisos { get; } = new();
+
+    public Pastillero? Pastillero => Dibujado?.Pastillero;
     public bool HayPastillero => Pastillero is not null && !EstaCargando;
     public bool NoHayPastillero => Pastillero is null && !EstaCargando && !HayError;
     public bool PastilleroVacio => Pastillero is { TieneMedicamentos: false };
     public bool HayError => MensajeError.Length > 0;
+    public bool HayAvisos => CantidadAvisos > 0;
+    public bool PuedeAsignar => PuedeEditar && CasilleroSeleccionado is not null;
+    public bool EsSoloLectura => !PuedeEditar;
+
+    /// <summary>El titular aplica recetas y el profesional las emite: los dos ven el botón "Recetas".</summary>
+    public bool MuestraRecetas => PuedeEditar || EsProfesional;
+
+    public string TextoSoloLectura => EsProfesional
+        ? "Podés ver su pastillero y su historial, y emitirle recetas."
+        : "Solo lectura: ves su pastillero y su historial, pero no podés cambiarlos.";
+
+    public string TituloSinPastillero => PuedeEditar ? "Todavía no hay un pastillero" : $"{NombrePerfil} todavía no tiene un pastillero";
+
+    public string TextoSinPastillero => PuedeEditar
+        ? "Armalo eligiendo cuántos días y momentos tiene."
+        : "Cuando lo arme, lo vas a ver acá.";
+
+    public bool HayPastillas => Pastillas.Count > 0 && !EstaCargando;
 
     public string SubtituloPastillero => Pastillero is null
         ? string.Empty
         : $"{(Pastillero.Modalidad == ModalidadPastillero.Semanal ? "Semanal" : "Diario")} · {Pastillero.Momentos.Count} momentos por día";
 
-    public PastilleroPrincipalVistaModelo(IServicioAutenticacion autenticacion, IServicioPastillero servicioPastillero, SincronizadorDeAlarmas alarmas)
+    public PastilleroPrincipalVistaModelo(
+        IServicioAutenticacion autenticacion,
+        PerfilElegido perfilElegido,
+        IServicioPastilleros pastilleros,
+        IServicioMedicamentos medicamentos,
+        IServicioHistorial historial,
+        SincronizadorDeAlarmas alarmas)
     {
         _autenticacion = autenticacion;
-        _servicioPastillero = servicioPastillero;
+        _perfilElegido = perfilElegido;
+        _pastilleros = pastilleros;
+        _medicamentos = medicamentos;
+        _historial = historial;
         _alarmas = alarmas;
     }
+
+    /// <summary>Los perfiles para el selector, ya con el texto de la relación ("Rosa · Lo cuidás").</summary>
+    public IReadOnlyList<PerfilResumen> Perfiles => _perfilElegido.Todos;
 
     [RelayCommand]
     private async Task CargarAsync()
     {
-        var sesion = _autenticacion.SesionActual;
-        NombreUsuario = sesion?.Nombre ?? string.Empty;
-        Iniciales = CalcularIniciales(NombreUsuario);
+        NombreUsuario = _autenticacion.SesionActual?.Nombre ?? string.Empty;
+        Iniciales = TextosDePerfil.Iniciales(NombreUsuario);
         FechaHoy = TextosPastillero.FechaLarga(DateTime.Today);
 
         MensajeError = string.Empty;
         EstaCargando = true;
         try
         {
-            var pastilleros = await _servicioPastillero.ObtenerPastillerosAsync();
-            UsaDatosDeEjemplo = _servicioPastillero.UsaDatosDeEjemplo;
-
-            // Por ahora se muestra el primero; elegir entre varios va en el panel de modelos.
-            Pastillero = pastilleros.FirstOrDefault();
-            ActualizarWidgets();
-            CasilleroSeleccionado = ElegirCasilleroInicial();
+            await _perfilElegido.ActualizarAsync();
+            await CargarPerfilAsync();
+            await CargarAvisosAsync();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (ErrorDeApiException ex)
         {
-            MensajeError = "No pudimos cargar tu pastillero. Revisá tu conexión y probá de nuevo.";
+            // El mensaje ya viene escrito para el usuario (sin conexión, sin permiso, etc.).
+            MensajeError = ex.Message;
         }
         finally
         {
             EstaCargando = false;
         }
+    }
+
+    /// <summary>El usuario eligió otro perfil en el selector.</summary>
+    public async Task ElegirPerfilAsync(PerfilResumen perfil)
+    {
+        _perfilElegido.Elegir(perfil);
+        MensajeError = string.Empty;
+        EstaCargando = true;
+        try
+        {
+            await CargarPerfilAsync();
+        }
+        catch (ErrorDeApiException ex)
+        {
+            MensajeError = ex.Message;
+        }
+        finally
+        {
+            EstaCargando = false;
+        }
+    }
+
+    [RelayCommand]
+    private void CerrarAvisos()
+    {
+        CantidadAvisos = 0;
+        Avisos.Clear();
     }
 
     [RelayCommand]
@@ -117,8 +197,63 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         // Cerrar sesión a propósito cancela las alarmas de esta cuenta (si solo vence el token, siguen sonando).
         await _alarmas.DetenerAsync();
         _autenticacion.CerrarSesion();
-        Pastillero = null;
+        _perfilElegido.Olvidar();
+        Dibujado = null;
         await Shell.Current.GoToAsync("//ingresar");
+    }
+
+    // Trae el pastillero y los medicamentos del perfil elegido y arma la pantalla según lo que puede hacer.
+    private async Task CargarPerfilAsync()
+    {
+        var perfil = _perfilElegido.Actual;
+        HayVariosPerfiles = _perfilElegido.HayVarios;
+        if (perfil is null)
+        {
+            Dibujado = null;
+            return;
+        }
+
+        NombrePerfil = perfil.Nombre;
+        RelacionPerfil = TextosDePerfil.Relacion(perfil);
+        PuedeEditar = perfil.PuedeEditarPastillero;
+        EsProfesional = perfil.PuedeEmitirRecetas;
+
+        // Un pastillero por perfil en la v1 (decisión del equipo, 19/10): se muestra el primero.
+        var pastilleros = await _pastilleros.ListarAsync(perfil.Id);
+        var medicamentos = await _medicamentos.ListarAsync(perfil.Id);
+
+        Dibujado = pastilleros.Count > 0 ? new PastilleroDibujado(pastilleros[0]) : null;
+
+        Pastillas.Clear();
+        foreach (var medicamento in medicamentos.Where(m => !m.EstaDeBaja))
+            Pastillas.Add(new MedicamentoResumen(medicamento));
+
+        ActualizarProximaToma();
+        CasilleroSeleccionado = ElegirCasilleroInicial();
+        OnPropertyChanged(nameof(HayPastillas));
+        OnPropertyChanged(nameof(TituloSinPastillero));
+    }
+
+    // Los avisos son para quien cuida a alguien: si la cuenta no es cuidadora de ningún perfil, no se piden.
+    private async Task CargarAvisosAsync()
+    {
+        Avisos.Clear();
+        CantidadAvisos = 0;
+        if (!_perfilElegido.Todos.Any(p => p.Vinculo == TipoVinculo.Cuidador))
+            return;
+
+        var avisos = await _historial.ObtenerAvisosAsync();
+        foreach (var aviso in avisos.OrderByDescending(a => a.Toma.FechaHoraProgramada))
+        {
+            var toma = aviso.Toma;
+            Avisos.Add($"{aviso.NombrePerfil} · {toma.NombreMedicamento} · {TextosDeToma.HoraLocal(toma.FechaHoraProgramada)} · {TextosDeToma.Estado(toma.Estado)}");
+        }
+
+        CantidadAvisos = avisos.Count;
+        TituloAvisos = avisos.Count == 1 ? "1 toma sin responder o no tomada" : $"{avisos.Count} tomas sin responder o no tomadas";
+
+        // Quedan resaltados en esta pantalla hasta que se cierran, pero la próxima vez solo aparecen los nuevos.
+        _historial.MarcarAvisosComoVistos();
     }
 
     // Lo generan los atributos [ObservableProperty]: se llama cada vez que cambia el casillero seleccionado.
@@ -126,7 +261,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     {
         MedicamentosDelCasillero.Clear();
 
-        if (value is null)
+        if (value is null || Dibujado is null)
         {
             TituloCasillero = DiaCasillero = MomentoCasillero = string.Empty;
             CasilleroVacio = false;
@@ -139,7 +274,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
             : TextosPastillero.NombreDia(value.Dia);
         MomentoCasillero = $"{TextosPastillero.NombreMomento(value.Momento.Parte)} · {TextosPastillero.Hora(value.Momento.HoraConfigurada)}";
         foreach (var medicamento in value.Medicamentos)
-            MedicamentosDelCasillero.Add(new MedicamentoResumen(medicamento));
+            MedicamentosDelCasillero.Add(new MedicamentoResumen(Dibujado.InfoDe(medicamento)));
 
         CasilleroVacio = value.Medicamentos.Count == 0;
     }
@@ -158,9 +293,8 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         CasilleroSeleccionado = casilleros[siguiente];
     }
 
-    private void ActualizarWidgets()
+    private void ActualizarProximaToma()
     {
-        Pastillas.Clear();
         if (Pastillero is null)
             return;
 
@@ -179,20 +313,15 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         {
             ProximaTomaEtiqueta = "Próxima toma";
             ProximaTomaValor = casillerosDeHoy.Count == 0 ? "Hoy no hay medicamentos" : "No quedan tomas hoy";
-        }
-        else
-        {
-            // Con un solo medicamento se muestra su nombre; con varios, cuántos son.
-            string que = proximo.Medicamentos.Count == 1
-                ? proximo.Medicamentos[0].Nombre
-                : Contar(proximo.Medicamentos.Count, "medicamento", "medicamentos");
-            ProximaTomaEtiqueta = $"Próxima toma · {TextosPastillero.NombreMomento(proximo.Momento.Parte)}";
-            ProximaTomaValor = $"{TextosPastillero.Hora(proximo.Momento.HoraConfigurada)} · {que}";
+            return;
         }
 
-        // Distinct: el mismo medicamento está en varios casilleros, pero se muestra una sola tarjeta.
-        foreach (var medicamento in Pastillero.Casilleros.SelectMany(c => c.Medicamentos).Distinct())
-            Pastillas.Add(new MedicamentoResumen(medicamento));
+        // Con un solo medicamento se muestra su nombre; con varios, cuántos son.
+        string que = proximo.Medicamentos.Count == 1
+            ? proximo.Medicamentos[0].Nombre
+            : $"{proximo.Medicamentos.Count} medicamentos";
+        ProximaTomaEtiqueta = $"Próxima toma · {TextosPastillero.NombreMomento(proximo.Momento.Parte)}";
+        ProximaTomaValor = $"{TextosPastillero.Hora(proximo.Momento.HoraConfigurada)} · {que}";
     }
 
     // Arranca mostrando el próximo horario de hoy; si no hay, el primer casillero de hoy.
@@ -208,15 +337,5 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         return deHoy.FirstOrDefault(c => c.Medicamentos.Count > 0 && c.Momento.HoraConfigurada > ahora)
             ?? deHoy.FirstOrDefault()
             ?? Pastillero.Casilleros.FirstOrDefault();
-    }
-
-    private static string Contar(int cantidad, string singular, string plural) => $"{cantidad} {(cantidad == 1 ? singular : plural)}";
-
-    // "Pedro Vanni" → "PV". Si no hay nombre, el avatar muestra "?".
-    private static string CalcularIniciales(string nombre)
-    {
-        var palabras = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var iniciales = string.Concat(palabras.Take(2).Select(p => char.ToUpperInvariant(p[0])));
-        return iniciales.Length > 0 ? iniciales : "?";
     }
 }
