@@ -19,9 +19,12 @@
     <Compile Include="../../src/Llero.App/Servicios/IServicioPlantillas.cs" Link="App/IServicioPlantillas.cs" />
     <Compile Include="../../src/Llero.App/Servicios/ServicioPlantillas.cs" Link="App/ServicioPlantillas.cs" />
     <Compile Include="../../src/Llero.App/Modelos/PastilleroInfo.cs" Link="App/PastilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DistribucionPastilleroInfo.cs" Link="App/DistribucionPastilleroInfo.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/PosicionCasilleroInfo.cs" Link="App/PosicionCasilleroInfo.cs" />
     <Compile Include="../../src/Llero.App/Modelos/MomentoInfo.cs" Link="App/MomentoInfo.cs" />
     <Compile Include="../../src/Llero.App/Modelos/CasilleroInfo.cs" Link="App/CasilleroInfo.cs" />
     <Compile Include="../../src/Llero.App/Modelos/DatosCreacionPastillero.cs" Link="App/DatosCreacionPastillero.cs" />
+    <Compile Include="../../src/Llero.App/Modelos/DatosDistribucionPersonalizada.cs" Link="App/DatosDistribucionPersonalizada.cs" />
     <Compile Include="../../src/Llero.App/Servicios/IServicioPastilleros.cs" Link="App/IServicioPastilleros.cs" />
     <Compile Include="../../src/Llero.App/Servicios/ServicioPastilleros.cs" Link="App/ServicioPastilleros.cs" />
     <Compile Include="../../src/Llero.App/Modelos/MedicamentoInfo.cs" Link="App/MedicamentoInfo.cs" />

@@ -14,6 +14,9 @@ public interface IServicioPastilleros
     Task<PastilleroInfo> CrearAsync(Guid perfilId, DatosCreacionPastillero datos);
     Task BorrarAsync(Guid perfilId, Guid pastilleroId);
     Task<PastilleroInfo> CambiarDisenoAsync(Guid perfilId, Guid pastilleroId, DisenoPastillero diseno);
+    Task<PastilleroInfo> PersonalizarDistribucionAsync(
+        Guid perfilId, Guid pastilleroId, DatosDistribucionPersonalizada distribucion);
+    Task<PastilleroInfo> UsarDistribucionGeneradaAsync(Guid perfilId, Guid pastilleroId);
     Task<PastilleroInfo> CambiarModalidadAsync(Guid perfilId, Guid pastilleroId, ModalidadPastillero modalidad);
     Task<PastilleroInfo> AgregarMomentoAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte, TimeOnly hora);
     Task<PastilleroInfo> CambiarHoraAsync(Guid perfilId, Guid pastilleroId, ParteDelDia parte, TimeOnly hora);

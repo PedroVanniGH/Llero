@@ -17,6 +17,8 @@ public class ServicioPastillerosTests : IDisposable
     private const string JsonPastillero = """
         {"id":"22222222-2222-2222-2222-222222222222","perfilId":"11111111-1111-1111-1111-111111111111",
         "nombre":"Prueba","diseno":"Tiras","modalidad":"Diario",
+        "distribucion":{"tipo":"Generada","forma":"Rectangular","acomodo":"Secuencial","filas":1,"columnas":1,
+        "capacidad":1,"lugaresLibres":0,"posiciones":[{"casilleroId":"33333333-3333-3333-3333-333333333333","fila":0,"columna":0}]},
         "momentos":[{"id":"55555555-5555-5555-5555-555555555555","parte":"Manana","horaConfigurada":"08:00:00"}],
         "casilleros":[{"id":"33333333-3333-3333-3333-333333333333","dia":null,
         "momentoId":"55555555-5555-5555-5555-555555555555","medicamentos":[{
@@ -42,6 +44,8 @@ public class ServicioPastillerosTests : IDisposable
     [InlineData("obtener", "GET", "/{p}")]
     [InlineData("crear", "POST", "")]
     [InlineData("diseno", "PUT", "/{p}/diseno")]
+    [InlineData("personalizar", "PUT", "/{p}/distribucion/personalizada")]
+    [InlineData("generada", "DELETE", "/{p}/distribucion/personalizada")]
     [InlineData("modalidad", "PUT", "/{p}/modalidad")]
     [InlineData("agregar-momento", "POST", "/{p}/momentos/Manana")]
     [InlineData("hora", "PUT", "/{p}/momentos/Manana/hora")]
@@ -59,7 +63,7 @@ public class ServicioPastillerosTests : IDisposable
             Assert.Equal("Bearer", pedido.Headers.Authorization!.Scheme);
             Assert.Equal("token-de-prueba", pedido.Headers.Authorization.Parameter);
 
-            if (operacion is "crear" or "diseno" or "modalidad" or "agregar-momento" or "hora")
+            if (operacion is "crear" or "diseno" or "personalizar" or "modalidad" or "agregar-momento" or "hora")
             {
                 using var json = JsonDocument.Parse(await pedido.Content!.ReadAsStringAsync());
                 var cuerpo = json.RootElement;
@@ -72,6 +76,12 @@ public class ServicioPastillerosTests : IDisposable
                 }
                 else if (operacion == "diseno")
                     Assert.Equal("Tiras", cuerpo.GetProperty("diseno").GetString());
+                else if (operacion == "personalizar")
+                {
+                    Assert.Equal("Cuadrada", cuerpo.GetProperty("forma").GetString());
+                    Assert.Equal(2, cuerpo.GetProperty("filas").GetInt32());
+                    Assert.Equal(2, cuerpo.GetProperty("columnas").GetInt32());
+                }
                 else if (operacion == "modalidad")
                     Assert.Equal("Diario", cuerpo.GetProperty("modalidad").GetString());
                 else
@@ -90,6 +100,9 @@ public class ServicioPastillerosTests : IDisposable
             "crear" => await _servicio.CrearAsync(Perfil, new DatosCreacionPastillero("Prueba", DisenoPastillero.Tiras,
                 ModalidadPastillero.Diario, new Dictionary<ParteDelDia, TimeOnly> { [ParteDelDia.Manana] = new(8, 0) })),
             "diseno" => await _servicio.CambiarDisenoAsync(Perfil, Pastillero, DisenoPastillero.Tiras),
+            "personalizar" => await _servicio.PersonalizarDistribucionAsync(
+                Perfil, Pastillero, new DatosDistribucionPersonalizada(FormaPastillero.Cuadrada, 2, 2)),
+            "generada" => await _servicio.UsarDistribucionGeneradaAsync(Perfil, Pastillero),
             "modalidad" => await _servicio.CambiarModalidadAsync(Perfil, Pastillero, ModalidadPastillero.Diario),
             "agregar-momento" => await _servicio.AgregarMomentoAsync(Perfil, Pastillero, ParteDelDia.Manana, new(9, 30)),
             "hora" => await _servicio.CambiarHoraAsync(Perfil, Pastillero, ParteDelDia.Manana, new(9, 30)),
@@ -101,7 +114,7 @@ public class ServicioPastillerosTests : IDisposable
 
         Assert.Equal(Pastillero, resultado.Id);
         Assert.Equal(1, _simulado.Pedidos);
-        if (operacion is not ("listar" or "obtener" or "crear" or "diseno"))
+        if (operacion is not ("listar" or "obtener" or "crear" or "diseno" or "personalizar" or "generada"))
             Assert.Equal(Perfil, Assert.Single(_alarmas.Actualizaciones));
     }
 
@@ -117,6 +130,9 @@ public class ServicioPastillerosTests : IDisposable
 
         Assert.Equal(Perfil, resultado.PerfilId);
         Assert.Equal(ModalidadPastillero.Diario, resultado.Modalidad);
+        Assert.NotNull(resultado.Distribucion);
+        Assert.Equal(TipoDistribucionPastillero.Generada, resultado.Distribucion.Tipo);
+        Assert.Equal(Casillero, Assert.Single(resultado.Distribucion.Posiciones).CasilleroId);
         Assert.Equal(new TimeOnly(8, 0), momento.HoraConfigurada);
         Assert.Equal(ParteDelDia.Manana, momento.Parte);
         Assert.Equal(momento.Id, casillero.MomentoId);

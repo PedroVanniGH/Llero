@@ -34,6 +34,14 @@ public class ServicioPastilleros : IServicioPastilleros
     public Task<PastilleroInfo> CambiarDisenoAsync(Guid perfilId, Guid pastilleroId, DisenoPastillero diseno) =>
         _api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/diseno", new { diseno });
 
+    public Task<PastilleroInfo> PersonalizarDistribucionAsync(
+        Guid perfilId, Guid pastilleroId, DatosDistribucionPersonalizada distribucion) =>
+        _api.PutAsync<PastilleroInfo>(
+            $"{Ruta(perfilId)}/{pastilleroId}/distribucion/personalizada", distribucion);
+
+    public Task<PastilleroInfo> UsarDistribucionGeneradaAsync(Guid perfilId, Guid pastilleroId) =>
+        _api.DeleteAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/distribucion/personalizada");
+
     public Task<PastilleroInfo> CambiarModalidadAsync(Guid perfilId, Guid pastilleroId, ModalidadPastillero modalidad) =>
         ConAgendaAsync(_api.PutAsync<PastilleroInfo>($"{Ruta(perfilId)}/{pastilleroId}/modalidad", new { modalidad }), perfilId);
 

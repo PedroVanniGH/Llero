@@ -31,6 +31,8 @@ Tipo (pastilla, cápsula, inyección, jarabe, gotas), nombre, dosis, color, form
 
 Modelo con días (7 o 1) y momentos por día (1 a 4), cada momento con hora configurable. Casilleros con varias pastillas. Un pastillero por perfil en la v1 (decisión del equipo, 19/10; el modelo queda preparado para varios: alcanza con quitar el índice único de `Pastilleros.PerfilId`). Plantillas para reponer con un botón. Se renderiza como un pastillero REAL visto desde arriba (Microsoft.Maui.Graphics o SkiaSharp), en vertical y horizontal, con zoom; carga arrastrando o con botones (configurable). Es un componente aislado que recibe el modelo y el contenido de cada casillero, porque su apariencia se va a iterar.
 
+La distribución física puede ser generada por Llero o personalizada con forma, filas y columnas. El dominio interpreta si los días van en filas, columnas o en recorrido secuencial y devuelve la posición de cada casillero. No usa cámara ni IA en la primera versión y no cambia la agenda de tomas. Ver `docs/diseno/pastilleros-personalizados.md`.
+
 ### Estados de una toma
 
 `Pendiente`, `Pospuesta`, `Tomada`, `No tomada`, `Sin confirmar`.
