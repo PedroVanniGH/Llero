@@ -15,6 +15,10 @@ public class PlantillaPastilleroConfiguracion : IEntityTypeConfiguration<Plantil
         builder.HasOne<Perfil>().WithMany().HasForeignKey(p => p.PerfilId).OnDelete(DeleteBehavior.Cascade);
         builder.Property(p => p.Diseno).HasConversion<string>().HasMaxLength(30);
         builder.Property(p => p.Modalidad).HasConversion<string>().HasMaxLength(10);
+        builder.Property(p => p.TipoDistribucion).HasConversion<string>().HasMaxLength(20)
+            .HasDefaultValue(TipoDistribucionPastillero.Generada);
+        builder.Property(p => p.Forma).HasConversion<string>().HasMaxLength(20)
+            .HasDefaultValue(FormaPastillero.Rectangular);
         builder.OwnsMany(p => p.Momentos, momentos =>
         {
             momentos.ToTable("MomentosPlantilla");

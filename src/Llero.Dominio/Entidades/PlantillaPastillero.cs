@@ -12,6 +12,10 @@ public class PlantillaPastillero
     public string Nombre { get; private set; } = string.Empty;
     public DisenoPastillero Diseno { get; private set; }
     public ModalidadPastillero Modalidad { get; private set; }
+    public TipoDistribucionPastillero TipoDistribucion { get; private set; }
+    public FormaPastillero Forma { get; private set; }
+    public int? FilasPersonalizadas { get; private set; }
+    public int? ColumnasPersonalizadas { get; private set; }
     public IReadOnlyList<MomentoPlantilla> Momentos => _momentos;
     public IReadOnlyList<ColocacionPlantilla> Colocaciones => _colocaciones;
 
@@ -28,6 +32,10 @@ public class PlantillaPastillero
         Nombre = nombre.Trim();
         Diseno = origen.Diseno;
         Modalidad = origen.Modalidad;
+        TipoDistribucion = origen.TipoDistribucion;
+        Forma = origen.Forma;
+        FilasPersonalizadas = origen.FilasPersonalizadas;
+        ColumnasPersonalizadas = origen.ColumnasPersonalizadas;
         _momentos.AddRange(origen.Momentos.Select(m => new MomentoPlantilla(Guid.NewGuid(), m.Parte, m.HoraConfigurada)));
         _colocaciones.AddRange(origen.Casilleros.SelectMany(c => c.Medicamentos.Select(m =>
             new ColocacionPlantilla(Guid.NewGuid(), c.Dia, c.Momento.Parte, m.Id))));
@@ -46,6 +54,8 @@ public class PlantillaPastillero
         var horas = _momentos.ToDictionary(m => m.Parte, m => m.Hora);
         // Valida en un candidato antes de tocar el destino: ninguna colocación inválida deja cambios parciales.
         var candidato = new Pastillero(PerfilId, destino.Nombre, Diseno, Modalidad, horas);
+        if (TipoDistribucion == TipoDistribucionPastillero.Personalizada)
+            candidato.PersonalizarDistribucion(Forma, FilasPersonalizadas!.Value, ColumnasPersonalizadas!.Value);
         foreach (var colocacion in _colocaciones)
         {
             if (!porId.TryGetValue(colocacion.MedicamentoId, out var medicamento))

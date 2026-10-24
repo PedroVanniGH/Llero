@@ -12,6 +12,8 @@ public class Pastillero
 {
     public const int MinimoMomentos = 1;
     public const int MaximoMomentos = 4;
+    public const int MinimaDimension = 1;
+    public const int MaximaDimension = 10;
 
     /// <summary>Cuántos días de tomas se pueden generar de una vez (la App pide 2 o 3).</summary>
     public const int MaximoDiasAGenerar = 7;
@@ -27,6 +29,10 @@ public class Pastillero
     public string Nombre { get; private set; }
     public DisenoPastillero Diseno { get; private set; }
     public ModalidadPastillero Modalidad { get; private set; }
+    public TipoDistribucionPastillero TipoDistribucion { get; private set; }
+    public FormaPastillero Forma { get; private set; }
+    public int? FilasPersonalizadas { get; private set; }
+    public int? ColumnasPersonalizadas { get; private set; }
     public IReadOnlyList<Momento> Momentos => _momentos;
     public IReadOnlyList<Casillero> Casilleros => _casilleros;
 
@@ -38,6 +44,10 @@ public class Pastillero
         ValidarQueNoTengaMedicamentos();
         Diseno = candidato.Diseno;
         Modalidad = candidato.Modalidad;
+        TipoDistribucion = candidato.TipoDistribucion;
+        Forma = candidato.Forma;
+        FilasPersonalizadas = candidato.FilasPersonalizadas;
+        ColumnasPersonalizadas = candidato.ColumnasPersonalizadas;
         _casilleros.Clear();
         _momentos.Clear();
         foreach (var momento in candidato.Momentos)
@@ -71,6 +81,8 @@ public class Pastillero
         Nombre = nombre.Trim();
         Diseno = diseno;
         Modalidad = modalidad;
+        TipoDistribucion = TipoDistribucionPastillero.Generada;
+        Forma = FormaPastillero.Rectangular;
 
         // El pastillero crea sus propios momentos: así nadie de afuera comparte el objeto
         // y cambiar la hora de este pastillero no puede afectar a otro.
@@ -94,6 +106,69 @@ public class Pastillero
     public void CambiarDiseno(DisenoPastillero nuevoDiseno)
     {
         Diseno = nuevoDiseno;
+    }
+
+    /// <summary>
+    /// Describe un pastillero físico mediante una grilla. Llero interpreta si los días entran mejor
+    /// en filas, en columnas o si tiene que recorrer los casilleros de manera secuencial.
+    /// Se puede cambiar con medicamentos porque no altera los días, horarios ni tomas.
+    /// </summary>
+    public void PersonalizarDistribucion(FormaPastillero forma, int filas, int columnas)
+    {
+        if (!Enum.IsDefined(forma))
+            throw new DatoInvalidoException("La forma del pastillero no es válida.");
+
+        ValidarDimension(filas, "filas");
+        ValidarDimension(columnas, "columnas");
+
+        if (forma == FormaPastillero.Cuadrada && filas != columnas)
+            throw new DatoInvalidoException("Un pastillero cuadrado tiene que tener la misma cantidad de filas y columnas.");
+
+        if (filas * columnas < _casilleros.Count)
+            throw new DatoInvalidoException(
+                $"La distribución necesita al menos {_casilleros.Count} lugares para todos los casilleros.");
+
+        TipoDistribucion = TipoDistribucionPastillero.Personalizada;
+        Forma = forma;
+        FilasPersonalizadas = filas;
+        ColumnasPersonalizadas = columnas;
+    }
+
+    /// <summary>Descarta la descripción física y vuelve a la grilla que Llero calcula automáticamente.</summary>
+    public void UsarDistribucionGenerada()
+    {
+        TipoDistribucion = TipoDistribucionPastillero.Generada;
+        Forma = FormaPastillero.Rectangular;
+        FilasPersonalizadas = null;
+        ColumnasPersonalizadas = null;
+    }
+
+    /// <summary>
+    /// Interpreta la configuración actual y devuelve la posición de cada casillero.
+    /// Las posiciones empiezan en cero para que puedan usarse directamente en una grilla de UI.
+    /// </summary>
+    public DistribucionPastillero ObtenerDistribucion()
+    {
+        int filas;
+        int columnas;
+
+        if (TipoDistribucion == TipoDistribucionPastillero.Personalizada)
+        {
+            if (FilasPersonalizadas is null || ColumnasPersonalizadas is null)
+                throw new DatoInvalidoException("La distribución personalizada está incompleta.");
+
+            filas = FilasPersonalizadas.Value;
+            columnas = ColumnasPersonalizadas.Value;
+        }
+        else
+        {
+            filas = Modalidad == ModalidadPastillero.Semanal ? _momentos.Count : 1;
+            columnas = Modalidad == ModalidadPastillero.Semanal ? 7 : _momentos.Count;
+        }
+
+        var acomodo = InterpretarAcomodo(filas, columnas);
+        var posiciones = PosicionarCasilleros(acomodo, columnas);
+        return new DistribucionPastillero(TipoDistribucion, Forma, acomodo, filas, columnas, posiciones);
     }
 
     /// <summary>
@@ -121,6 +196,7 @@ public class Pastillero
             throw new DatoInvalidoException("No se puede repetir un momento del día en el mismo pastillero.");
 
         ValidarCantidadDeMomentos(_momentos.Count + 1);
+        ValidarCapacidadPersonalizada(CantidadDeCasilleros(Modalidad, _momentos.Count + 1));
         ValidarQueNoTengaMedicamentos();
 
         _momentos.Add(new Momento(parte, hora, Id));
@@ -155,6 +231,7 @@ public class Pastillero
         if (nuevaModalidad == Modalidad)
             return;
 
+        ValidarCapacidadPersonalizada(CantidadDeCasilleros(nuevaModalidad, _momentos.Count));
         ValidarQueNoTengaMedicamentos();
 
         Modalidad = nuevaModalidad;
@@ -337,6 +414,79 @@ public class Pastillero
         if (cantidad < MinimoMomentos || cantidad > MaximoMomentos)
             throw new DatoInvalidoException($"El pastillero tiene que tener entre {MinimoMomentos} y {MaximoMomentos} momentos por día.");
     }
+
+    private static void ValidarDimension(int valor, string nombre)
+    {
+        if (valor < MinimaDimension || valor > MaximaDimension)
+            throw new DatoInvalidoException(
+                $"La cantidad de {nombre} tiene que estar entre {MinimaDimension} y {MaximaDimension}.");
+    }
+
+    private void ValidarCapacidadPersonalizada(int casillerosNecesarios)
+    {
+        if (TipoDistribucion == TipoDistribucionPastillero.Personalizada
+            && FilasPersonalizadas!.Value * ColumnasPersonalizadas!.Value < casillerosNecesarios)
+        {
+            throw new DatoInvalidoException(
+                $"La distribución personalizada no tiene lugar para {casillerosNecesarios} casilleros.");
+        }
+    }
+
+    private static int CantidadDeCasilleros(ModalidadPastillero modalidad, int momentos) =>
+        modalidad == ModalidadPastillero.Semanal ? 7 * momentos : momentos;
+
+    private AcomodoPastillero InterpretarAcomodo(int filas, int columnas)
+    {
+        if (Modalidad == ModalidadPastillero.Semanal)
+        {
+            if (columnas >= 7 && filas >= _momentos.Count)
+                return AcomodoPastillero.DiasEnColumnas;
+
+            if (filas >= 7 && columnas >= _momentos.Count)
+                return AcomodoPastillero.DiasEnFilas;
+        }
+
+        return AcomodoPastillero.Secuencial;
+    }
+
+    private IReadOnlyList<PosicionCasillero> PosicionarCasilleros(AcomodoPastillero acomodo, int columnas)
+    {
+        if (acomodo == AcomodoPastillero.DiasEnColumnas)
+        {
+            return _casilleros.Select(casillero => new PosicionCasillero(
+                casillero.Id,
+                _momentos.FindIndex(momento => momento.Id == casillero.MomentoId),
+                OrdenDelDia(casillero.Dia))).ToList();
+        }
+
+        if (acomodo == AcomodoPastillero.DiasEnFilas)
+        {
+            return _casilleros.Select(casillero => new PosicionCasillero(
+                casillero.Id,
+                OrdenDelDia(casillero.Dia),
+                _momentos.FindIndex(momento => momento.Id == casillero.MomentoId))).ToList();
+        }
+
+        return _casilleros
+            .OrderBy(casillero => OrdenDelDia(casillero.Dia))
+            .ThenBy(casillero => casillero.Momento.Parte)
+            .Select((casillero, indice) =>
+                new PosicionCasillero(casillero.Id, indice / columnas, indice % columnas))
+            .ToList();
+    }
+
+    private static int OrdenDelDia(DayOfWeek? dia) => dia switch
+    {
+        null => 0,
+        DayOfWeek.Monday => 0,
+        DayOfWeek.Tuesday => 1,
+        DayOfWeek.Wednesday => 2,
+        DayOfWeek.Thursday => 3,
+        DayOfWeek.Friday => 4,
+        DayOfWeek.Saturday => 5,
+        DayOfWeek.Sunday => 6,
+        _ => throw new DatoInvalidoException("El casillero tiene un día inválido.")
+    };
 
     // Guarda la toma como la última de su medicamento si viene después de la que había.
     // Las tuplas (jornada, número) se comparan elemento por elemento: primero la jornada y, si empatan, el número.

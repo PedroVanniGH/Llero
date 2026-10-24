@@ -7,7 +7,8 @@ public record CrearPastilleroDto(
     [Required, MaxLength(100)] string Nombre,
     [EnumDataType(typeof(DisenoPastillero))] DisenoPastillero Diseno,
     [EnumDataType(typeof(ModalidadPastillero))] ModalidadPastillero Modalidad,
-    [Required] Dictionary<ParteDelDia, TimeOnly> Horas) : IValidatableObject
+    [Required] Dictionary<ParteDelDia, TimeOnly> Horas,
+    PersonalizarDistribucionPastilleroDto? DistribucionPersonalizada = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

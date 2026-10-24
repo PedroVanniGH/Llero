@@ -301,10 +301,23 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("ColumnasPersonalizadas")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Diseno")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("FilasPersonalizadas")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Forma")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Rectangular");
 
                     b.Property<string>("Modalidad")
                         .IsRequired()
@@ -318,6 +331,13 @@ namespace Llero.Api.Datos.Migraciones
 
                     b.Property<Guid>("PerfilId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TipoDistribucion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Generada");
 
                     b.HasKey("Id");
 
@@ -360,10 +380,23 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("ColumnasPersonalizadas")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Diseno")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("FilasPersonalizadas")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Forma")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Rectangular");
 
                     b.Property<string>("Modalidad")
                         .IsRequired()
@@ -377,6 +410,13 @@ namespace Llero.Api.Datos.Migraciones
 
                     b.Property<Guid>("PerfilId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TipoDistribucion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Generada");
 
                     b.HasKey("Id");
 

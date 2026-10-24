@@ -55,6 +55,18 @@ public class PastilleroConfiguracionTests
         Assert.True(indice.IsUnique);
     }
 
+    [Fact]
+    public void Modelo_GuardaLaConfiguracionDeLaDistribucionPersonalizada()
+    {
+        using var contexto = CrearContexto();
+        var pastillero = contexto.Model.FindEntityType(typeof(Pastillero))!;
+
+        Assert.Equal(typeof(string), pastillero.FindProperty(nameof(Pastillero.TipoDistribucion))!.GetProviderClrType());
+        Assert.Equal(typeof(string), pastillero.FindProperty(nameof(Pastillero.Forma))!.GetProviderClrType());
+        Assert.True(pastillero.FindProperty(nameof(Pastillero.FilasPersonalizadas))!.IsNullable);
+        Assert.True(pastillero.FindProperty(nameof(Pastillero.ColumnasPersonalizadas))!.IsNullable);
+    }
+
     private static ContextoAplicacion CrearContexto()
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()

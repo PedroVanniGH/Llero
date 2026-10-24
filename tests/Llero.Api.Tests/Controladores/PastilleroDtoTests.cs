@@ -25,6 +25,22 @@ public class PastilleroDtoTests
     }
 
     [Fact]
+    public void Validacion_RechazaDimensionesPersonalizadasFueraDelLimite()
+    {
+        var datos = new PersonalizarDistribucionPastilleroDto(FormaPastillero.Rectangular, 0, 7);
+
+        Assert.False(EsValido(datos));
+    }
+
+    [Fact]
+    public void Validacion_RechazaFormaPersonalizadaDesconocida()
+    {
+        var datos = new PersonalizarDistribucionPastilleroDto((FormaPastillero)99, 2, 7);
+
+        Assert.False(EsValido(datos));
+    }
+
+    [Fact]
     public void PastilleroDto_IdentificaCasilleroMomentoYMedicamentoParaPoderOperar()
     {
         var perfilId = Guid.NewGuid();
@@ -40,6 +56,10 @@ public class PastilleroDtoTests
 
         Assert.Equal(pastillero.Id, respuesta.Id);
         Assert.Equal(perfilId, respuesta.PerfilId);
+        Assert.Equal(TipoDistribucionPastillero.Generada, respuesta.Distribucion.Tipo);
+        Assert.Equal(1, respuesta.Distribucion.Filas);
+        Assert.Equal(1, respuesta.Distribucion.Columnas);
+        Assert.Equal(casillero.Id, Assert.Single(respuesta.Distribucion.Posiciones).CasilleroId);
         Assert.Equal(pastillero.Casilleros[0].Id, casillero.Id);
         Assert.Null(casillero.Dia);
         Assert.Equal(momento.Id, casillero.MomentoId);

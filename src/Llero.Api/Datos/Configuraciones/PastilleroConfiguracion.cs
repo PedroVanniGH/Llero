@@ -43,6 +43,18 @@ public class PastilleroConfiguracion : IEntityTypeConfiguration<Pastillero>
             .HasMaxLength(10)
             .IsRequired();
 
+        builder.Property(pastillero => pastillero.TipoDistribucion)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(TipoDistribucionPastillero.Generada)
+            .IsRequired();
+
+        builder.Property(pastillero => pastillero.Forma)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(FormaPastillero.Rectangular)
+            .IsRequired();
+
         builder.HasMany(pastillero => pastillero.Momentos)
             .WithOne()
             .HasForeignKey(momento => momento.PastilleroId)

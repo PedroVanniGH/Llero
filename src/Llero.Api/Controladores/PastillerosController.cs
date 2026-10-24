@@ -63,6 +63,13 @@ public class PastillerosController : ControllerBase
             return YaTienePastillero();
 
         var pastillero = new Pastillero(perfilId, datos.Nombre, datos.Diseno, datos.Modalidad, datos.Horas);
+        if (datos.DistribucionPersonalizada is not null)
+        {
+            pastillero.PersonalizarDistribucion(
+                datos.DistribucionPersonalizada.Forma,
+                datos.DistribucionPersonalizada.Filas,
+                datos.DistribucionPersonalizada.Columnas);
+        }
         _contexto.Pastilleros.Add(pastillero);
         try
         {
@@ -117,6 +124,22 @@ public class PastillerosController : ControllerBase
     [HttpPut("{pastilleroId:guid}/diseno")]
     public Task<IActionResult> CambiarDiseno(Guid perfilId, Guid pastilleroId, CambiarDisenoPastilleroDto datos) =>
         Modificar(perfilId, pastilleroId, p => p.CambiarDiseno(datos.Diseno), actualizarAgenda: false);
+
+    /// <summary>
+    /// Describe la grilla del pastillero físico. Solo cambia dónde se dibuja cada casillero;
+    /// los días, medicamentos y alarmas se mantienen.
+    /// </summary>
+    [HttpPut("{pastilleroId:guid}/distribucion/personalizada")]
+    public Task<IActionResult> PersonalizarDistribucion(Guid perfilId, Guid pastilleroId,
+        PersonalizarDistribucionPastilleroDto datos) =>
+        Modificar(perfilId, pastilleroId,
+            p => p.PersonalizarDistribucion(datos.Forma, datos.Filas, datos.Columnas),
+            actualizarAgenda: false);
+
+    /// <summary>Vuelve a la grilla que Llero deduce de la modalidad y los momentos del día.</summary>
+    [HttpDelete("{pastilleroId:guid}/distribucion/personalizada")]
+    public Task<IActionResult> UsarDistribucionGenerada(Guid perfilId, Guid pastilleroId) =>
+        Modificar(perfilId, pastilleroId, p => p.UsarDistribucionGenerada(), actualizarAgenda: false);
 
     [HttpPut("{pastilleroId:guid}/modalidad")]
     public Task<IActionResult> CambiarModalidad(Guid perfilId, Guid pastilleroId, CambiarModalidadPastilleroDto datos) =>
