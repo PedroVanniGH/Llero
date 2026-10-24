@@ -33,11 +33,15 @@ public partial class PastilleroPrincipalPagina : ContentPage
     {
         const string Vinculos = "Perfiles y vínculos";
         const string Codigo = "Ingresar un código";
+        const string Cuenta = "Mi cuenta y roles";
         const string CerrarSesion = "Cerrar sesión";
-        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, Codigo, CerrarSesion);
+        var eleccion = await DisplayActionSheetAsync(_vistaModelo.NombreUsuario, "Cancelar", null, Vinculos, Codigo, Cuenta, CerrarSesion);
 
         switch (eleccion)
         {
+            case Cuenta:
+                await Shell.Current.GoToAsync("cuenta");
+                break;
             case Vinculos:
                 await Shell.Current.GoToAsync("vinculos");
                 break;

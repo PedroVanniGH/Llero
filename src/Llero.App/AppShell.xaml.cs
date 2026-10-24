@@ -31,6 +31,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("vinculos", typeof(PerfilesVinculosPagina));
         Routing.RegisterRoute("perfilacargo", typeof(PerfilACargoPagina));
         Routing.RegisterRoute("vincularme", typeof(VincularmePagina));
+        Routing.RegisterRoute("cuenta", typeof(MiCuentaPagina));
 
         // Al tocar la notificación de una alarma con la App abierta, se muestra la pantalla de alarma.
         _pedidoDeAlarma.AlarmaPedida += AlPedirAlarma;
