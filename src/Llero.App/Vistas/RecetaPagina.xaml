@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             x:Class="Llero.App.Vistas.RecetaPagina"
+             x:DataType="vm:RecetaVistaModelo"
+             Title="Receta"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="18" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver a las recetas" />
+                <Label Grid.Column="1" Text="Receta" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <Border Style="{StaticResource Tarjeta}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Profesional}" Style="{StaticResource ValorWidget}" />
+                    <Label Text="{Binding Fecha}" Style="{StaticResource TextoSecundario}" />
+                    <Label FontSize="{StaticResource TamanoTextoChico}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Estado: " FontFamily="NunitoBold" />
+                                <Span Text="{Binding Estado}" FontFamily="NunitoExtraBold" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Medicamentos" Style="{StaticResource Subtitulo}" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Medicamentos}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FilaIndicacion">
+                        <Border Style="{StaticResource Tarjeta}" Padding="16,14">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Nombre}" FontFamily="NunitoExtraBold" FontSize="18" />
+                                <Label Text="{Binding Detalle}" Style="{StaticResource TextoSecundario}" />
+                                <Label Text="{Binding Horario}" FontSize="{StaticResource TamanoTextoChico}" />
+                                <Label Text="{Binding Dias}" FontSize="{StaticResource TamanoTextoChico}" />
+                                <Label Text="{Binding Fechas}" FontSize="{StaticResource TamanoTextoChico}" />
+                                <Label Text="{Binding Indicaciones}" IsVisible="{Binding HayIndicaciones}" Style="{StaticResource TextoSecundario}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding HayObservaciones}">
+                <Label Text="Observaciones" Style="{StaticResource EtiquetaCampo}" />
+                <Label Text="{Binding Observaciones}" />
+            </VerticalStackLayout>
+
+            <!-- Avisos antes de aplicar (de la API) -->
+            <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding HayAdvertencias}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Antes de aplicarla" FontFamily="NunitoExtraBold" TextColor="{StaticResource Advertencia}" />
+                    <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Advertencias}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Text="{Binding ., StringFormat='• {0}'}" FontSize="{StaticResource TamanoTextoChico}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Algo impide aplicarla: se explica y no se ofrece el botón -->
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayBloqueo}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Todavía no se puede aplicar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding Bloqueo}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="No se pudo completar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding HayMensaje}">
+                <Label Text="{Binding Mensaje}" FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaOcupado}" IsVisible="{Binding EstaOcupado}" HorizontalOptions="Center" />
+
+            <Button Text="Aplicar receta" Command="{Binding AplicarCommand}" IsVisible="{Binding PuedeAplicar}"
+                    SemanticProperties.Hint="Carga los medicamentos de la receta en tu pastillero" />
+
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding PuedeAnular}">
+                <Button Text="Anular receta" Command="{Binding AnularCommand}" Style="{StaticResource BotonPeligro}" />
+                <Label Text="Sus medicamentos dejan de sonar. La receta queda en el historial."
+                       Style="{StaticResource TextoSecundario}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

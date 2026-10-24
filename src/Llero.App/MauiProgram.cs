@@ -93,6 +93,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<VincularmeVistaModelo>();
 		builder.Services.AddTransient<MiCuentaPagina>();
 		builder.Services.AddTransient<MiCuentaVistaModelo>();
+		builder.Services.AddTransient<RecetasPagina>();
+		builder.Services.AddTransient<RecetasVistaModelo>();
+		builder.Services.AddTransient<RecetaPagina>();
+		builder.Services.AddTransient<RecetaVistaModelo>();
 
 #if ANDROID
 		// Android dibuja una línea debajo de cada Entry; acá el campo ya va dentro de una caja con borde (estilo CajaCampo).

@@ -16,6 +16,15 @@ public static class TextosDeMedicamento
         DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
     };
 
+    public static string NombreTipo(TipoMedicamento tipo) => tipo switch
+    {
+        TipoMedicamento.Pastilla => "Pastilla",
+        TipoMedicamento.Capsula => "Cápsula",
+        TipoMedicamento.Inyeccion => "Inyección",
+        TipoMedicamento.Jarabe => "Jarabe",
+        _ => "Gotas"
+    };
+
     /// <summary>"A hora fija" o "Cada 8 horas · 3 tomas por día".</summary>
     public static string Horario(int? intervaloHoras, int? tomasPorJornada)
     {

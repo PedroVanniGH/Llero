@@ -83,6 +83,12 @@
                     </Grid>
                 </Border>
 
+                <!-- ===== Recetas: el titular las aplica y el profesional las emite ===== -->
+                <Button Text="Recetas"
+                        Command="{Binding VerRecetasCommand}"
+                        IsVisible="{Binding MuestraRecetas}"
+                        Style="{StaticResource BotonSecundario}" />
+
                 <!-- ===== Avisos al cuidador: resaltados al abrir la App ===== -->
                 <Border Style="{StaticResource MensajeAdvertencia}" StrokeThickness="2" IsVisible="{Binding HayAvisos}">
                     <VerticalStackLayout Spacing="8">

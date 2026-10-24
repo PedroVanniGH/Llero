@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Llero.App.VistasModelo"
+             x:Class="Llero.App.Vistas.RecetasPagina"
+             x:DataType="vm:RecetasVistaModelo"
+             Title="Recetas"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,40" Spacing="18" MaximumWidthRequest="{StaticResource AnchoMaximoFormulario}">
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <ImageButton Source="icono_volver.png"
+                             Command="{Binding VolverCommand}"
+                             Style="{StaticResource BotonCirculo}"
+                             SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="26" VerticalOptions="Center" />
+            </Grid>
+
+            <Button Text="Nueva receta" Command="{Binding NuevaCommand}" IsVisible="{Binding PuedeEmitir}" />
+
+            <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="No pudimos cargar las recetas" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                    <Label Text="{Binding MensajeError}" FontSize="{StaticResource TamanoTextoChico}" />
+                    <Button Text="Reintentar" Command="{Binding CargarCommand}" Style="{StaticResource BotonSecundario}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding EstaCargando}" IsVisible="{Binding EstaCargando}" HorizontalOptions="Center" />
+
+            <Border Style="{StaticResource Tarjeta}" Padding="24" IsVisible="{Binding EstaVacio}">
+                <Label Text="Todavía no hay recetas." Style="{StaticResource TextoSecundario}" FontSize="{StaticResource TamanoTextoBase}"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
+            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Recetas}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FilaReceta">
+                        <Border Style="{StaticResource Tarjeta}" Padding="16,14">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="AlTocarReceta" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Profesional}" FontFamily="NunitoExtraBold" FontSize="18" />
+                                    <Label Text="{Binding Fecha}" Style="{StaticResource TextoSecundario}" />
+                                    <Label Text="{Binding Medicamentos}" Style="{StaticResource TextoSecundario}" LineBreakMode="TailTruncation" />
+                                    <!-- El estado siempre en texto; el color solo acompaña -->
+                                    <Border Style="{StaticResource ChipAviso}" IsVisible="{Binding EstaPendiente}">
+                                        <Label Text="{Binding Estado}" FontFamily="NunitoExtraBold" FontSize="14" TextColor="{StaticResource Advertencia}" />
+                                    </Border>
+                                    <Border Style="{StaticResource ChipAviso}" BackgroundColor="{StaticResource AcentoSuave}" IsVisible="{Binding EstaAplicada}">
+                                        <Label Text="{Binding Estado}" FontFamily="NunitoExtraBold" FontSize="14" TextColor="{StaticResource Acento}" />
+                                    </Border>
+                                    <Border Style="{StaticResource ChipAviso}" BackgroundColor="{StaticResource SuperficieCalida}" IsVisible="{Binding EstaAnulada}">
+                                        <Label Text="{Binding Estado}" FontFamily="NunitoExtraBold" FontSize="14" TextColor="{StaticResource TextoSecundario}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <Image Grid.Column="1" Source="icono_siguiente.png" WidthRequest="22" HeightRequest="22" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

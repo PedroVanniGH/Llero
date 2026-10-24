@@ -200,6 +200,12 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
         });
     }
 
+    [RelayCommand]
+    private async Task VerRecetasAsync()
+    {
+        await Shell.Current.GoToAsync("recetas");
+    }
+
     /// <summary>Sin pastillero: el titular lo arma eligiendo días y momentos.</summary>
     [RelayCommand]
     private async Task ArmarPastilleroAsync()
