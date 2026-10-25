@@ -159,6 +159,41 @@ public class DistribucionPastilleroTests
         Assert.Equal(2, distribucion.Columnas);
     }
 
+    [Fact]
+    public void Secuencial_SinLaNavegacionMomentoCargada_UbicaLosCasilleros()
+    {
+        var pastillero = Semanal(ParteDelDia.Manana, ParteDelDia.Noche);
+        pastillero.PersonalizarDistribucion(FormaPastillero.Cuadrada, 4, 4);
+        var esperadas = pastillero.ObtenerDistribucion().Posiciones;
+
+        // Así queda un casillero leído por la API con AsNoTracking: tiene MomentoId pero no Momento.
+        var navegacion = typeof(Casillero).GetProperty(nameof(Casillero.Momento))!;
+        foreach (var casillero in pastillero.Casilleros)
+            navegacion.SetValue(casillero, null);
+
+        Assert.Equal(esperadas, pastillero.ObtenerDistribucion().Posiciones);
+    }
+
+    [Fact]
+    public void MomentosLeidosDesordenados_QuedanEnElOrdenDelDia()
+    {
+        var pastillero = Semanal(ParteDelDia.Manana, ParteDelDia.Tarde, ParteDelDia.Noche);
+
+        // Así puede quedar un pastillero leído por la API: EF llena la lista en el orden que trae la base
+        // (por ejemplo Mañana, Noche, Tarde si la tarde se agregó después).
+        var momentos = (List<Momento>)typeof(Pastillero)
+            .GetField("_momentos", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(pastillero)!;
+        momentos.Reverse();
+
+        Assert.Equal((1, 0), PosicionDe(pastillero, DayOfWeek.Monday, ParteDelDia.Tarde));
+        Assert.Equal((2, 0), PosicionDe(pastillero, DayOfWeek.Monday, ParteDelDia.Noche));
+
+        pastillero.PersonalizarDistribucion(FormaPastillero.Rectangular, 7, 3);
+        Assert.Equal((0, 1), PosicionDe(pastillero, DayOfWeek.Monday, ParteDelDia.Tarde));
+        Assert.Equal((0, 2), PosicionDe(pastillero, DayOfWeek.Monday, ParteDelDia.Noche));
+    }
+
     private static (int Fila, int Columna) PosicionDe(
         Pastillero pastillero, DayOfWeek? dia, ParteDelDia parte)
     {
