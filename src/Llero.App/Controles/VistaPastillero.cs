@@ -17,7 +17,10 @@ public class VistaPastillero : GraphicsView, IDrawable
         nameof(CasilleroSeleccionado), typeof(Casillero), typeof(VistaPastillero),
         defaultBindingMode: BindingMode.TwoWay, propertyChanged: AlCambiarPropiedad);
 
-    public static readonly BindableProperty OrientacionProperty = BindableProperty.Create(
+    public static readonly BindableProperty GrillaProperty = BindableProperty.Create(
+        nameof(Grilla), typeof(GrillaPastillero), typeof(VistaPastillero), propertyChanged: AlCambiarPropiedad);
+
+    public static readonly BindableProperty OrientacionProperty =BindableProperty.Create(
         nameof(Orientacion), typeof(OrientacionPastillero), typeof(VistaPastillero),
         OrientacionPastillero.Horizontal, propertyChanged: AlCambiarPropiedad);
 
@@ -43,6 +46,16 @@ public class VistaPastillero : GraphicsView, IDrawable
     {
         get => (Casillero?)GetValue(CasilleroSeleccionadoProperty);
         set => SetValue(CasilleroSeleccionadoProperty, value);
+    }
+
+    /// <summary>
+    /// La distribución personalizada (filas, columnas y lugar de cada casillero). Si es null se dibuja el
+    /// pastillero de siempre. Con grilla, <see cref="Orientacion"/> no se usa: se respeta el pastillero físico.
+    /// </summary>
+    public GrillaPastillero? Grilla
+    {
+        get => (GrillaPastillero?)GetValue(GrillaProperty);
+        set => SetValue(GrillaProperty, value);
     }
 
     public OrientacionPastillero Orientacion
@@ -103,10 +116,11 @@ public class VistaPastillero : GraphicsView, IDrawable
         var vista = (VistaPastillero)objeto;
         vista._dibujo.Pastillero = vista.Pastillero;
         vista._dibujo.CasilleroSeleccionado = vista.CasilleroSeleccionado;
+        vista._dibujo.Grilla = vista.Grilla;
         vista._dibujo.Orientacion = vista.Orientacion;
         vista._dibujo.Hoy = DateTime.Today;
 
-        vista.HeightRequest = DibujoPastillero.CalcularAlto(vista.Pastillero, vista.Orientacion) * vista.Zoom;
+        vista.HeightRequest = DibujoPastillero.CalcularAlto(vista.Pastillero, vista.Orientacion, vista.Grilla) * vista.Zoom;
         vista.WidthRequest = vista.AnchoBase > 0 ? vista.AnchoBase * vista.Zoom : -1;
         SemanticProperties.SetDescription(vista, vista.Describir());
         vista.Invalidate();
@@ -142,6 +156,9 @@ public class VistaPastillero : GraphicsView, IDrawable
 
         string dias = Pastillero.Modalidad == ModalidadPastillero.Semanal ? "semanal, de 7 días" : "diario";
         string descripcion = $"{Pastillero.Nombre}: pastillero {dias} con {Pastillero.Momentos.Count} momentos por día.";
+        if (Grilla is not null)
+            descripcion += $" Armado como el tuyo: {Grilla.Filas} filas por {Grilla.Columnas} columnas, "
+                + $"con {Grilla.LugaresLibres} lugares libres.";
 
         if (CasilleroSeleccionado is not null)
             descripcion += $" Casillero seleccionado: {TextosPastillero.DescribirCasillero(CasilleroSeleccionado)}.";
