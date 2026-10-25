@@ -27,6 +27,18 @@
                 </Border>
             </VerticalStackLayout>
 
+            <VerticalStackLayout Spacing="6">
+                <Label Text="¿Cómo querés organizarlo?" Style="{StaticResource EtiquetaCampo}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Organizaciones}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Label Text="{Binding ExplicacionOrganizacion}" Style="{StaticResource TextoSecundario}" />
+            </VerticalStackLayout>
+
             <VerticalStackLayout>
                 <Label Text="Días" Style="{StaticResource EtiquetaCampo}" />
                 <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Modalidades}">
@@ -62,6 +74,72 @@
                 </Border>
             </VerticalStackLayout>
 
+            <!-- ===== Como el pastillero físico: forma, filas y columnas ===== -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding EsPersonalizada}">
+                <Label Text="Tu pastillero" Style="{StaticResource EtiquetaCampo}" Margin="2,0,0,0" />
+                <Label Text="Miralo desde arriba y contá cuántas filas y columnas de cajitas tiene."
+                       Style="{StaticResource TextoSecundario}" />
+
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Formas}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionElegible">
+                            <controles:ChipOpcion Texto="{Binding Texto}" Seleccionado="{Binding Seleccionada}" Margin="0,0,8,8" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+
+                <Border Style="{StaticResource Tarjeta}" Padding="16,8">
+                    <VerticalStackLayout Spacing="4">
+                        <!-- Botones de 44 dp con el número en el medio, como el zoom del Inicio -->
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" MinimumHeightRequest="60">
+                            <Label Text="Filas" FontFamily="NunitoExtraBold" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="−" Command="{Binding RestarFilaCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22" VerticalOptions="Center"
+                                    SemanticProperties.Description="Una fila menos" />
+                            <Label Grid.Column="2" Text="{Binding Filas}" FontFamily="NunitoExtraBold" FontSize="22" WidthRequest="48"
+                                   HorizontalTextAlignment="Center" VerticalOptions="Center"
+                                   SemanticProperties.Description="{Binding Filas, StringFormat='{0} filas'}" />
+                            <Button Grid.Column="3" Text="+" Command="{Binding SumarFilaCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22" VerticalOptions="Center"
+                                    SemanticProperties.Description="Una fila más" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" MinimumHeightRequest="60">
+                            <Label Text="Columnas" FontFamily="NunitoExtraBold" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="−" Command="{Binding RestarColumnaCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22" VerticalOptions="Center"
+                                    SemanticProperties.Description="Una columna menos" />
+                            <Label Grid.Column="2" Text="{Binding Columnas}" FontFamily="NunitoExtraBold" FontSize="22" WidthRequest="48"
+                                   HorizontalTextAlignment="Center" VerticalOptions="Center"
+                                   SemanticProperties.Description="{Binding Columnas, StringFormat='{0} columnas'}" />
+                            <Button Grid.Column="3" Text="+" Command="{Binding SumarColumnaCommand}" Style="{StaticResource BotonSecundario}"
+                                    WidthRequest="44" Padding="0" FontSize="22" VerticalOptions="Center"
+                                    SemanticProperties.Description="Una columna más" />
+                        </Grid>
+                        <Label Text="En un pastillero cuadrado, filas y columnas cambian juntas." IsVisible="{Binding EsCuadrada}"
+                               Style="{StaticResource TextoSecundario}" Margin="0,0,0,8" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Las cuentas, escritas: la información no va solo por color -->
+                <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="12">
+                        <Label Text="Capacidad" />
+                        <Label Grid.Column="1" Text="{Binding TextoCapacidad}" FontFamily="NunitoExtraBold" HorizontalTextAlignment="End" />
+                        <Label Grid.Row="1" Text="Cajitas necesarias" />
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding TextoNecesarios}" FontFamily="NunitoExtraBold" HorizontalTextAlignment="End" />
+                        <Label Grid.Row="2" Text="Lugares libres" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding TextoLibres}" FontFamily="NunitoExtraBold" HorizontalTextAlignment="End" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayProblemaDeDistribucion}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Así no se puede guardar" FontFamily="NunitoExtraBold" TextColor="{StaticResource Error}" />
+                        <Label Text="{Binding ProblemaDeDistribucion}" FontSize="{StaticResource TamanoTextoChico}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
             <VerticalStackLayout>
                 <Label Text="Diseño" Style="{StaticResource EtiquetaCampo}" />
                 <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Disenos}">
@@ -79,10 +157,20 @@
                        FontSize="{StaticResource TamanoTextoChico}" />
             </Border>
 
-            <VerticalStackLayout Spacing="8">
+            <Border BackgroundColor="{StaticResource AcentoSuave}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    IsVisible="{Binding CambiaLaDistribucion}">
+                <Label Text="Solo cambia cómo se ve y se distribuye el pastillero. Tus medicamentos, horarios y alarmas se mantienen."
+                       FontSize="{StaticResource TamanoTextoChico}" />
+            </Border>
+
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding EsGenerada}">
                 <Label Text="Vista previa" Style="{StaticResource Subtitulo}" />
                 <controles:VistaPastillero Pastillero="{Binding VistaPrevia}" Margin="-4,0" InputTransparent="True" />
             </VerticalStackLayout>
+
+            <!-- Dónde va cada cajita lo decide Llero al guardar: el dibujo se muestra con lo que devuelve la API -->
+            <Label Text="Cuando guardes, Llero ubica cada cajita y vas a ver tu pastillero armado en la pestaña Pastilleros y en el Inicio."
+                   IsVisible="{Binding EsPersonalizada}" Style="{StaticResource TextoSecundario}" />
 
             <Border Style="{StaticResource MensajeError}" IsVisible="{Binding HayError}">
                 <VerticalStackLayout Spacing="2">

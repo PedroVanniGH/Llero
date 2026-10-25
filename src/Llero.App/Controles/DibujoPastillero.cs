@@ -6,13 +6,18 @@ namespace Llero.App.Controles;
 /// Dibuja el pastillero visto desde arriba con Microsoft.Maui.Graphics, como en el diseño de Figma:
 /// cada día es una bandeja de un color suave con sus cajitas (una por momento del día), los horarios
 /// van al costado y el día de hoy lleva un borde verde. La grilla sale del modelo: días (7 o 1) por
-/// momentos (1 a 4). Además recuerda dónde dibujó cada cajita, para saber cuál se tocó.
+/// momentos (1 a 4). Si el pastillero tiene una distribución personalizada (<see cref="Grilla"/>), dibuja en
+/// cambio la grilla física con cada cajita en el lugar que indicó la API y los lugares libres vacíos.
+/// Además recuerda dónde dibujó cada cajita, para saber cuál se tocó.
 /// </summary>
 public class DibujoPastillero : IDrawable
 {
     private const float Radio = 26;
     private const float RadioBandeja = 16;
     private const float RadioCajita = 12;
+
+    // El alto se calcula sobre este ancho, así no depende del ancho real del control.
+    private const float AnchoReferencia = 360;
 
     // Un color suave por día, de lunes a domingo (el diario usa el primero).
     private static readonly (Color Bandeja, Color Cajita)[] ColoresDias =
@@ -32,6 +37,8 @@ public class DibujoPastillero : IDrawable
     private static readonly Color ColorSeleccion = Color.FromArgb("#10324A");
     private static readonly Color ColorTexto = Color.FromArgb("#10324A");
     private static readonly Color ColorTextoSecundario = Color.FromArgb("#4A5D6B");
+    private static readonly Color ColorLugarLibre = Color.FromArgb("#F7F4EF");
+    private static readonly Color ColorBordeLibre = Color.FromArgb("#CFC8BF");
 
     private static readonly Microsoft.Maui.Graphics.Font FuenteFuerte = new("Nunito-ExtraBold.ttf");
     private static readonly Microsoft.Maui.Graphics.Font FuenteNormal = new("Nunito-Bold.ttf");
@@ -41,17 +48,23 @@ public class DibujoPastillero : IDrawable
 
     public Pastillero? Pastillero { get; set; }
     public Casillero? CasilleroSeleccionado { get; set; }
+
+    /// <summary>La distribución personalizada que devolvió la API, o null para dibujar el pastillero de siempre.</summary>
+    public GrillaPastillero? Grilla { get; set; }
     public OrientacionPastillero Orientacion { get; set; } = OrientacionPastillero.Horizontal;
     public DateTime Hoy { get; set; } = DateTime.Today;
 
     /// <summary>Alto que necesita el dibujo. No depende del ancho: las bandejas se reparten el ancho disponible.</summary>
-    public static float CalcularAlto(Pastillero? pastillero, OrientacionPastillero orientacion)
+    public static float CalcularAlto(Pastillero? pastillero, OrientacionPastillero orientacion, GrillaPastillero? grilla = null)
     {
         if (pastillero is null)
             return 0;
 
         // + 8: el margen que deja Draw alrededor para la sombra y el borde de hoy.
-        return Disposicion.Calcular(pastillero, orientacion, new RectF(0, 0, 360, 0)).Alto + 8;
+        if (grilla is not null)
+            return DisposicionGrilla.Calcular(grilla, new RectF(0, 0, AnchoReferencia, 0)).Alto + 8;
+
+        return Disposicion.Calcular(pastillero, orientacion, new RectF(0, 0, AnchoReferencia, 0)).Alto + 8;
     }
 
     /// <summary>La cajita que está en ese punto, o null si el punto cae en un encabezado o fuera de la grilla.</summary>
@@ -75,6 +88,12 @@ public class DibujoPastillero : IDrawable
 
         // Se deja un margen para que la sombra y el borde de hoy no queden cortados.
         var contenido = area.Inflate(-4, -4);
+        if (Grilla is not null)
+        {
+            DibujarGrilla(canvas, contenido, Pastillero, Grilla);
+            return;
+        }
+
         var disposicion = Disposicion.Calcular(Pastillero, Orientacion, contenido);
         var dias = TextosPastillero.DiasEnOrden(Pastillero);
         var lunes = Hoy.AddDays(-(((int)Hoy.DayOfWeek + 6) % 7));
@@ -142,6 +161,95 @@ public class DibujoPastillero : IDrawable
 
         for (int j = 0; j < Pastillero.Momentos.Count; j++)
             DibujarEtiquetaMomento(canvas, disposicion.EtiquetasMomentos[j], Pastillero.Momentos[j]);
+    }
+
+    // Distribución personalizada: el pastillero físico visto desde arriba, con sus filas y columnas. Como los días
+    // y momentos no siguen una fila o columna fija, cada cajita lleva escrito su día y su hora. Los lugares libres
+    // van vacíos, con la palabra "Libre", y no se agregan a _areas: así no se pueden tocar ni reciben pastillas.
+    private void DibujarGrilla(ICanvas canvas, RectF contenido, Pastillero pastillero, GrillaPastillero grilla)
+    {
+        var disposicion = DisposicionGrilla.Calcular(grilla, contenido);
+        var dias = TextosPastillero.DiasEnOrden(pastillero).ToList();
+
+        canvas.SetShadow(new SizeF(0, 6), 18, Color.FromRgba(16, 50, 74, 20));
+        canvas.FillColor = ColorCaja;
+        canvas.FillRoundedRectangle(disposicion.Caja, Radio);
+        canvas.SetShadow(SizeF.Zero, 0, null);
+        canvas.StrokeColor = ColorBordeCaja;
+        canvas.StrokeSize = 1.5f;
+        canvas.DrawRoundedRectangle(disposicion.Caja, Radio);
+
+        for (int fila = 0; fila < grilla.Filas; fila++)
+        {
+            for (int columna = 0; columna < grilla.Columnas; columna++)
+            {
+                var rect = disposicion.Lugar(fila, columna);
+                var casillero = grilla.CasilleroEn(fila, columna);
+                if (casillero is null)
+                    DibujarLugarLibre(canvas, rect);
+                else
+                    DibujarCasilleroDeGrilla(canvas, rect, pastillero, casillero, dias.IndexOf(casillero.Dia));
+            }
+        }
+    }
+
+    private void DibujarCasilleroDeGrilla(ICanvas canvas, RectF rect, Pastillero pastillero, Casillero casillero, int indiceDia)
+    {
+        _areas.Add((rect, casillero));
+        bool esHoy = pastillero.Modalidad == ModalidadPastillero.Semanal && casillero.Dia == Hoy.DayOfWeek;
+
+        canvas.FillColor = ColoresDias[Math.Max(0, indiceDia) % ColoresDias.Length].Cajita;
+        canvas.FillRoundedRectangle(rect, RadioCajita);
+
+        // Arriba, el día (o el momento, si es diario) y la hora: la cajita se reconoce sin depender del color.
+        string arriba = casillero.Dia is null
+            ? TextosPastillero.NombreMomento(casillero.Momento.Parte)[..3]
+            : esHoy ? "Hoy" : TextosPastillero.AbreviaturaDia(casillero.Dia);
+        canvas.Font = FuenteFuerte;
+        canvas.FontSize = 11;
+        canvas.FontColor = esHoy ? ColorHoy : ColorTexto;
+        canvas.DrawString(arriba, new RectF(rect.X, rect.Y + 3, rect.Width, 14), HorizontalAlignment.Center, VerticalAlignment.Center);
+        canvas.Font = FuenteNormal;
+        canvas.FontSize = 10;
+        canvas.FontColor = ColorTextoSecundario;
+        canvas.DrawString(TextosPastillero.Hora(casillero.Momento.HoraConfigurada), new RectF(rect.X, rect.Y + 16, rect.Width, 13),
+            HorizontalAlignment.Center, VerticalAlignment.Center);
+
+        var lugarPastillas = new RectF(rect.X, rect.Y + DisposicionGrilla.AltoEtiqueta, rect.Width, rect.Height - DisposicionGrilla.AltoEtiqueta);
+        if (pastillero.Diseno == DisenoPastillero.RectangularTexto)
+            DibujarNombres(canvas, lugarPastillas, casillero.Medicamentos);
+        else
+            DibujarPastillas(canvas, lugarPastillas, casillero.Medicamentos);
+
+        // La seleccionada lleva el marco grueso oscuro; la de hoy, uno verde más fino (además del texto "Hoy").
+        if (ReferenceEquals(casillero, CasilleroSeleccionado))
+        {
+            canvas.StrokeColor = ColorSeleccion;
+            canvas.StrokeSize = 2.5f;
+            canvas.DrawRoundedRectangle(rect.Inflate(-1.25f, -1.25f), RadioCajita - 1);
+        }
+        else if (esHoy)
+        {
+            canvas.StrokeColor = ColorHoy;
+            canvas.StrokeSize = 2;
+            canvas.DrawRoundedRectangle(rect.Inflate(-1, -1), RadioCajita - 1);
+        }
+    }
+
+    private static void DibujarLugarLibre(ICanvas canvas, RectF rect)
+    {
+        canvas.FillColor = ColorLugarLibre;
+        canvas.FillRoundedRectangle(rect, RadioCajita);
+        canvas.StrokeColor = ColorBordeLibre;
+        canvas.StrokeSize = 1.5f;
+        canvas.StrokeDashPattern = new float[] { 4, 3 };
+        canvas.DrawRoundedRectangle(rect.Inflate(-0.75f, -0.75f), RadioCajita);
+        canvas.StrokeDashPattern = null;
+
+        canvas.Font = FuenteNormal;
+        canvas.FontSize = 11;
+        canvas.FontColor = ColorTextoSecundario;
+        canvas.DrawString("Libre", rect, HorizontalAlignment.Center, VerticalAlignment.Center);
     }
 
     private void DibujarEncabezadoDia(ICanvas canvas, RectF rect, DayOfWeek? dia, DateTime? fecha, bool esHoy)
@@ -259,6 +367,46 @@ public class DibujoPastillero : IDrawable
 
         if (sobran)
             canvas.DrawString($"+{medicamentos.Count - aEscribir}", new RectF(area.X, y + aEscribir * AltoRenglon, area.Width, AltoRenglon), HorizontalAlignment.Center, VerticalAlignment.Center);
+    }
+
+    /// <summary>
+    /// Dónde va cada lugar de la grilla personalizada. Como en <see cref="Disposicion"/>, la misma cuenta sirve
+    /// para dibujar, detectar toques y calcular el alto. Solo reparte el espacio: qué casillero va en cada
+    /// lugar ya viene decidido en la <see cref="GrillaPastillero"/>.
+    /// </summary>
+    private sealed class DisposicionGrilla
+    {
+        public const float AltoEtiqueta = 30;
+        private const float Margen = 10, Separacion = 5, AltoMinimoLugar = 76;
+
+        private float _x0, _y0, _anchoLugar, _altoLugar;
+
+        public RectF Caja { get; private set; }
+        public float Alto { get; private set; }
+
+        public static DisposicionGrilla Calcular(GrillaPastillero grilla, RectF area)
+        {
+            float AnchoLugar(float ancho) => (ancho - 2 * Margen - (grilla.Columnas - 1) * Separacion) / grilla.Columnas;
+
+            // El alto sale del ancho de referencia: si es cuadrado los lugares son cuadrados, y nunca menos que el mínimo.
+            float altoLugar = grilla.Forma == FormaPastillero.Cuadrada
+                ? Math.Max(AltoMinimoLugar, AnchoLugar(AnchoReferencia))
+                : AltoMinimoLugar;
+            float alto = 2 * Margen + grilla.Filas * altoLugar + (grilla.Filas - 1) * Separacion;
+
+            return new DisposicionGrilla
+            {
+                _x0 = area.X + Margen,
+                _y0 = area.Y + Margen,
+                _anchoLugar = AnchoLugar(area.Width),
+                _altoLugar = altoLugar,
+                Caja = new RectF(area.X, area.Y, area.Width, alto),
+                Alto = alto
+            };
+        }
+
+        public RectF Lugar(int fila, int columna) => new(
+            _x0 + columna * (_anchoLugar + Separacion), _y0 + fila * (_altoLugar + Separacion), _anchoLugar, _altoLugar);
     }
 
     /// <summary>

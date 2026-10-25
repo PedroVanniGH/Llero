@@ -169,6 +169,9 @@ public partial class PastillerosVistaModelo : ObservableObject
 
         string dias = info.Modalidad == ModalidadPastillero.Semanal ? "Semanal" : "Diario";
         Resumen = $"{dias} · {info.Momentos.Count} {(info.Momentos.Count == 1 ? "momento" : "momentos")}";
+        if (info.Distribucion is { Tipo: TipoDistribucionPastillero.Personalizada } distribucion)
+            Resumen += $" · Como el tuyo: {distribucion.Filas} × {distribucion.Columnas}, {distribucion.LugaresLibres} "
+                + (distribucion.LugaresLibres == 1 ? "lugar libre" : "lugares libres");
         Horas = string.Join(" · ", info.Momentos.OrderBy(m => m.Parte)
             .Select(m => $"{TextosPastillero.NombreMomento(m.Parte)} {TextosPastillero.Hora(m.HoraConfigurada)}"));
     }

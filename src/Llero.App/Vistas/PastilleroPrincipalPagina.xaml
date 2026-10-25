@@ -221,6 +221,7 @@
                                     WidthRequest="44" Padding="0" FontSize="22"
                                     SemanticProperties.Description="Acercar el pastillero" />
                             <Button Grid.Column="4" Text="Girar" Command="{Binding GirarCommand}" Style="{StaticResource BotonSecundario}"
+                                    IsVisible="{Binding PuedeGirar}"
                                     SemanticProperties.Description="{Binding TextoGirar}" />
                         </Grid>
 
@@ -230,6 +231,7 @@
                                     SizeChanged="AlCambiarAnchoPastillero">
                             <controles:VistaPastillero x:Name="DibujoPastillero"
                                                        Pastillero="{Binding Pastillero}"
+                                                       Grilla="{Binding Dibujado.Grilla}"
                                                        CasilleroSeleccionado="{Binding CasilleroSeleccionado}"
                                                        Zoom="{Binding Zoom}"
                                                        Orientacion="{Binding Orientacion}"

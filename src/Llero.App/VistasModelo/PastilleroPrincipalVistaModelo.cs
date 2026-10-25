@@ -25,7 +25,7 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     private readonly SincronizadorDeAlarmas _alarmas;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Pastillero), nameof(HayPastillero), nameof(NoHayPastillero), nameof(PastilleroVacio), nameof(SubtituloPastillero))]
+    [NotifyPropertyChangedFor(nameof(Pastillero), nameof(HayPastillero), nameof(NoHayPastillero), nameof(PastilleroVacio), nameof(SubtituloPastillero), nameof(PuedeGirar))]
     private PastilleroDibujado? _dibujado;
 
     [ObservableProperty]
@@ -111,6 +111,9 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
     public string TextoGirar => Orientacion == OrientacionPastillero.Horizontal
         ? "Mostrar los días uno debajo del otro"
         : "Mostrar los días uno al lado del otro";
+
+    /// <summary>Un pastillero armado como el físico se muestra tal cual es: no se gira.</summary>
+    public bool PuedeGirar => Dibujado?.Grilla is null;
 
     // Avisos al cuidador (tomas No tomada o Sin confirmar de los perfiles que cuida)
     [ObservableProperty]
