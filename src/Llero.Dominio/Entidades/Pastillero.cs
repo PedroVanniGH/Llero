@@ -451,11 +451,18 @@ public class Pastillero
 
     private IReadOnlyList<PosicionCasillero> PosicionarCasilleros(AcomodoPastillero acomodo, int columnas)
     {
+        // Los momentos van en el orden del día (mañana, mediodía, tarde, noche) y no en el orden en que se
+        // agregaron, que es el que trae la base. Se busca por MomentoId y no por casillero.Momento: la API lee
+        // los pastilleros con AsNoTracking y EF no completa esa navegación.
+        var momentosEnOrden = _momentos.OrderBy(momento => momento.Parte).ToList();
+        int OrdenDelMomento(Casillero casillero) =>
+            momentosEnOrden.FindIndex(momento => momento.Id == casillero.MomentoId);
+
         if (acomodo == AcomodoPastillero.DiasEnColumnas)
         {
             return _casilleros.Select(casillero => new PosicionCasillero(
                 casillero.Id,
-                _momentos.FindIndex(momento => momento.Id == casillero.MomentoId),
+                OrdenDelMomento(casillero),
                 OrdenDelDia(casillero.Dia))).ToList();
         }
 
@@ -464,13 +471,12 @@ public class Pastillero
             return _casilleros.Select(casillero => new PosicionCasillero(
                 casillero.Id,
                 OrdenDelDia(casillero.Dia),
-                _momentos.FindIndex(momento => momento.Id == casillero.MomentoId))).ToList();
+                OrdenDelMomento(casillero))).ToList();
         }
 
         return _casilleros
             .OrderBy(casillero => OrdenDelDia(casillero.Dia))
-            // Por MomentoId y no por casillero.Momento: la API lee los pastilleros con AsNoTracking y EF no completa esa navegación.
-            .ThenBy(casillero => _momentos.First(momento => momento.Id == casillero.MomentoId).Parte)
+            .ThenBy(OrdenDelMomento)
             .Select((casillero, indice) =>
                 new PosicionCasillero(casillero.Id, indice / columnas, indice % columnas))
             .ToList();
