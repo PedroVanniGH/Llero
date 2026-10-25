@@ -469,7 +469,8 @@ public class Pastillero
 
         return _casilleros
             .OrderBy(casillero => OrdenDelDia(casillero.Dia))
-            .ThenBy(casillero => casillero.Momento.Parte)
+            // Por MomentoId y no por casillero.Momento: la API lee los pastilleros con AsNoTracking y EF no completa esa navegación.
+            .ThenBy(casillero => _momentos.First(momento => momento.Id == casillero.MomentoId).Parte)
             .Select((casillero, indice) =>
                 new PosicionCasillero(casillero.Id, indice / columnas, indice % columnas))
             .ToList();

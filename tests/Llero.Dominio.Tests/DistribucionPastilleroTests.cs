@@ -159,6 +159,21 @@ public class DistribucionPastilleroTests
         Assert.Equal(2, distribucion.Columnas);
     }
 
+    [Fact]
+    public void Secuencial_SinLaNavegacionMomentoCargada_UbicaLosCasilleros()
+    {
+        var pastillero = Semanal(ParteDelDia.Manana, ParteDelDia.Noche);
+        pastillero.PersonalizarDistribucion(FormaPastillero.Cuadrada, 4, 4);
+        var esperadas = pastillero.ObtenerDistribucion().Posiciones;
+
+        // Así queda un casillero leído por la API con AsNoTracking: tiene MomentoId pero no Momento.
+        var navegacion = typeof(Casillero).GetProperty(nameof(Casillero.Momento))!;
+        foreach (var casillero in pastillero.Casilleros)
+            navegacion.SetValue(casillero, null);
+
+        Assert.Equal(esperadas, pastillero.ObtenerDistribucion().Posiciones);
+    }
+
     private static (int Fila, int Columna) PosicionDe(
         Pastillero pastillero, DayOfWeek? dia, ParteDelDia parte)
     {
