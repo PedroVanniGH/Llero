@@ -14,6 +14,8 @@ namespace Llero.App.VistasModelo;
 /// El modelo del pastillero: 7 días o 1, de 1 a 4 momentos con su hora y el diseño. Sirve para armarlo
 /// (sin <see cref="ParametroPastillero"/>) o para cambiarlo. Muestra una vista previa que se redibuja con cada
 /// cambio. Al guardar un pastillero existente se mandan solo los cambios, uno por uno, como los recibe la API.
+/// También elige cómo se organiza: como lo arma Llero o parecido al pastillero físico (forma, filas y columnas).
+/// Dónde va cada cajita en ese caso lo decide la API; acá solo se controla que entren todas.
 /// </summary>
 public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttributable
 {
@@ -34,6 +36,9 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
     private Guid _perfilId;
     private PastilleroInfo? _actual;
 
+    // Evita que, en un pastillero cuadrado, igualar filas y columnas vuelva a disparar el mismo cambio.
+    private bool _igualandoLados;
+
     [ObservableProperty] private string _titulo = "Armar el pastillero";
     [ObservableProperty] private string _nombre = "Mi pastillero";
 
@@ -52,13 +57,85 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
     [NotifyPropertyChangedFor(nameof(HayError))]
     private string _mensajeError = string.Empty;
 
+    // Medidas del pastillero físico (solo si se quiere que se parezca al propio)
+    [ObservableProperty] private int _filas = 2;
+    [ObservableProperty] private int _columnas = 7;
+
     public ListaDeOpciones<ModalidadPastillero> Modalidades { get; }
     public ListaDeOpciones<DisenoPastillero> Disenos { get; }
+    public ListaDeOpciones<TipoDistribucionPastillero> Organizaciones { get; }
+    public ListaDeOpciones<FormaPastillero> Formas { get; }
     public ObservableCollection<FilaMomento> Momentos { get; } = new();
 
     public bool EsEdicion => !EsNuevo;
     public bool NoEstaOcupado => !EstaOcupado;
     public bool HayError => MensajeError.Length > 0;
+
+    public bool EsPersonalizada => Organizaciones.Elegida?.Valor == TipoDistribucionPastillero.Personalizada;
+    public bool EsGenerada => !EsPersonalizada;
+    public bool EsCuadrada => Formas.Elegida?.Valor == FormaPastillero.Cuadrada;
+
+    public string ExplicacionOrganizacion => EsPersonalizada
+        ? "Contanos cómo es tu pastillero y Llero ubica cada cajita en su lugar."
+        : "Llero arma las cajitas según los días y los momentos que elijas.";
+
+    // Cuentas de capacidad: semanal necesita 7 cajitas por momento; diario, una por momento.
+    public int CasillerosNecesarios =>
+        Momentos.Count(m => m.Activo) * (Modalidades.Elegida?.Valor == ModalidadPastillero.Diario ? 1 : 7);
+    public int Capacidad => Filas * Columnas;
+    public int LugaresLibres => Math.Max(0, Capacidad - CasillerosNecesarios);
+    public bool AlcanzaLaCapacidad => Capacidad >= CasillerosNecesarios;
+    public bool LadosValidos => !EsCuadrada || Filas == Columnas;
+    public bool DistribucionValida => AlcanzaLaCapacidad && LadosValidos;
+    public bool HayProblemaDeDistribucion => EsPersonalizada && !DistribucionValida;
+
+    public string TextoCapacidad => $"{Capacidad} {(Capacidad == 1 ? "lugar" : "lugares")} ({Filas} × {Columnas})";
+    public string TextoNecesarios
+    {
+        get
+        {
+            int momentos = Momentos.Count(m => m.Activo);
+            string detalle = Modalidades.Elegida?.Valor == ModalidadPastillero.Diario
+                ? $"{momentos} {(momentos == 1 ? "momento" : "momentos")}"
+                : $"7 días × {momentos} {(momentos == 1 ? "momento" : "momentos")}";
+            return $"{CasillerosNecesarios} ({detalle})";
+        }
+    }
+    public string TextoLibres => LugaresLibres.ToString();
+
+    public string ProblemaDeDistribucion
+    {
+        get
+        {
+            if (!LadosValidos)
+                return "Un pastillero cuadrado tiene la misma cantidad de filas que de columnas.";
+            if (!AlcanzaLaCapacidad)
+            {
+                int faltan = CasillerosNecesarios - Capacidad;
+                return $"No entran todas las cajitas: faltan {faltan} {(faltan == 1 ? "lugar" : "lugares")}. "
+                    + "Sumá filas o columnas, o usá menos momentos.";
+            }
+            return string.Empty;
+        }
+    }
+
+    /// <summary>Al editar, si cambia la organización, se aclara que no se pierde nada.</summary>
+    public bool CambiaLaDistribucion
+    {
+        get
+        {
+            if (_actual is null)
+                return false;
+
+            var guardada = _actual.Distribucion;
+            var tipoGuardado = guardada?.Tipo ?? TipoDistribucionPastillero.Generada;
+            if (EsGenerada)
+                return tipoGuardado != TipoDistribucionPastillero.Generada;
+
+            return tipoGuardado != TipoDistribucionPastillero.Personalizada
+                || guardada!.Filas != Filas || guardada.Columnas != Columnas || guardada.Forma != Formas.Elegida!.Valor;
+        }
+    }
 
     public ModeloPastilleroVistaModelo(IServicioPastilleros pastilleros, PerfilElegido perfilElegido)
     {
@@ -76,8 +153,22 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
             new OpcionDe<DisenoPastillero>(DisenoPastillero.Tiras, "En tiras"),
             new OpcionDe<DisenoPastillero>(DisenoPastillero.RectangularTexto, "Con nombres")
         });
+        Organizaciones = new ListaDeOpciones<TipoDistribucionPastillero>(unaSola: true, new[]
+        {
+            new OpcionDe<TipoDistribucionPastillero>(TipoDistribucionPastillero.Generada, "Que Llero lo organice (recomendado)", seleccionada: true),
+            new OpcionDe<TipoDistribucionPastillero>(TipoDistribucionPastillero.Personalizada, "Quiero que se parezca al mío")
+        });
+        Formas = new ListaDeOpciones<FormaPastillero>(unaSola: true, new[]
+        {
+            new OpcionDe<FormaPastillero>(FormaPastillero.Rectangular, "Rectangular", seleccionada: true),
+            new OpcionDe<FormaPastillero>(FormaPastillero.Cuadrada, "Cuadrada")
+        });
+
+        // Eventos SeleccionCambiada de cada grupo de chips: cada cambio actualiza la vista previa y las cuentas.
         Modalidades.SeleccionCambiada += (_, _) => ActualizarVistaPrevia();
         Disenos.SeleccionCambiada += (_, _) => ActualizarVistaPrevia();
+        Organizaciones.SeleccionCambiada += (_, _) => ActualizarDistribucion();
+        Formas.SeleccionCambiada += (_, _) => AlCambiarForma();
 
         foreach (var parte in Enum.GetValues<ParteDelDia>())
         {
@@ -120,10 +211,21 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
             fila.Hora = (momento?.HoraConfigurada ?? HorasSugeridas[fila.Parte]).ToTimeSpan();
         }
 
+        if (info.Distribucion is { Tipo: TipoDistribucionPastillero.Personalizada } distribucion)
+        {
+            Formas.Elegir(distribucion.Forma);
+            Filas = distribucion.Filas;
+            Columnas = distribucion.Columnas;
+        }
+
+        Organizaciones.Elegir(info.Distribucion?.Tipo ?? TipoDistribucionPastillero.Generada);
         ActualizarVistaPrevia();
     }
 
-    [RelayCommand(CanExecute = nameof(NoEstaOcupado))]
+    // Si la grilla personalizada no alcanza, Guardar queda deshabilitado y la pantalla explica por qué.
+    private bool PuedeGuardar() => NoEstaOcupado && !HayProblemaDeDistribucion;
+
+    [RelayCommand(CanExecute = nameof(PuedeGuardar))]
     private async Task GuardarAsync()
     {
         MensajeError = string.Empty;
@@ -147,7 +249,8 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
             {
                 var horas = activos.ToDictionary(m => m.Parte, m => m.HoraElegida);
                 await _pastilleros.CrearAsync(_perfilId, new DatosCreacionPastillero(
-                    Nombre.Trim(), Disenos.Elegida!.Valor, Modalidades.Elegida!.Valor, horas));
+                    Nombre.Trim(), Disenos.Elegida!.Valor, Modalidades.Elegida!.Valor, horas,
+                    EsPersonalizada ? DistribucionElegida() : null));
             }
             else
             {
@@ -171,9 +274,19 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
 
     // Manda solo lo que cambió. Primero agrega momentos y después saca, así nunca queda sin ninguno.
     // Cada respuesta trae el pastillero actualizado: si algo falla, la pantalla vuelve a mostrar lo que quedó guardado.
+    // La distribución personalizada tiene que tener lugar para todas las cajitas en cada paso (la API lo controla):
+    // por eso se vuelve a la generada antes que nada, y las medidas nuevas se mandan antes si ya entran todas
+    // las cajitas que hay ahora, o al final si las medidas nuevas son más chicas.
     private async Task GuardarCambiosAsync()
     {
         var pastilleroId = _actual!.Id;
+        bool cambiaDistribucion = CambiaLaDistribucion;
+        bool personalizarAntes = EsPersonalizada && Capacidad >= _actual.Casilleros.Count;
+
+        if (cambiaDistribucion && EsGenerada)
+            _actual = await _pastilleros.UsarDistribucionGeneradaAsync(_perfilId, pastilleroId);
+        else if (cambiaDistribucion && personalizarAntes)
+            _actual = await _pastilleros.PersonalizarDistribucionAsync(_perfilId, pastilleroId, DistribucionElegida());
 
         if (Disenos.Elegida!.Valor != _actual.Diseno)
             _actual = await _pastilleros.CambiarDisenoAsync(_perfilId, pastilleroId, Disenos.Elegida.Valor);
@@ -192,12 +305,68 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
 
         if (Modalidades.Elegida!.Valor != _actual.Modalidad)
             _actual = await _pastilleros.CambiarModalidadAsync(_perfilId, pastilleroId, Modalidades.Elegida.Valor);
+
+        if (cambiaDistribucion && EsPersonalizada && !personalizarAntes)
+            _actual = await _pastilleros.PersonalizarDistribucionAsync(_perfilId, pastilleroId, DistribucionElegida());
     }
+
+    private DatosDistribucionPersonalizada DistribucionElegida() => new(Formas.Elegida!.Valor, Filas, Columnas);
 
     [RelayCommand]
     private async Task VolverAsync()
     {
         await Shell.Current.GoToAsync("..");
+    }
+
+    // Botones − y + de filas y columnas: se usan en lugar de un Stepper para que tengan 44 dp y el número se vea grande.
+    [RelayCommand(CanExecute = nameof(PuedeSumarFila))]
+    private void SumarFila() => Filas++;
+
+    [RelayCommand(CanExecute = nameof(PuedeRestarFila))]
+    private void RestarFila() => Filas--;
+
+    [RelayCommand(CanExecute = nameof(PuedeSumarColumna))]
+    private void SumarColumna() => Columnas++;
+
+    [RelayCommand(CanExecute = nameof(PuedeRestarColumna))]
+    private void RestarColumna() => Columnas--;
+
+    private bool PuedeSumarFila() => Filas < Pastillero.MaximaDimension;
+    private bool PuedeRestarFila() => Filas > Pastillero.MinimaDimension;
+    private bool PuedeSumarColumna() => Columnas < Pastillero.MaximaDimension;
+    private bool PuedeRestarColumna() => Columnas > Pastillero.MinimaDimension;
+
+    // Métodos parciales que generan los [ObservableProperty]: en un cuadrado, cambiar un lado cambia el otro.
+    partial void OnFilasChanged(int value)
+    {
+        if (EsCuadrada && !_igualandoLados)
+        {
+            _igualandoLados = true;
+            Columnas = value;
+            _igualandoLados = false;
+        }
+
+        ActualizarDistribucion();
+    }
+
+    partial void OnColumnasChanged(int value)
+    {
+        if (EsCuadrada && !_igualandoLados)
+        {
+            _igualandoLados = true;
+            Filas = value;
+            _igualandoLados = false;
+        }
+
+        ActualizarDistribucion();
+    }
+
+    // Al pasar a cuadrado, las columnas toman el valor de las filas.
+    private void AlCambiarForma()
+    {
+        if (EsCuadrada)
+            Columnas = Filas;
+        ActualizarDistribucion();
     }
 
     private void AlCambiarMomento(object? sender, PropertyChangedEventArgs e) => ActualizarVistaPrevia();
@@ -219,5 +388,28 @@ public partial class ModeloPastilleroVistaModelo : ObservableObject, IQueryAttri
         {
             VistaPrevia = null;
         }
+
+        ActualizarDistribucion();
+    }
+
+    // Las propiedades calculadas no se enteran solas de los cambios: se avisa a la pantalla que las vuelva a leer.
+    private void ActualizarDistribucion()
+    {
+        foreach (var propiedad in new[]
+        {
+            nameof(EsPersonalizada), nameof(EsGenerada), nameof(EsCuadrada), nameof(ExplicacionOrganizacion),
+            nameof(CasillerosNecesarios), nameof(Capacidad), nameof(LugaresLibres), nameof(AlcanzaLaCapacidad),
+            nameof(LadosValidos), nameof(DistribucionValida), nameof(HayProblemaDeDistribucion), nameof(ProblemaDeDistribucion),
+            nameof(TextoCapacidad), nameof(TextoNecesarios), nameof(TextoLibres), nameof(CambiaLaDistribucion)
+        })
+        {
+            OnPropertyChanged(propiedad);
+        }
+
+        GuardarCommand.NotifyCanExecuteChanged();
+        SumarFilaCommand.NotifyCanExecuteChanged();
+        RestarFilaCommand.NotifyCanExecuteChanged();
+        SumarColumnaCommand.NotifyCanExecuteChanged();
+        RestarColumnaCommand.NotifyCanExecuteChanged();
     }
 }
