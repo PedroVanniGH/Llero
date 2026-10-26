@@ -196,6 +196,14 @@ public partial class MedicamentoVistaModelo : ObservableObject, IQueryAttributab
                 await GuardarCambiosAsync(color, forma, umbral, intervalo, tomas, dias, inicio, fin);
             }
 
+            // No se bloquea (una receta crea el medicamento con stock 0 y el stock baja solo al tomarla),
+            // pero si ya está en el aviso de reposición o por debajo, se avisa en el momento.
+            int stockGuardado = EsNuevo ? stock : StockActual;
+            if (stockGuardado <= umbral)
+                await Shell.Current.DisplayAlertAsync("Te conviene reponer",
+                    $"Tenés {stockGuardado} y pediste que te avisemos cuando queden {umbral} o menos. "
+                    + "Cuando compres, sumalas con \"Cargar stock\".", "Entendido");
+
             await Shell.Current.GoToAsync("..");
         }
         catch (ErrorDeApiException ex)
