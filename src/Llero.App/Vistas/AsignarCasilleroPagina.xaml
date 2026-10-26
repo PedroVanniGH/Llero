@@ -55,7 +55,15 @@
                                             CommandParameter="{Binding .}"
                                             SemanticProperties.Description="{Binding Medicamento.Nombre, StringFormat='Quitar {0} de la cajita'}" />
                                 </Grid>
+                                <Label Text="{Binding Horario}" IsVisible="{Binding HayHorario}" Style="{StaticResource TextoSecundario}" />
                                 <Label Text="{Binding Aviso}" IsVisible="{Binding HayAviso}" Style="{StaticResource TextoSecundario}" />
+                                <Button Text="Poner en todos sus días"
+                                        Style="{StaticResource BotonSecundario}"
+                                        IsVisible="{Binding PuedeCompletarSemana}"
+                                        MinimumHeightRequest="44"
+                                        Command="{Binding CompletarSemanaCommand, Source={RelativeSource AncestorType={x:Type vm:AsignarCasilleroVistaModelo}}, x:DataType=vm:AsignarCasilleroVistaModelo}"
+                                        CommandParameter="{Binding .}"
+                                        SemanticProperties.Description="{Binding Medicamento.Nombre, StringFormat='Poner {0} en esta misma cajita de todos sus días'}" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
@@ -86,6 +94,8 @@
                                             CommandParameter="{Binding .}"
                                             SemanticProperties.Description="{Binding Medicamento.Nombre, StringFormat='Agregar {0} a la cajita'}" />
                                 </Grid>
+
+                                <Label Text="{Binding Horario}" IsVisible="{Binding HayHorario}" Style="{StaticResource TextoSecundario}" />
 
                                 <!-- El día de la cajita no está entre los días del medicamento: se avisa, pero se puede cargar igual -->
                                 <Border Style="{StaticResource MensajeAdvertencia}" IsVisible="{Binding HayAviso}">

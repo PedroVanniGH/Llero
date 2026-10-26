@@ -29,6 +29,9 @@ public partial class RecetaVistaModelo : ObservableObject, IQueryAttributable
 
     [ObservableProperty] private bool _puedeAplicar;
     [ObservableProperty] private bool _puedeAnular;
+
+    /// <summary>"Anular receta" para el profesional, "Dejar esta receta" para el titular: hacen lo mismo.</summary>
+    [ObservableProperty] private string _textoBotonAnular = "Anular receta";
     [ObservableProperty] private bool _hayAdvertencias;
 
     [ObservableProperty]
@@ -144,10 +147,16 @@ public partial class RecetaVistaModelo : ObservableObject, IQueryAttributable
         if (_receta is null)
             return;
 
-        bool confirma = await Shell.Current.DisplayAlertAsync(
-            "¿Anular la receta?",
-            "Sus medicamentos dejan de sonar. La receta queda en el historial.",
-            "Anular", "Cancelar");
+        bool laDejaElPaciente = _perfilElegido.Actual?.PuedeEditarPastillero == true;
+        bool confirma = laDejaElPaciente
+            ? await Shell.Current.DisplayAlertAsync(
+                "¿Dejar esta receta?",
+                "Sus medicamentos salen del pastillero y dejan de sonar. La receta queda en el historial como dejada por vos.",
+                "Dejar receta", "Cancelar")
+            : await Shell.Current.DisplayAlertAsync(
+                "¿Anular la receta?",
+                "Sus medicamentos dejan de sonar. La receta queda en el historial.",
+                "Anular", "Cancelar");
         if (!confirma)
             return;
 
@@ -157,11 +166,11 @@ public partial class RecetaVistaModelo : ObservableObject, IQueryAttributable
         {
             await _recetas.AnularAsync(_receta.PerfilId, _receta.Id);
             Mostrar(await _recetas.ObtenerAsync(_receta.PerfilId, _receta.Id));
-            Mensaje = "La receta quedó anulada.";
+            Mensaje = laDejaElPaciente ? "Dejaste la receta: sus medicamentos ya no están en el pastillero." : "La receta quedó anulada.";
         }
         catch (ErrorDeApiException ex)
         {
-            // Por ejemplo, si la emitió otro profesional.
+            // Por ejemplo, si la emitió otro profesional: la regla la decide la API.
             MensajeError = ex.Message;
         }
         finally
@@ -185,7 +194,10 @@ public partial class RecetaVistaModelo : ObservableObject, IQueryAttributable
         Estado = FilaReceta.TextoEstado(receta);
         Observaciones = receta.Observaciones;
         HayObservaciones = receta.Observaciones.Length > 0;
-        PuedeAnular = _perfilElegido.Actual?.PuedeEmitirRecetas == true && !receta.EstaAnulada;
+        // El profesional la anula; el titular la puede dejar (por ejemplo, si se desvinculó del profesional).
+        var perfil = _perfilElegido.Actual;
+        PuedeAnular = !receta.EstaAnulada && (perfil?.PuedeEmitirRecetas == true || perfil?.PuedeEditarPastillero == true);
+        TextoBotonAnular = perfil?.PuedeEditarPastillero == true ? "Dejar esta receta" : "Anular receta";
 
         Medicamentos.Clear();
         foreach (var indicacion in receta.Indicaciones)

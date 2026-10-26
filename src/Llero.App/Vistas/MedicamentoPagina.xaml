@@ -88,7 +88,7 @@
                     </Border>
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Column="1">
-                    <Label Text="Avisarme con" Style="{StaticResource EtiquetaCampo}" />
+                    <Label Text="Avisarme cuando queden" Style="{StaticResource EtiquetaCampo}" />
                     <Border Style="{StaticResource CajaCampo}">
                         <Entry Text="{Binding Umbral}" Keyboard="Numeric"
                                SemanticProperties.Description="Avisarme para reponer cuando queden estas unidades" />

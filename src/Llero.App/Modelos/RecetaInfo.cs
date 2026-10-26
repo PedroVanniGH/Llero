@@ -7,7 +7,7 @@ public record RecetaInfo(
     Guid Id, Guid PerfilId, string ProfesionalUsuarioId, string ProfesionalNombre,
     DateTime FechaHoraEmision, string Observaciones,
     DateTime? FechaHoraAplicacion, DateTime? FechaHoraAnulacion, bool EstaAplicada, bool EstaAnulada,
-    IReadOnlyList<IndicacionInfo> Indicaciones)
+    IReadOnlyList<IndicacionInfo> Indicaciones, bool LaDejoElPaciente = false)
 {
     /// <summary>Vigente y todavía sin aplicar: la que el paciente puede aplicar.</summary>
     public bool EstaPendienteDeAplicar => !EstaAplicada && !EstaAnulada;

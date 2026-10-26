@@ -164,7 +164,8 @@ public class RecetasController : ControllerBase
         await using var transaccion = await _contexto.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var usuarioId = User.ObtenerUsuarioId();
-        if (await _contexto.BuscarPerfilVisibleAsync(perfilId, usuarioId) is null)
+        var perfil = await _contexto.BuscarPerfilVisibleAsync(perfilId, usuarioId);
+        if (perfil is null)
             return PerfilNoEncontrado();
 
         var receta = await BuscarRecetaAsync(perfilId, recetaId);
@@ -175,8 +176,8 @@ public class RecetasController : ControllerBase
         var pastillero = await BuscarPastilleroAsync(perfilId);
         var ahora = DateTime.UtcNow;
 
-        // La receta saca sus medicamentos de las cajitas y los da de baja.
-        receta.Anular(usuarioId, medicamentos, pastillero, ahora);
+        // La receta decide quién la puede terminar (el profesional que la emitió o el titular) y saca sus medicamentos.
+        receta.Anular(perfil, usuarioId, medicamentos, pastillero, ahora);
 
         // Guarda los cambios y saca de la agenda las tomas futuras de los medicamentos dados de baja.
         await _actualizador.ActualizarAsync(perfilId, ahora);

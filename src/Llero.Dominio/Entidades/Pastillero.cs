@@ -1,3 +1,4 @@
+using System.Globalization;
 using Llero.Dominio.Excepciones;
 using Llero.Dominio.Reglas;
 
@@ -275,11 +276,14 @@ public class Pastillero
         var casillero = _casilleros.FirstOrDefault(c => c.Dia == dia && c.Momento.Parte == parte)
             ?? throw new DatoInvalidoException("El pastillero no tiene esa cajita.");
 
-        if (medicamento.EsCadaXHoras
-            && _casilleros.Any(c => c.Dia == dia && c != casillero
-                && c.Medicamentos.Any(m => m.Id == medicamento.Id)))
-            throw new DatoInvalidoException(
-                $"{medicamento.Nombre} se toma cada {medicamento.IntervaloHoras} horas: va en una sola cajita por día.");
+        if (medicamento.EsCadaXHoras)
+        {
+            // La cajita donde ya está es la primera toma del día; desde ahí Llero arma el resto de la serie.
+            var dondeYaEsta = _casilleros.FirstOrDefault(c => c.Dia == dia && c != casillero
+                && c.Medicamentos.Any(m => m.Id == medicamento.Id));
+            if (dondeYaEsta is not null)
+                throw new DatoInvalidoException(MensajeCadaXHorasYaUbicado(medicamento, dondeYaEsta));
+        }
 
         casillero.AgregarMedicamento(medicamento);
     }
@@ -405,6 +409,26 @@ public class Pastillero
 
         int intervalo = toma.Medicamento.IntervaloHoras ?? 0;
         return HoraArgentina.AUtc(toma.Jornada, momento.HoraConfigurada).AddHours(intervalo * (toma.NumeroDeToma - 1));
+    }
+
+    // "Amoxicilina ya está en la cajita del lunes a la mañana. Como se toma cada 8 horas, desde ahí Llero arma
+    // solas las tomas de las 06:00, 14:00 y 22:00: no hace falta ponerla en otra cajita del mismo día."
+    private static string MensajeCadaXHorasYaUbicado(Medicamento medicamento, Casillero dondeYaEsta)
+    {
+        var horas = HorarioCadaXHoras.HorasDeLaJornada(
+                dondeYaEsta.Momento.HoraConfigurada, medicamento.IntervaloHoras!.Value, medicamento.TomasPorJornada ?? 1)
+            .Select(h => h.ToString("HH:mm", CultureInfo.InvariantCulture))
+            .ToList();
+        string yaEsta = $"{medicamento.Nombre} ya está en la cajita {NombresDeCajita.DeCajita(dondeYaEsta.Dia, dondeYaEsta.Momento.Parte)}.";
+
+        // Con una sola toma por jornada no hay serie que armar: se explica eso, que es lo que el usuario configuró.
+        if (horas.Count == 1)
+            return $"{yaEsta} Está configurada para tomarse 1 vez por día, a las {horas[0]}. "
+                + "Si la tomás más veces, cambiá \"Veces por día\" en el medicamento.";
+
+        string listado = $"{string.Join(", ", horas.Take(horas.Count - 1))} y {horas[^1]}";
+        return $"{yaEsta} Como se toma cada {medicamento.IntervaloHoras} horas, desde ahí Llero arma solas las tomas de las {listado}: "
+            + "no hace falta ponerla en otra cajita del mismo día.";
     }
 
     // Regla de la cantidad de momentos: de 1 a 4. Recibe la cantidad que quedaría después del cambio.

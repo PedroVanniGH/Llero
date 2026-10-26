@@ -49,6 +49,18 @@ public class RecetaConfiguracionTests
     }
 
     [Fact]
+    public void Modelo_GuardaSiLaDejoElPacienteConFalsePorDefecto()
+    {
+        using var contexto = CrearContexto();
+
+        var propiedad = contexto.Model.FindEntityType(typeof(Receta))!.FindProperty(nameof(Receta.LaDejoElPaciente));
+
+        // Las recetas anteriores quedan en false: hasta ese cambio solo podía anular el profesional.
+        Assert.NotNull(propiedad);
+        Assert.False(propiedad.IsNullable);
+    }
+
+    [Fact]
     public void Modelo_ElMedicamentoPuedeVenirDeUnaRecetaSinBorradoEnCascada()
     {
         using var contexto = CrearContexto();

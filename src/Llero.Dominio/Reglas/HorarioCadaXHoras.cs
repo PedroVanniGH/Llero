@@ -23,6 +23,21 @@ public static class HorarioCadaXHoras
     }
 
     /// <summary>
+    /// Las horas de una jornada sin atrasos: la primera es la de la cajita y las demás se suman de a un intervalo
+    /// (6:00 cada 8 horas, 3 tomas → 6:00, 14:00 y 22:00). Es la misma cuenta que hace
+    /// <see cref="Pastillero.GenerarTomas"/>; sirve para mostrarle al usuario qué arma Llero desde una sola cajita.
+    /// Las que pasan de medianoche dan la vuelta (TimeOnly.AddHours) y siguen siendo de la misma jornada.
+    /// </summary>
+    public static IReadOnlyList<TimeOnly> HorasDeLaJornada(TimeOnly primera, int intervaloHoras, int tomasPorJornada)
+    {
+        var horas = new List<TimeOnly>();
+        for (int numero = 0; numero < tomasPorJornada; numero++)
+            horas.Add(primera.AddHours(intervaloHoras * numero));
+
+        return horas;
+    }
+
+    /// <summary>
     /// Atrasa las tomas siguientes sin respuesta para que entre cada una pase al menos el intervalo,
     /// contando desde la hora de referencia de <paramref name="desde"/> (la hora real si la tomó tarde).
     /// Nunca adelanta una toma: solo la atrasa lo necesario. Las que ya tienen respuesta no se mueven,
