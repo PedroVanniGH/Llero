@@ -8,7 +8,8 @@ namespace Llero.Dominio.Entidades;
 /// Una vez emitida no se modifica: para cambiarla, el profesional la anula y emite otra.
 /// Al aplicarla, el titular del perfil obtiene sus medicamentos, ya ubicados en las cajitas del pastillero,
 /// con el nombre, la dosis y el horario bloqueados. Anularla da de baja esos medicamentos, pero la receta
-/// y su historial se conservan (baja lógica).
+/// y su historial se conservan (baja lógica). La anula el profesional que la emitió o la deja el titular del perfil
+/// (por ejemplo, después de desvincularse del profesional).
 /// </summary>
 public class Receta
 {
@@ -23,7 +24,7 @@ public class Receta
     public Guid Id { get; private set; }
     public Guid PerfilId { get; private set; }
 
-    /// <summary>Cuenta del profesional que la emitió: es el único que la puede anular.</summary>
+    /// <summary>Cuenta del profesional que la emitió.</summary>
     public string ProfesionalUsuarioId { get; private set; }
 
     public DateTime FechaHoraEmision { get; private set; }
@@ -33,8 +34,14 @@ public class Receta
     /// <summary>Cuándo la aplicó el paciente; null si todavía no la aplicó.</summary>
     public DateTime? FechaHoraAplicacion { get; private set; }
 
-    /// <summary>Cuándo la anuló el profesional; null si sigue vigente. Las anuladas quedan en el historial.</summary>
+    /// <summary>Cuándo se anuló; null si sigue vigente. Las anuladas quedan en el historial.</summary>
     public DateTime? FechaHoraAnulacion { get; private set; }
+
+    /// <summary>
+    /// true si la terminó el titular del perfil ("Dejada por el paciente"); false si la anuló el profesional.
+    /// Las recetas anteriores a este dato quedan en false, y es correcto: hasta entonces solo podía anular el profesional.
+    /// </summary>
+    public bool LaDejoElPaciente { get; private set; }
 
     // El estado se deduce de las fechas: un solo lugar para el dato, y además queda cuándo pasó.
     public bool EstaAplicada => FechaHoraAplicacion is not null;
@@ -170,21 +177,30 @@ public class Receta
 
     /// <summary>
     /// Anula la receta (baja lógica: queda en el historial): saca sus medicamentos de las cajitas y los da de baja,
-    /// igual que cuando el paciente da de baja un medicamento a mano. Solo la puede anular el profesional que la emitió.
+    /// igual que cuando el paciente da de baja un medicamento a mano. La puede anular el profesional que la emitió
+    /// o dejarla el titular del perfil: es su tratamiento, y si se desvinculó del profesional nadie más podría cerrarla.
+    /// Hacen lo mismo; solo cambia lo que queda registrado (<see cref="LaDejoElPaciente"/>).
     /// </summary>
+    /// <param name="perfil">El perfil de la receta, para saber si quien la pide es su titular.</param>
     /// <param name="medicamentosDeLaReceta">Los medicamentos creados al aplicarla (vacío si no se aplicó).</param>
     /// <param name="pastillero">El pastillero del perfil, para sacar los medicamentos de sus cajitas; null si no tiene.</param>
     /// <returns>Los medicamentos que se dieron de baja, para que la API los guarde.</returns>
-    /// <exception cref="AccionNoPermitidaException">Si quien la anula no es quien la emitió.</exception>
-    /// <exception cref="DatoInvalidoException">Si ya estaba anulada.</exception>
+    /// <exception cref="AccionNoPermitidaException">Si quien la pide no es quien la emitió ni el titular del perfil.</exception>
+    /// <exception cref="DatoInvalidoException">Si el perfil no es el de la receta o si ya estaba anulada.</exception>
     public IReadOnlyList<Medicamento> Anular(
+        Perfil perfil,
         string solicitanteId,
         IEnumerable<Medicamento> medicamentosDeLaReceta,
         Pastillero? pastillero,
         DateTime ahora)
     {
-        if (solicitanteId != ProfesionalUsuarioId)
-            throw new AccionNoPermitidaException("Solo el profesional que emitió la receta la puede anular.");
+        if (perfil is null || perfil.Id != PerfilId)
+            throw new DatoInvalidoException("La receta no corresponde a este perfil.");
+
+        bool laAnulaElProfesional = solicitanteId == ProfesionalUsuarioId;
+        bool laDejaElTitular = perfil.AccesoDe(solicitanteId) == NivelDeAcceso.Total;
+        if (!laAnulaElProfesional && !laDejaElTitular)
+            throw new AccionNoPermitidaException("Solo el profesional que emitió la receta o quien administra el perfil la pueden anular.");
 
         if (EstaAnulada)
             throw new DatoInvalidoException("La receta ya está anulada.");
@@ -201,6 +217,7 @@ public class Receta
         }
 
         FechaHoraAnulacion = ahora;
+        LaDejoElPaciente = !laAnulaElProfesional;
         return aDarDeBaja;
     }
 
