@@ -439,6 +439,9 @@ namespace Llero.Api.Datos.Migraciones
                     b.Property<DateTime>("FechaHoraEmision")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("LaDejoElPaciente")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Observaciones")
                         .IsRequired()
                         .HasMaxLength(1000)
