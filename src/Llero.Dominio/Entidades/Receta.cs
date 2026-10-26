@@ -1,3 +1,4 @@
+using Llero.Dominio.Reglas;
 using Llero.Dominio.Excepciones;
 
 namespace Llero.Dominio.Entidades;
@@ -131,7 +132,7 @@ public class Receta
                 .Sum(c => c.Medicamentos.Count(m => !m.EstaDeBaja));
 
             if (actuales + agregadas > PastillasPorCajitaParaAvisar)
-                advertencias.Add($"La cajita {NombreDeCajita(cajita.Dia, cajita.Parte)} va a tener {actuales + agregadas} pastillas: fijate que entren en tu pastillero.");
+                advertencias.Add($"La cajita {NombresDeCajita.DeCajita(cajita.Dia, cajita.Parte)} va a tener {actuales + agregadas} pastillas: fijate que entren en tu pastillero.");
         }
 
         return advertencias;
@@ -231,7 +232,7 @@ public class Receta
 
         if (faltantes.Count > 0)
             throw new DatoInvalidoException(
-                $"Tu pastillero no tiene {string.Join(" ni ", faltantes.Select(NombreDeParte))}, que pide la receta. Agregalo antes de aplicarla.");
+                $"Tu pastillero no tiene {string.Join(" ni ", faltantes.Select(NombresDeCajita.DeParte))}, que pide la receta. Agregalo antes de aplicarla.");
 
         // En el diario hay una sola cajita por momento, que suena todos los días: no puede respetar días específicos.
         if (pastillero.Modalidad == ModalidadPastillero.Diario && _indicaciones.Any(indicacion => indicacion.Dias.Count < 7))
@@ -276,27 +277,5 @@ public class Receta
         TipoMedicamento.Pastilla => FormaMedicamento.Redonda,
         TipoMedicamento.Capsula => FormaMedicamento.Capsula,
         _ => FormaMedicamento.Otra
-    };
-
-    private static string NombreDeCajita(DayOfWeek? dia, ParteDelDia parte) =>
-        dia is null ? $"de {NombreDeParte(parte)}" : $"del {NombreDeDia(dia.Value)} a {NombreDeParte(parte)}";
-
-    private static string NombreDeParte(ParteDelDia parte) => parte switch
-    {
-        ParteDelDia.Manana => "la mañana",
-        ParteDelDia.Mediodia => "el mediodía",
-        ParteDelDia.Tarde => "la tarde",
-        _ => "la noche"
-    };
-
-    private static string NombreDeDia(DayOfWeek dia) => dia switch
-    {
-        DayOfWeek.Monday => "lunes",
-        DayOfWeek.Tuesday => "martes",
-        DayOfWeek.Wednesday => "miércoles",
-        DayOfWeek.Thursday => "jueves",
-        DayOfWeek.Friday => "viernes",
-        DayOfWeek.Saturday => "sábado",
-        _ => "domingo"
     };
 }

@@ -238,4 +238,21 @@ public class HorarioCadaXHorasTests
         Assert.Throws<DatoInvalidoException>(
             () => HorarioCadaXHoras.VolverAlHorarioConfigurado(pastillero, deOtro, confirmado: true));
     }
+
+    [Fact]
+    public void HorasDeLaJornada_Cada8HorasDesdeLas6_DevuelveLas6Las14YLas22()
+    {
+        var horas = HorarioCadaXHoras.HorasDeLaJornada(new TimeOnly(6, 0), 8, 3);
+
+        Assert.Equal([new TimeOnly(6, 0), new TimeOnly(14, 0), new TimeOnly(22, 0)], horas);
+    }
+
+    [Fact]
+    public void HorasDeLaJornada_PasaDeMedianoche_DaLaVuelta()
+    {
+        // 18:00 cada 8 horas: la última es a las 02:00 de la madrugada, pero sigue siendo de la misma jornada.
+        var horas = HorarioCadaXHoras.HorasDeLaJornada(new TimeOnly(18, 0), 8, 2);
+
+        Assert.Equal([new TimeOnly(18, 0), new TimeOnly(2, 0)], horas);
+    }
 }

@@ -607,6 +607,20 @@ public class PastilleroTests
     }
 
     [Fact]
+    public void AgregarMedicamento_CadaXHorasEnOtraCajitaDelMismoDia_ExplicaDondeEstaYLasHorasQueArma()
+    {
+        var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
+        var medicamento = CrearMedicamentoCadaXHoras(); // cada 6 horas, 4 tomas; la mañana es a las 08:00
+        pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Manana, medicamento);
+
+        var error = Assert.Throws<DatoInvalidoException>(() =>
+            pastillero.AgregarMedicamento(DayOfWeek.Monday, ParteDelDia.Noche, medicamento));
+
+        Assert.Contains("ya está en la cajita del lunes a la mañana", error.Message);
+        Assert.Contains("08:00, 14:00, 20:00 y 02:00", error.Message);
+    }
+
+    [Fact]
     public void AgregarMedicamento_CadaXHorasConMismoIdEnOtraInstancia_RechazaOtraCajitaDelDia()
     {
         var pastillero = CrearPastillero(ModalidadPastillero.Semanal, ParteDelDia.Manana, ParteDelDia.Noche);
