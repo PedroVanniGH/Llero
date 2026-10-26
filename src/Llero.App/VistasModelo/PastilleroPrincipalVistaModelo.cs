@@ -204,10 +204,10 @@ public partial class PastilleroPrincipalVistaModelo : ObservableObject
             ActualizarProximaToma();
             CasilleroSeleccionado = Dibujado.CasilleroDe(casilleroId);
 
-            var fila = new FilaAsignacion(medicamento.Info, casillero.Dia);
+            var fila = new FilaAsignacion(medicamento.Info, casillero.Dia, casillero.Momento.HoraConfigurada);
             AvisoArrastre = fila.HayAviso
                 ? fila.Aviso
-                : $"Listo: {medicamento.Nombre} quedó en {TextosPastillero.DescribirCasillero(CasilleroSeleccionado!)}.";
+                : $"Listo: {medicamento.Nombre} quedó en {TextosPastillero.DescribirCasillero(CasilleroSeleccionado!)}. {fila.Horario}".TrimEnd();
         }
         catch (ErrorDeApiException ex)
         {

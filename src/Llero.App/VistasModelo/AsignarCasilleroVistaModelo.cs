@@ -89,6 +89,48 @@ public partial class AsignarCasilleroVistaModelo : ObservableObject, IQueryAttri
     private Task AgregarAsync(FilaAsignacion fila) =>
         CambiarAsync(() => _pastilleros.AgregarMedicamentoAsync(_pastillero!.PerfilId, _pastillero.Id, _casilleroId, fila.Info.Id));
 
+    /// <summary>
+    /// "Poner en todos sus días": lo agrega en el mismo momento de cada día configurado del medicamento que todavía no
+    /// lo tiene, así no hay que entrar cajita por cajita. Si la API rechaza un día (por ejemplo, un cada X horas que ese
+    /// día ya está en otra cajita), sigue con los demás y al final cuenta cuáles no se pudieron.
+    /// </summary>
+    [RelayCommand]
+    private async Task CompletarSemanaAsync(FilaAsignacion fila)
+    {
+        if (_pastillero is null || EstaOcupado)
+            return;
+
+        var casillero = _pastillero.Casilleros.FirstOrDefault(c => c.Id == _casilleroId);
+        if (casillero is null)
+            return;
+
+        MensajeError = string.Empty;
+        EstaOcupado = true;
+        var rechazos = new List<string>();
+        try
+        {
+            foreach (var destino in CajitasQueFaltan(casillero, fila.Info))
+            {
+                try
+                {
+                    _pastillero = await _pastilleros.AgregarMedicamentoAsync(_pastillero.PerfilId, _pastillero.Id, destino.Id, fila.Info.Id);
+                }
+                catch (ErrorDeApiException ex)
+                {
+                    rechazos.Add($"{TextosPastillero.NombreDia(destino.Dia)}: {ex.Message}");
+                }
+            }
+
+            Mostrar();
+            if (rechazos.Count > 0)
+                MensajeError = string.Join(Environment.NewLine, rechazos);
+        }
+        finally
+        {
+            EstaOcupado = false;
+        }
+    }
+
     [RelayCommand]
     private Task QuitarAsync(FilaAsignacion fila) =>
         CambiarAsync(() => _pastilleros.QuitarMedicamentoAsync(_pastillero!.PerfilId, _pastillero.Id, _casilleroId, fila.Info.Id));
@@ -151,14 +193,28 @@ public partial class AsignarCasilleroVistaModelo : ObservableObject, IQueryAttri
         var enLaCajita = casillero.Medicamentos.Select(m => m.Id).ToHashSet();
         foreach (var medicamento in _todos.OrderBy(m => m.Nombre))
         {
-            var fila = new FilaAsignacion(medicamento, casillero.Dia);
             if (enLaCajita.Contains(medicamento.Id))
-                EnLaCajita.Add(fila);
+                EnLaCajita.Add(new FilaAsignacion(medicamento, casillero.Dia, momento.HoraConfigurada,
+                    CajitasQueFaltan(casillero, medicamento).Count > 0));
             else
-                ParaAgregar.Add(fila);
+                ParaAgregar.Add(new FilaAsignacion(medicamento, casillero.Dia, momento.HoraConfigurada));
         }
 
         CajitaVacia = EnLaCajita.Count == 0;
         NoHayParaAgregar = ParaAgregar.Count == 0;
+    }
+
+    // Las cajitas del mismo momento, en los otros días del medicamento, donde todavía no está.
+    // En el pastillero diario (Dia null) no hay otros días: devuelve vacío.
+    private List<CasilleroInfo> CajitasQueFaltan(CasilleroInfo casillero, MedicamentoInfo medicamento)
+    {
+        if (casillero.Dia is null)
+            return new List<CasilleroInfo>();
+
+        return _pastillero!.Casilleros
+            .Where(c => c.MomentoId == casillero.MomentoId && c.Id != casillero.Id
+                && c.Dia is DayOfWeek dia && medicamento.DiasDeLaSemana.Contains(dia)
+                && c.Medicamentos.All(m => m.Id != medicamento.Id))
+            .ToList();
     }
 }
