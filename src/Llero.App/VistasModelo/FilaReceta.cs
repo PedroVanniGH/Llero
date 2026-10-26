@@ -29,8 +29,9 @@ public class FilaReceta
 
     public static string TextoEstado(RecetaInfo receta)
     {
+        // Se dice quién la terminó: no es lo mismo que la anule el profesional que dejarla el paciente.
         if (receta.EstaAnulada)
-            return "Anulada";
+            return receta.LaDejoElPaciente ? "Dejada por el paciente" : "Anulada por el profesional";
 
         return receta.EstaAplicada ? "Aplicada" : "Pendiente de aplicar";
     }

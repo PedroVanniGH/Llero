@@ -96,7 +96,7 @@
                     SemanticProperties.Hint="Carga los medicamentos de la receta en tu pastillero" />
 
             <VerticalStackLayout Spacing="6" IsVisible="{Binding PuedeAnular}">
-                <Button Text="Anular receta" Command="{Binding AnularCommand}" Style="{StaticResource BotonPeligro}" />
+                <Button Text="{Binding TextoBotonAnular}" Command="{Binding AnularCommand}" Style="{StaticResource BotonPeligro}" />
                 <Label Text="Sus medicamentos dejan de sonar. La receta queda en el historial."
                        Style="{StaticResource TextoSecundario}" HorizontalTextAlignment="Center" />
             </VerticalStackLayout>
